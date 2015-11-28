@@ -2,7 +2,7 @@
 .SUFFIXES:
 .SECONDARY:
 
-LESS = styles/*.less
+LESS = $(wildcard styles/*.less)
 CSS = $(LESS:.less=.css)
 
 %.css: %.less
