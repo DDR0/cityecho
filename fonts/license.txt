@@ -1,0 +1,1 @@
+The fonts in this folder (but not subfolders) are licenced under the Gnu Public Licence. A copy may be obtained from http://www.gnu.org/licenses/gpl-3.0.en.html.
