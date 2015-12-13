@@ -2,17 +2,19 @@
 .SUFFIXES:
 .SECONDARY:
 
-LESS = $(wildcard styles/*.less)
+LESS = $(wildcard static_source/styles/*.less)
 CSS = $(LESS:.less=.css)
 
 %.css: %.less
 	lessc $< $@
+	cp $@ static/styles/
 	
 all: $(CSS)
 
 #Watch files, running make when needed
 watch:
-	echo $(LESS) | entr make
+	make
+	ls $(LESS) | entr make
 	
 clean:
-	rm -f styles/*.css
+	rm -f static_source/styles/*.css

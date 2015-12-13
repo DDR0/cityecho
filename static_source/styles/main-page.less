@@ -11,17 +11,18 @@
 	     url("/fonts/FreeSansBold.ttf") format('truetype');
 }
 
-* {
+//Simple box sizing rules. From http://www.paulirish.com/2012/box-sizing-border-box-ftw/
+html {
 	box-sizing: border-box;
 }
+*, *:before, *:after {
+	box-sizing: inherit;
+}
+
 
 body {
 	margin: 0;
 	user-select: none;
-}
-
-a {
-	outline: 0;
 }
 
 .no-select {
@@ -32,16 +33,6 @@ a {
     -ms-user-select: none;
     user-select: none;
     cursor: default;
-}
-
-.yes-select {
-    -webkit-touch-callout: text;
-    -webkit-user-select: text;
-    -khtml-user-select: text;
-    -moz-user-select: text;
-    -ms-user-select: text;
-    user-select: text;
-    cursor: auto;
 }
 
 button {
@@ -108,13 +99,13 @@ button {
 	}
 	span:nth-child(2) {
 		padding-top: 2pt;
-		font-size: 65%;
+		font-size: 94%;
 	}
 	span:nth-child(3) {
 		padding-top: 20pt;
 	}
 	a {
-		font-size: 50%;
+		font-size: 66%;
 		padding: 9px 27px;
 		border-radius: 2px;
 		background-color: rgba(255,255,255,0.35);

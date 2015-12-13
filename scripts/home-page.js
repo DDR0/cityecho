@@ -1,6 +1,9 @@
 /* jshint globalstrict:true, devel:true */
-
+/* global Promise */
 "use strict";
+
+var ceBestGeolocation = null;
+
 window.addEventListener('DOMContentLoaded', function() {
 	Array.prototype.slice.call(
 		document.getElementsByClassName('main-fill-in-location')
@@ -9,6 +12,7 @@ window.addEventListener('DOMContentLoaded', function() {
 			navigator.geolocation.getCurrentPosition(function(pos) {
 				document.getElementById('main-search-location')
 					.value = 'lat '+Math.round(pos.coords.latitude)+'° long ' + Math.round(pos.coords.longitude)+'°';
+				ceBestGeolocation = { lat:pos.coords.latitude, lng:pos.coords.longitude };
 			});
 		});
 	});
@@ -16,31 +20,29 @@ window.addEventListener('DOMContentLoaded', function() {
 	var mainSearchTrigger = document.getElementById('main-search-trigger');
 	mainSearchTrigger.addEventListener('click', loadSearchResults);
 	mainSearchTrigger.addEventListener('keydown', loadSearchResults);
-	var loadSearchResultsTriggered = false;
-	function loadSearchResults(e) {
-		if(loadSearchResultsTriggered) { return; } 
+	function loadSearchResults(event) {
 		if((event.keyCode || event.which) === 9) { return; } //9 = key code for tab or mouse button 9.
-		e.preventDefault();
-		loadSearchResultsTriggered = true;
-		document.location = '/buyers-search.html'; //As opposed to '/owners-search.html'.
+		event.preventDefault();
+			var searchLocation = document.getElementById('main-search-location');
+			document.location = '/map-view.html?' +
+				'location=' + encodeURIComponent(searchLocation.value || searchLocation.placeholder ) +
+				(ceBestGeolocation ? '&lat='+ceBestGeolocation.lat+'&lng='+ceBestGeolocation.lng : '');
 	}
-	
-	// 
-	// window.fetch && fetch('https://freegeoip.net/json/', { mode:'cors' })
-	// 	.then(function(resp) { return resp.json(); })
-	// 	
 	
 });
 
+
 //This fetch is rate-limited to 10k/hr.
-//The code is highly experimental, and won't work in IE. Fails silently.
-if(window.Promise && window.fetch) {
+//The code is relies on new features, and won't work in IE. It currently fails silently.
+if(window.fetch) {
 	Promise.all([
 		fetch('https://freegeoip.net/json/', { mode:'cors' })
 			.then(function(resp) { return resp.json(); }),
-		window.addEventListener.bind(window, 'DOMContentLoaded'),
+		new Promise(window.addEventListener.bind(window, 'DOMContentLoaded')),
 	]).then(function(args) { 
-		var location = args[0]; 
+		if(ceBestGeolocation) { return; } //Don't override the more accurate browser geolocation if it has been set.
+		var location = args[0];
+		ceBestGeolocation = { lat:location.latitude, lng:location.longitude };
 		document.getElementById('main-search-location').placeholder = location.city + ', ' + location.region_code;
 	});
 }

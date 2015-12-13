@@ -1,0 +1,26 @@
+<doctype html>
+<html>
+	<head>
+		<meta charset="utf8">
+		<meta name="viewport" content="width=device-width, minimum-scale=1">
+		<title>Cityecho Demo</title>
+		<link rel="stylesheet" type="text/css" href="/styles/map-view.css">
+		<script src="/scripts/polyfills/promise.js"></script>
+		<script src="/scripts/map-view.js"></script>
+		<script async defer src="https://maps.googleapis.com/maps/api/js?key=AIzaSyA2L9sXIChuxVO4kkrjMi1MqqCLyIR_Rno&callback=initGoogleMap&signed_in=true"></script>
+	</head>
+	<body>
+		<div id="header">
+			<a id="main-menu" href="/"><img src="/images/temp-icon-black.svg" width="30pt" height="30pt"><span>Cityecho</span></a>
+			<span class="vr"></span>
+			<span id="header-search" contentEditable="true">Loading…</span>
+			<span id="header-login-panel">
+				<span class="vr"></span>
+				<a href="/post">Post your property</a><a href="/Sign-Up">Sign up</a><a href="#">Log in</a><a href="/help.html">?⃝</a>
+			</span>
+		</div>
+		<div id="google-map"></div>
+		<div id="filters"><span>«filters here»</span></div>
+		<div id="previews"><span>«pictures here»</span></div>
+	</body>
+</html>
