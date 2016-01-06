@@ -1,0 +1,4 @@
+Run 'gen_init.sh', in the project root directory, to get the script you need.
+It is automatically copied to clipboard.
+
+The generated init script is suppose to be ran as root when a new server is started. (ie, under instance details -> advanced details -> user data) 

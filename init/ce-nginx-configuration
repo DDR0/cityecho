@@ -1,0 +1,27 @@
+server {
+	listen 80 default_server;
+	listen [::]:80 default_server;
+
+	root /var/www/ce_static;
+	index index.html;
+	server_name cityecho;
+
+	
+	location / {
+		# First attempt to serve request as file, then
+		# as directory, then fall back to displaying a 404.
+		try_files $uri $uri/ =404;
+		autoindex off;
+	}
+	
+	location /api {
+		proxy_pass http://localhost:8003;
+	}
+
+	# Deny hidden files.
+	location ~ /\. {
+		deny all;
+	}
+}
+
+#8003 reserved for CE data node server

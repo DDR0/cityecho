@@ -5,87 +5,334 @@
 // cat databasery.node.js | nodejs -i
 // cat package.json | pygmentize -l javascript
 
+
+
 "use strict";
 const dbName = 'CityEcho';
+const sqlStatementLogging = false; //Print out each statement as it's queued to run.
+
+//Generate a hard-to-guess user ID. (Not cryptographically secure!)
+const crypto = require('crypto');
+const newId = ()=>crypto.randomBytes(12).toString('base64');
+const ids = {}; //Filled in later, easier to reference the rows that way.
 
 const sql = require('mysql2');
+
+// SETUP DB
 const con = sql.createConnection({ 
 	database: dbName, 
-	multipleStatements: true, //Does not work. If it did: This is OK here because we don't accept user input - there is no room for injection attacks.
-	user: 'root', //TODO: Set up proper, permissions-constrained user.
-	password:'y m-F55ktLJ6d8HIJV3035ByxnO5QI',
+	multipleStatements: true, //Works for query() but not for execute(). OK to use in this script because we don't accept untrusted user input, so we don't have to defend against injection attacks.
+	user: 'ce-setup-script',
+	password:'cKGOaaDh69uYURp4aYsmNDbpcbxVgl',
 });
 
-
-const sqlStatementLogging = false; //Print out each statement as it's queued to run.
+const log = console.log.bind(console);
 
 // Promise sql execution: Given a query and optional params, return a promise for an executed sql query.
 // This works around the issue of having to manually check query success in each callback. Probably,
 //   during normal use, this wouldn't be an issue because you'd perform one query to get the results you need.
 const psExec = (query, params)=>{
 	return new Promise((resolve, reject)=>{
-		sqlStatementLogging && console.log('sql executing', query, 'with', params);
+		sqlStatementLogging && log('sql executing:', query, 'with', params||{});
 		con.execute(query, params, (e,val)=>e ? reject(e) : resolve(val) );
 	});
 };
-
+const psQuery = (query, params)=>{
+	return new Promise((resolve, reject)=>{
+		sqlStatementLogging && log('sql executing:', query, 'with', params||{});
+		con.query(query, params, (e,val)=>e ? reject(e) : resolve(val) );
+	});
+};
 const psFunc = func=>{
 	return new Promise((resolve, reject)=>{
-		sqlStatementLogging && console.log(`sql ${func}`);
+		sqlStatementLogging && log(`sql ${func}`);
 		con[func]((e,val)=>e ? reject(e) : resolve(val) );
 	});
 };
 
-const dump = n=>{ console.log(n); return n; };
 
+
+// CONNECT TO DB
+log('Connecting…');
 psFunc('ping')
-.then(()=>console.log('Working…'))
-.then(()=>psExec(`set global sql_mode = 'NO_ZERO_IN_DATE,STRICT_ALL_TABLES'`))
-.then(()=>psExec(`drop table if exists listings,searches,accounts`))
+.then(()=>log('Connected. Working…'))
+.then(()=>psQuery(`use CityEcho`))
 
+
+
+// CREATE USERS
+.then(()=>con.execute(`drop user 'ce-api-reader'@'localhost'`, ()=>{})) //no drop user if exists in 5.5 - just swallow the error silently
+.then(()=>con.execute(`drop user 'ce-api-writer'@'localhost'`, ()=>{}))
+.then(()=>psExec(`create user
+	'ce-api-reader'@'localhost' identified with mysql_native_password,
+	'ce-api-writer'@'localhost' identified with mysql_native_password
+`))
+.then(()=>psQuery(`
+	set password for 'ce-api-reader'@'localhost' = password('uOk7RHfYzonYnf1tuENuXKgajzJieX');
+	set password for 'ce-api-writer'@'localhost' = password('hiKB-vx2SDAuN7K--s_Sl6P4QW5m7A');
+`))
+.then(()=>psQuery(`
+	grant select on CityEcho.* to 'ce-api-reader'@'localhost';
+	grant insert, update on CityEcho.* to 'ce-api-writer'@'localhost';
+`))
+
+
+
+// CREATE AND POPULATE TABLES
+.then(()=>psExec(`drop table if exists 
+	listing_application_documents, listing_house_rules, listing_lease_terms, listing_amenities, listing_address, listing_desc, listing_primary_info,
+	searches,
+	accounts
+`)) //Reverse order, need to destroy tables in the order their primary keys are referenced.
+
+
+//Use one call/query because it is much easier to trace errors back to their source this way.
 .then(()=>psExec(`
 	create table accounts (
-		account_id serial, 
-		name varchar(255),
+		account_id char(16) not null, 
 		email varchar(511),
+		name varchar(255),
 		creation_date timestamp not null default current_timestamp,
+
 		primary key(account_id)
 	)
 `))
 .then(()=>psExec(`
 	insert into accounts 
-		(name, email)
+		(account_id, email, name)
 	values 
-		('Joe Spalding','jbs@apartments.ca'),
-		('Jennifer','Jenny@van.betterapt.com'),
-		('Jane','jd@gmail.com')
+		('${ids.a=newId()}', 'Dylan Lin','dylanlin2008@gmail.com'),
+		('${ids.b=newId()}', 'Jennifer', 'michaellee@apple.com'),
+		('${ids.c=newId()}', 'Jane',     'Davidrobert@spacex.com'),
+		('${ids.d=newId()}', 'Jane',     'Kattywang@Microsoft'),
+		('${ids.e=newId()}', 'Jane',     'Dylanlin@tesla.comm')
 `))
+.then(()=>process.exit(0))
 
-.then(()=>psExec(`
-	create table listings (
+
+.then(()=>psQuery(`
+	create table listing_primary_info (
 		listing_id serial, 
 		owner_user_id bigint unsigned not null,
-		title varchar(255),
+		listing_title varchar(500) not null,
+		listing_description_summary text,
+		monthly_rent_value decimal(7,2) not null,
+		monthly_rent_currency char(3) default "CAD" not null,
 		lat decimal(8,6) not null, #±90°
 		lng decimal(9,6) not null, #±180°
+		type_of_rental varchar(30) not null, #entire home values: condo/apartment/townhouse/house, part of home: basement suite, gls, ul, br
+		# entire_home or part_of_home is derived from the above
+		available_not_taken bool,
+		for_sale bool,
+		# TODO: Add pictures list, json.
+		
 		primary key(listing_id),
 		foreign key(owner_user_id) references accounts(account_id)
-	)
+	);
+	
+	create table listing_desc (
+		listing_id bigint unsigned not null, 
+		listing_description_full text,
+		square_feet mediumint unsigned,
+		square_feet_breakdown varchar(2000),
+		year_built year,
+		listing_condition varchar(50),
+		distances varchar(2000),
+		
+		
+		foreign key(listing_id) references listing_primary_info(listing_id)
+	);
+	
+	create table listing_address (
+		listing_id bigint unsigned not null, 
+		street_address_1 varchar(500) not null,
+		street_address_2 varchar(500) default "",
+		city varchar(200) not null,
+		province varchar(200) not null,
+		postal_code varchar(50) not null,
+		
+		foreign key(listing_id) references listing_primary_info(listing_id)
+	);
+	
+	create table listing_amenities (
+		listing_id bigint unsigned not null, 
+		furnishings varchar(20),
+		laundry varchar(20), # in suite/shared/coin-op/off site
+		parking_garage   tinyint unsigned,
+		parking_covered  tinyint unsigned,
+		parking_driveway tinyint unsigned,
+		parking_street   tinyint unsigned,
+		storage bool,
+		heating_radiant bool,
+		heating_baseboard bool,
+		heating_geothermal bool,
+		heating_forced_air_electric bool,
+		heating_forced_air_gas bool,
+		heating_other varchar(200),
+		air_conditioning bool,
+		flooring_carpet bool,
+		flooring_hardwood bool,
+		flooring_other varchar(200),
+		pet_friendly bool,
+		shared_bathroom bool,
+		bathtub bool,
+		fireplace bool,
+		dishwasher bool,
+		gym bool,
+		pool bool,
+		hot_tub bool,
+		private_yard bool,
+		shared_yard bool,
+		patio bool,
+		balcony bool,
+		wheelchair_accessible bool,
+		others varchar(500),
+		
+		foreign key(listing_id) references listing_primary_info(listing_id)
+	);
+	
+	create table listing_lease_terms (
+		listing_id bigint unsigned not null,
+		available_date date not null,
+		lease_length_months_min tinyint unsigned,
+		lease_length_months_max tinyint unsigned,
+		utility char(12), #'self-managed', 'included', or 'shared'
+		security_deposit varchar(200),
+		pet_deposit varchar(200),
+		move_in_fee decimal(7,2),
+		move_in_fee_currency char(3) default "CAD" not null,
+		payment_method varchar(50),
+		payment_id bigint unsigned, #TODO: make the payment table this references
+		telecom_wifi bool,
+		telecom_cable bool,
+		special_discount varchar(2000),
+		
+		foreign key(listing_id) references listing_primary_info(listing_id)
+	);
+	
+	create table listing_house_rules (
+		listing_id bigint unsigned not null,
+		pets_allowed char(5), #yes/no/maybe
+		smoking_allowed_inside bool,
+		coapply char(7), #primary/split/no (for payment)
+		subleasing char(5), #yes/no/maybe
+		airbnb bool,
+		noise_level varchar(50),
+		
+		foreign key(listing_id) references listing_primary_info(listing_id)
+	);
+	
+	create table listing_application_documents (
+		listing_id bigint unsigned not null,
+		personal_references bool,
+		id_copy bool,
+		letter_of_employment bool,
+		pay_stub bool,
+		credit_report bool,
+		
+		foreign key(listing_id) references listing_primary_info(listing_id)
+	);
 `))
-.then(()=>psExec(`
-	insert into listings 
-		(owner_user_id, title,         lat,                 lng)
-	values 
-		('1',           'Salmon',      49.2827 + -0.004713, -123.1207 + -0.0001285),
-		('2',           'Bear',        49.2827 + -0.004148, -123.1207 + -0.0049398),
-		('2',           'Moose',       49.2827 + -0.003559, -123.1207 + -0.0022896),
-		('1',           'Trout',       49.2827 +  0.001442, -123.1207 + -0.0048989),
-		('1',           'Carp',        49.2827 + -0.001945, -123.1207 +  0.0049987),
-		('2',           'Apartment A', 49.2827 +  0.000776, -123.1207 +  0.0011003),
-		('2',           'Apartment B', 49.2827 + -0.002265, -123.1207 +  0.0029616),
-		('2',           'Apartment C', 49.2827 +  0.000521, -123.1207 + -0.0038432),
-		('2',           'Apartment D', 49.2827 +  0.003066, -123.1207 + -0.0019210)
+.then(()=>psQuery(`
+	insert into listing_primary_info
+		(owner_user_id, listing_title,                                        listing_description_summary,                 monthly_rent_value, lat, lng,     type_of_rental, available_not_taken, for_sale)
+	values
+		(1, 'Brand New 1 Bed Apartment Near Downtown',                        'it has windows',                            '1200.00',     49.27798, -123.12082, 'apartment', true,                null),
+		(1, 'Well Cared Townhome close to everything',                        'it has doors',                              '2100.00',     49.27855, -123.12563, 'apartment', true,                true),
+		(2, 'Newly updated 2 Bedroom suite',                                  'it has a chimney',                           '900.00',     49.27914, -123.12298, 'apartment', true,                null),
+		(3, '6 bed / 3 bath Single Family Residence',                         'it has plumbing',                           '3000.00',     49.28414, -123.12559, 'apartment', true,                null),
+		(1, '2 Bed in Chinatown',                                             'it has wallpaper',                          '1500.00',     49.28075, -123.11570, 'apartment', true,                null),
+		(1, 'Enjoy this Garden view suite',                                   'it has a mural',                             '600.00',     49.28347, -123.11959, 'apartment', null,                null),
+		(1, 'Test',                                                           'it has pudding on tuesdays',                 '500.00',     49.28043, -123.11773, 'apartment', true,                null),
+		(1, 'Brand new townhome in Kitslano',                                 'it has a nice entrance',                    '3200.00',     49.28322, -123.12454, 'apartment', true,                null),
+		(1, 'New condo in Coquitlam with great amenities and new appliances', 'it has den',                                '1900.00',     49.28576, -123.12262, 'apartment', false,               null),
+		(1, 'Fully furnished basement suite with washer and dryer',           'it has 7.1 surround sound capable theater',  '952.73',     49.27998, -123.12382, 'apartment', true,                null);
+		
+	insert into listing_desc
+		(listing_id, listing_description_full,                           square_feet, year_built, listing_condition, distances)
+	values
+		(1,  'long story: it /really/ has windows…',                             600, 2015, null,      '{"school": 10, "shopping": 5,  "transit": 5}'),
+		(2,  'long story: it /really/ has doors…',                              1300, 2010, null,      '{"school": 15, "shopping": 5,  "transit": 5}'),
+		(3,  'long story: it /really/ has a chimney…',                           750, null, null,      null),
+		(4,  'long story: it /really/ has plumbing…',                           3300, 1974, null,      null),
+		(5,  'long story: it /really/ has wallpaper…',                          1200, 1950, 'Livable', '{"school": 8,  "shopping": 2,  "transit": 5}'),
+		(6,  'long story: it /really/ has a mural…',                             650, 2010, 'Decent',  '{"school": 10, "shopping": 3,  "transit": 3}'),
+		(7,  'long story: it /really/ has pudding on tuesdays…',                 350, null, null,      '{"school": 30, "shopping": 10, "transit": 15}'),
+		(8,  'long story: it /really/ has a nice entrance…',                    1630, 2015, 'New',     '{"school": 10, "shopping": 15, "transit": 5}'),
+		(9,  'long story: it /really/ has den…',                                 910, 2014, 'New',     '{"school": 10, "shopping": 20, "transit": 10}'),
+		(10, 'long story: it /really/ has 7.1 surround sound capable theater…',  550, 2009, 'Decent',  '{"school": 15, "shopping": 15, "transit": 10}');
+		
+	insert into listing_address
+		(listing_id, street_address_1, city,              province, postal_code)
+	values
+		(1,  '777 Richard St.',        'Vancouver',       'BC',      'V6B0M3'),
+		(2,  '9100 Garden City Rd.',   'Richmond',        'BC',      'V6Y1N5'),
+		(3,  '5269 5270 Dominion St.', 'Burnaby',         'BC',      null),
+		(4,  'Constable',              'Richmond',        'BC',      'V7E3Y6'),
+		(5,  '161 E Pender',           'Vancouver',       'BC',      'V6A1T6'),
+		(6,  '9040 Blundell',          'Richmond',        'BC',      'V6Y1K3'),
+		(7,  '7840 Gilbert',           'Vancouver',       'BC',      null),
+		(8,  'West 10th',              'Vancouver',       'BC',      'V6J2B1'),
+		(9,  'Como Lake',              'Coquitlam',       'BC',      'V5J0E4'),
+		(10, 'Ocean Crest ',           'New Westminster', 'BC',      'V0N3Z2');
+		
+	insert into listing_amenities
+		(listing_id, furnishings,   laundry, parking_garage, parking_covered, parking_driveway, parking_street, storage, heating_radiant, heating_baseboard, heating_geothermal, heating_forced_air_electric, heating_forced_air_gas, heating_other, air_conditioning, flooring_carpet, flooring_hardwood, flooring_other, pet_friendly, fireplace, dishwasher, gym, pool, hot_tub, private_yard, shared_yard, patio, balcony, wheelchair_accessible)
+	values
+		(1,          'minimum',     'in suite', null,        1,               null,             null,           true,    true,            null,              null,               null,                        null,                   null,          null,             true,            null,              null,           null,         null,      true,      true, true, true,    null,         null,        null,  true,    null),
+		(2,          'unfurnished', 'in suite', 2,           null,            1,                null,           null,    null,            null,              null,               null,                        null,                   null,          true,             null,            true,              null,           null,         true,      true,      null, null, null,    true,         null,        null,  null,    null),
+		(3,          'partly',      'shared',   null,        null,            1,                null,           null,    null,            null,              null,               null,                        null,                   null,          null,             null,            null,              null,           null,         null,      null,      null, null, null,    null,         true,        null,  null,    true),
+		(4,          'fully',       'coin-op',  2,           null,            null,             null,           null,    null,            null,              null,               null,                        null,                   null,          null,             true,            true,              null,           true,         true,      true,      null, null, null,    true,         null,        true,  true,    null),
+		(5,          'partly',      'shared',   null,        null,            null,             1,              null,    null,            true,              null,               null,                        null,                   null,          null,             null,            null,              null,           true,         null,      null,      null, null, null,    null,         null,        null,  true,    null),
+		(6,          'fully',       'off site', null,        null,            null,             1,              null,    null,            null,              true,               null,                        null,                   null,          null,             null,            null,              null,           true,         null,      null,      null, null, null,    null,         null,        true,  null,    null),
+		(7,          'partly',      'in suite', null,        1,               null,             null,           null,    null,            null,              null,               null,                        null,                   null,          true,             true,            null,              null,           true,         null,      null,      null, null, null,    null,         null,        null,  null,    null),
+		(8,          'fully',       'coin-op',  null,        null,            2,                null,           true,    null,            null,              null,               null,                        null,                   null,          null,             true,            true,              null,           null,         true,      true,      null, null, null,    null,         true,        null,  true,    null),
+		(9,          'fully',       'coin-op',  null,        1,               null,             null,           null,    null,            null,              null,               true,                        null,                   null,          null,             null,            true,              null,           null,         null,      null,      null, null, null,    null,         null,        null,  true,    null),
+		(10,         'fully',       'in suite', null,        null,            1,                null,           null,    null,            null,              null,               null,                        true,                   null,          null,             null,            null,              null,           null,         null,      true,      null, null, null,    true,         null,        null,  null,    null);
+		
+	insert into listing_lease_terms
+		(listing_id, available_date, lease_length_months_min, lease_length_months_max, utility, security_deposit,  pet_deposit,  move_in_fee, payment_method, payment_id, telecom_wifi, telecom_cable, special_discount)
+	values
+ 		(1,          '2015-12-18',   6,                       6,                'included',     'half-month rent', null,              100.00, 'Credit Card',  null,       true,         true,          'Book before January 1st get half month rent free'),
+		(2,          '2016-02-01',   12,                      12,               'self-managed', 'half-month rent', null,              null,   'EchoPay',      null,       null,         null,          null),
+		(3,          '2016-03-01',   null,                    null,             'shared',       'half-month rent', 'half-month rent', null,   'EchoPay',      null,       true,         null,          null),
+		(4,          '2016-04-01',   12,                      12,               'self-managed', 'half-month rent', 'half-month rent', null,   'EchoPay',      null,       true,         null,          '$20 off rent if paid prior to due date'),
+		(5,          '2015-12-18',   6,                       6,                'self-managed', 'half-month rent', null,              null,   'EchoPay',      null,       null,         null,          null),
+		(6,          '2015-12-18',   12,                      12,               'included',     null,              null,              null,   'EchoPay',      null,       true,         null,          null),
+		(7,          '2015-12-18',   12,                      12,               'shared',       'half-month rent', null,              null,   'EchoPay',      null,       true,         null,          null),
+		(8,          '2015-12-18',   12,                      12,               'self-managed', 'half-month rent', 'half-month rent', null,   'Credit Card',  null,       true,         true,          '$20 off rent if paid prior to due date'),
+		(9,          '2015-01-01',   6,                       36,               'self-managed', 'half-month rent', null,              150.00, 'EchoPay',      null,       true,         true,          'Rent will increase by 3% per annum'),
+		(10,         '2015-12-18',   3,                       12,               'self-managed', 'half-month rent', null,              null,   'EchoPay',      null,       null,         null,          null);
+		
+	insert into listing_house_rules
+		(listing_id, pets_allowed, smoking_allowed_inside, coapply,   subleasing, airbnb, noise_level)
+	values
+ 		(1,          'no',         false,                 'primary', 'no',        true,   'moderate'),
+		(2,          'no',         false,                 'split',   'maybe',     true,   'moderate'),
+		(3,          'yes',        true,                  'no',      'no',        false,  'sensitive'),
+		(4,          'maybe',      false,                 'split',   'maybe',     null,   'moderate'),
+		(5,          'no',         false,                 null,      'yes',       null,   'moderate'),
+		(6,          'yes',        false,                 null,      null,        null,   null),
+		(7,          null,         false,                 'primary', 'maybe',     true,   'sensitive'),
+		(8,          'yes',        null,                  'split',   'no',        null,   'moderate'),
+		(9,          'no',         false,                 'no',      'no',        null,   'sensitive'),
+		(10,         'no',         false,                 null,      'no',        null,   'moderate');
+		
+	insert into listing_application_documents
+		(listing_id, personal_references, id_copy, letter_of_employment, pay_stub, credit_report)
+	values
+ 		(1,          true,                true,    true,                 true,     true),
+		(2,          true,                true,    true,                 true,     false),
+		(3,          true,                false,   null,                 null,     false),
+		(4,          true,                true,    null,                 null,     null),
+		(5,          true,                null,    null,                 null,     null),
+		(6,          null,                true,    false,                true,     null),
+		(7,          true,                true,    true,                 null,     true),
+		(8,          true,                true,    true,                 true,     true),
+		(9,          true,                true,    null,                 true,     null),
+		(10,         true,                true,    true,                 true,     true);
 `))
+
 
 .then(()=>psExec(`
 	create table searches (
@@ -105,8 +352,11 @@ psFunc('ping')
 		('2',           'searchB')
 `))
 
+
+
+// REPORT
 .then((res)=>{
-	console.log(`Reset ${dbName}.`);
+	log(`Reset ${dbName}.`);
 	process.exit(0);
 })
 .catch(e=>{

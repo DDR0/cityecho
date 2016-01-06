@@ -68,27 +68,51 @@ function getJsonPromise(url) {
 }
 
 
-
+var mapMarkers = [];
 Promise.all([
-	getJsonPromise('/api/nearby-rentals.json'),
+	getJsonPromise('/api/open_listings'),
 	new Promise(window.addEventListener.bind(window, ('CEGoogleMapReady')))
 ]).then(function(args) {
 	var nearbyRentals = args[0];
 	nearbyRentals.forEach(function(rental) {
 		var marker = new google.maps.Marker({ //Airbnb probably uses google.maps.OverlayView
 			position: { 
-				lat: +pageArgs.lat + rental.pos.lat,
-				lng: +pageArgs.lng + rental.pos.lng,
+				lat: +rental.lat,
+				lng: +rental.lng,
 			},
-			map: googleMap,
-			title: '«description here»',
+			map: null, //assigned later, by filterMapMarkers
+			title: rental.title,
 			icon: 'images/test-custom-pin.png',
+			ceMarkerData: rental,
 		});
+		mapMarkers.push(marker);
 	});
+	filterMapMarkers();
 });
 
+//Update map markers based on filter preferences.
+function filterMapMarkers() {
+	var min_value = document.querySelector('#filter_min_price').value;
+	
+	mapMarkers.forEach(function(marker) {
+		var desiredMap = marker.ceMarkerData.monthly_rent > +min_value ? googleMap : null;
+		if(marker.map != desiredMap) {
+			marker.setMap(desiredMap);
+		}
+	});
+	console.log(mapMarkers.map(function(marker) { return marker.map; }));
+}
 
 
 window.addEventListener('DOMContentLoaded', function() {
 	document.getElementById('header-search').textContent = pageArgs.location;
+	
+	function update_display_min_price($) { 
+		document.querySelector('#display_min_price').textContent = '$'+$+'.00';
+		filterMapMarkers();
+	}
+	update_display_min_price(document.querySelector('#filter_min_price').value);
+	document.querySelector('#filter_min_price').addEventListener('input', function(e) {
+		update_display_min_price(e.target.value);
+	});
 });

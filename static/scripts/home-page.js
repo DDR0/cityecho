@@ -17,10 +17,11 @@ window.addEventListener('DOMContentLoaded', function() {
 		});
 	});
 	
+	console.log('adding trigger');
 	var mainSearchTrigger = document.getElementById('main-search-trigger');
 	mainSearchTrigger.addEventListener('click', loadSearchResults);
 	mainSearchTrigger.addEventListener('keydown', loadSearchResults);
-	function loadSearchResults(event) {
+	function loadSearchResults(event) {console.log('test');
 		if((event.keyCode || event.which) === 9) { return; } //9 = key code for tab or mouse button 9.
 		event.preventDefault();
 			var searchLocation = document.getElementById('main-search-location');

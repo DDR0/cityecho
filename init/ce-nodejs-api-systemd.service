@@ -1,0 +1,15 @@
+[Unit]
+Description=CityEcho API Service
+After=network.target
+
+[Service]
+WorkingDirectory=/home/admin/cityecho/
+ExecStart=/home/admin/cityecho/data-server.node.js.sh
+Restart=always
+User=www-data
+Group=www-data
+Environment=PATH=/usr/bin:/usr/local/bin
+Environment=NODE_ENV=production
+
+[Install]
+WantedBy=multi-user.target
