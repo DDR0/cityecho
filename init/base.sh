@@ -18,7 +18,7 @@ apt-get --assume-yes --quiet --option Dpkg::Options::="--force-confdef" \
 	--option Dpkg::Options::="--force-confold" upgrade
 apt-get --assume-yes --quiet --option Dpkg::Options::="--force-confdef" \
 	--option Dpkg::Options::="--force-confold" install \
-	vim fail2ban needrestart sudo ufw nginx mysql-client
+	fail2ban needrestart ufw nginx mysql-client sudo vim rsync
 echo
 
 
@@ -34,23 +34,7 @@ echo
 
 
 
-echo "installing nodejs"
-CE_INCLUDE_INSTALL_NODEJS
-apt-get --assume-yes --quiet --option Dpkg::Options::="--force-confdef" \
-	--option Dpkg::Options::="--force-confold" install nodejs
-echo CE_INCLUDE_NODEJS_API_CONF_B64 | base64 -d > /etc/systemd/system/ce-api.service
-#systemctl enable ce-api #Not enabled; data-server.node.js won't exist here until we have a server we can pull the website data from. The reboot at the end of the process should eliminate the need to manually start the service.
-echo
-
-
-
-echo "configuring nginx"
-echo CE_INCLUDE_NGINX_CONF_B64 | base64 -d > /etc/nginx/sites-available/ce
-rm -f /etc/nginx/sites-enabled/default
-ln -s /etc/nginx/sites-available/ce /etc/nginx/sites-enabled/ce
-service nginx reload
-
-#set up the basic folder structure (and grant admin write access to it)
+echo "setting up ce folders"
 cd /var/www
 rm -rf html
 mkdir ce_static
@@ -62,15 +46,43 @@ mkdir cityecho
 chown admin:admin cityecho
 ln -s /var/www/ce_static/ cityecho/static
 chown --no-dereference www-data:www-data cityecho/static
+echo
 
+
+
+echo "setting up permissions"
 usermod --append --groups www-data admin
+echo
+
+
+echo "configuring nginx"
+echo CE_INCLUDE_NGINX_CONF_B64 | base64 -d > /etc/nginx/sites-available/ce
+rm -f /etc/nginx/sites-enabled/default
+ln -s /etc/nginx/sites-available/ce /etc/nginx/sites-enabled/ce
+service nginx reload
+echo
+
+
+echo "installing nodejs"
+CE_INCLUDE_INSTALL_NODEJS
+apt-get --assume-yes --quiet --option Dpkg::Options::="--force-confdef" \
+	--option Dpkg::Options::="--force-confold" install nodejs
+echo CE_INCLUDE_NODEJS_API_CONF_B64 | base64 -d > /etc/systemd/system/ce-api.service
+#systemctl enable ce-api #Not enabled; data-server.node.js won't exist here until we have a server we can pull the website data from. The reboot at the end of the process should eliminate the need to manually start the service.
+echo
+
+
+echo "installing npm packages"
+cd /home/admin/cityecho
+echo CE_INCLUDE_PACKAGE_JSON_B64 | base64 -d > package.json
+npm install
 echo
 
 
 
 touch /home/admin/ce_initial_install_successful
 echo "Install successful. The system will now restart." #Use the recently-updated kernel.
-echo "Manual tasks:"
+echo "Manual tasks (can performed by push_ce_data.sh):"
 echo "- add the cityecho files in ~/cityecho"
 echo "> systemctl enable ce-api && systemctl start ce-api" #logs at journalctl --follow -u ce-api
 echo "####### CE INSTALL SH END #######"

@@ -18,15 +18,27 @@ const ids = {}; //Filled in later, easier to reference the rows that way.
 
 const sql = require('mysql2');
 
+const log = console.log.bind(console);
+
+
+
 // SETUP DB
-const con = sql.createConnection({ 
+const useLocalDB = !!((process.env.CE_ENV||'').indexOf('local')+1);
+log('using local database:', useLocalDB);
+const con = sql.createConnection(useLocalDB ? { 
 	database: dbName, 
-	multipleStatements: true, //Works for query() but not for execute(). OK to use in this script because we don't accept untrusted user input, so we don't have to defend against injection attacks.
 	user: 'ce-setup-script',
 	password:'cKGOaaDh69uYURp4aYsmNDbpcbxVgl',
+	multipleStatements: true, //Works for query() but not for execute(). OK to use in this script because we don't accept untrusted user input, so we don't have to defend against injection attacks.
+} : { 
+	host: 'ce.cxv7uvqo0pde.us-west-2.rds.amazonaws.com',
+	database: dbName, 
+	user: 'super',
+	password:'JwsvITBoH3JClaILDlzIomw8MqhfSE',
+	multipleStatements: true,
 });
 
-const log = console.log.bind(console);
+
 
 // Promise sql execution: Given a query and optional params, return a promise for an executed sql query.
 // This works around the issue of having to manually check query success in each callback. Probably,
@@ -34,7 +46,7 @@ const log = console.log.bind(console);
 const psExec = (query, params)=>{
 	return new Promise((resolve, reject)=>{
 		sqlStatementLogging && log('sql executing:', query, 'with', params||{});
-		con.execute(query, params, (e,val)=>e ? reject(e) : resolve(val) );
+		con.execute({sql:query, timeout:100}, params, (e,val)=>e ? reject(e) : resolve(val) );
 	});
 };
 const psQuery = (query, params)=>{
@@ -107,7 +119,7 @@ psFunc('ping')
 		('${ids.d=newId()}', 'Jane',     'Kattywang@Microsoft'),
 		('${ids.e=newId()}', 'Jane',     'Dylanlin@tesla.comm')
 `))
-.then(()=>process.exit(0))
+.then(()=>process.exit(-1)) //Note: The primary keys are off, so we can't create the rest of the data atm. I changed them from sequential to random GUID.
 
 
 .then(()=>psQuery(`
@@ -356,7 +368,7 @@ psFunc('ping')
 
 // REPORT
 .then((res)=>{
-	log(`Reset ${dbName}.`);
+	log(`All done! Reset ${dbName}.`);
 	process.exit(0);
 })
 .catch(e=>{
