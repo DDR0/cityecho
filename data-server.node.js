@@ -177,6 +177,11 @@ function rejectApiCall(action, params) {
 
 
 function getOpenListings(params) { return psrExec(`
-	select * from listing_primary_info 
-	where available_not_taken = true
+	select 
+		listing_id, listing_title, listing_description_summary, monthly_rent, 
+		monthly_rent_currency, lat, lng, type_of_rental, for_sale
+	from
+		listing_primary_info
+	where 
+		available_not_taken = true
 `);}
