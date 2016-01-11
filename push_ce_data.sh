@@ -6,16 +6,16 @@ set -o pipefail
 
 #Transfer over the API files.
 echo "sending nodejs api files"
-rsync --info=progress2 \
+rsync --info=progress2 --update \
 	data-server.node.js data-server.node.js.sh reset-database.node.js \
 	ce1:~/cityecho/
 echo
-echo "starting api"
-ssh ce1 'sudo systemctl enable ce-api && sudo systemctl start ce-api'
-#logs at sudo journalctl --follow -u ce-api
+echo "(re)starting api"
+ssh ce1 'sudo systemctl enable ce-api && sudo systemctl stop ce-api && sudo systemctl start ce-api'
+echo "logs, on the server, are at: sudo journalctl --follow -u ce-api"
 echo
 
 echo "sending static website assets"
 #Transfer over the static assets.
-rsync --info=progress2 --recursive --delete static/ ce1:~/cityecho/static/
+rsync --info=progress2 --update --delete --recursive static/ ce1:~/cityecho/static/
 echo "all done"
