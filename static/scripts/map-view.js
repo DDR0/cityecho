@@ -70,7 +70,7 @@ function getJsonPromise(url) {
 
 var mapMarkers = [];
 Promise.all([
-	getJsonPromise('/api/open_listings'),
+	getJsonPromise('/api/0.1/open_listings'),
 	new Promise(window.addEventListener.bind(window, ('CEGoogleMapReady')))
 ]).then(function(args) {
 	var nearbyRentals = args[0];

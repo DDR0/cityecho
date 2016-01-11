@@ -127,7 +127,7 @@ psFunc('ping')
 		owner_user_id char(16) not null,
 		listing_title varchar(500) not null,
 		listing_description_summary text,
-		monthly_rent_value decimal(7,2) not null,
+		monthly_rent decimal(7,2) not null,
 		monthly_rent_currency char(3) default "CAD" not null,
 		lat decimal(8,6) not null, #±90°
 		lng decimal(9,6) not null, #±180°
@@ -246,18 +246,18 @@ psFunc('ping')
 `))
 .then(()=>psQuery(`
 	insert into listing_primary_info
-		(listing_id,         owner_user_id, listing_title,                                        listing_description_summary,                 monthly_rent_value, lat, lng,     type_of_rental, available_not_taken, for_sale)
+		(listing_id,         owner_user_id,    listing_title,                                                    listing_description_summary,              monthly_rent, lat,      lng,     type_of_rental, available_not_taken, for_sale)
 	values
-		('${dbId('lst0')}', '${dbId('acc0')}', 'Brand New 1 Bed Apartment Near Downtown',                        'it has windows',                            '1200.00',     49.27798, -123.12082, 'apartment', true,                null),
-		('${dbId('lst1')}', '${dbId('acc0')}', 'Well Cared Townhome close to everything',                        'it has doors',                              '2100.00',     49.27855, -123.12563, 'apartment', true,                true),
-		('${dbId('lst2')}', '${dbId('acc1')}', 'Newly updated 2 Bedroom suite',                                  'it has a chimney',                           '900.00',     49.27914, -123.12298, 'apartment', true,                null),
-		('${dbId('lst3')}', '${dbId('acc2')}', '6 bed / 3 bath Single Family Residence',                         'it has plumbing',                           '3000.00',     49.28414, -123.12559, 'apartment', true,                null),
-		('${dbId('lst4')}', '${dbId('acc0')}', '2 Bed in Chinatown',                                             'it has wallpaper',                          '1500.00',     49.28075, -123.11570, 'apartment', true,                null),
-		('${dbId('lst5')}', '${dbId('acc0')}', 'Enjoy this Garden view suite',                                   'it has a mural',                             '600.00',     49.28347, -123.11959, 'apartment', null,                null),
-		('${dbId('lst6')}', '${dbId('acc0')}', 'Test',                                                           'it has pudding on tuesdays',                 '500.00',     49.28043, -123.11773, 'apartment', true,                null),
-		('${dbId('lst7')}', '${dbId('acc0')}', 'Brand new townhome in Kitslano',                                 'it has a nice entrance',                    '3200.00',     49.28322, -123.12454, 'apartment', true,                null),
-		('${dbId('lst8')}', '${dbId('acc0')}', 'New condo in Coquitlam with great amenities and new appliances', 'it has den',                                '1900.00',     49.28576, -123.12262, 'apartment', false,               null),
-		('${dbId('lst9')}', '${dbId('acc0')}', 'Fully furnished basement suite with washer and dryer',           'it has 7.1 surround sound capable theater',  '952.73',     49.27998, -123.12382, 'apartment', true,                null);
+		('${dbId('lst0')}', '${dbId('acc0')}', 'Brand New 1 Bed Apartment Near Downtown',                        'it has windows',                            '1200.00', 49.27798, -123.12082, 'apartment', true,                null),
+		('${dbId('lst1')}', '${dbId('acc0')}', 'Well Cared Townhome close to everything',                        'it has doors',                              '2100.00', 49.27855, -123.12563, 'apartment', true,                true),
+		('${dbId('lst2')}', '${dbId('acc1')}', 'Newly updated 2 Bedroom suite',                                  'it has a chimney',                           '900.00', 49.27914, -123.12298, 'apartment', true,                null),
+		('${dbId('lst3')}', '${dbId('acc2')}', '6 bed / 3 bath Single Family Residence',                         'it has plumbing',                           '3000.00', 49.28414, -123.12559, 'apartment', true,                null),
+		('${dbId('lst4')}', '${dbId('acc0')}', '2 Bed in Chinatown',                                             'it has wallpaper',                          '1500.00', 49.28075, -123.11570, 'apartment', true,                null),
+		('${dbId('lst5')}', '${dbId('acc0')}', 'Enjoy this Garden view suite',                                   'it has a mural',                             '600.00', 49.28347, -123.11959, 'apartment', null,                null),
+		('${dbId('lst6')}', '${dbId('acc0')}', 'Test',                                                           'it has pudding on tuesdays',                 '500.00', 49.28043, -123.11773, 'apartment', true,                null),
+		('${dbId('lst7')}', '${dbId('acc0')}', 'Brand new townhome in Kitslano',                                 'it has a nice entrance',                    '3200.00', 49.28322, -123.12454, 'apartment', true,                null),
+		('${dbId('lst8')}', '${dbId('acc0')}', 'New condo in Coquitlam with great amenities and new appliances', 'it has den',                                '1900.00', 49.28576, -123.12262, 'apartment', false,               null),
+		('${dbId('lst9')}', '${dbId('acc0')}', 'Fully furnished basement suite with washer and dryer',           'it has 7.1 surround sound capable theater',  '952.73', 49.27998, -123.12382, 'apartment', true,                null);
 		
 	insert into listing_desc
 		(listing_id,        listing_description_full,                                   square_feet, year_built, listing_condition, distances)

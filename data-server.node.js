@@ -3,7 +3,7 @@
 
 "use strict";
 const dbName = 'CityEcho';
-const sqlStatementLogging = true; //Print out each statement as it's queued to run.
+const sqlStatementLogging = false; //Print out each statement as it's queued to run.
 const httpPort = 8003; //listen on localhost for nginx
 
 const http = require('http');
@@ -80,45 +80,52 @@ const pswFunc = func=>{
 //Set up the http interface for nginx.
 const srv = http.createServer(respondToHttpRequest);
 srv.listen(httpPort);
-console.log(`Started listening on http://localhost:${httpPort}.`);
+console.log(`Started listening on “http://localhost:${httpPort}”.`);
 
 function respondToHttpRequest(req, res) {
-	console.log(`Processing request for "${req.url}".`);	
-	
-	if(req.domain !== null) {
-		console.warn('Incorrect API accessor domain; accessed by something other than nginx?', req.url);
-		res.writeHead(500, { 'Content-Type': 'text/plain', }),
-		res.write('incorrect API accessor'),
-		res.end();
-		return;
+	try {
+		
+		console.log(`Processing request for “${req.url}”…`);	
+		
+		if(req.domain !== null) {
+			console.warn('Incorrect API accessor domain; accessed by something other than nginx?', req.url);
+			res.writeHead(500, { 'Content-Type': 'text/plain', }),
+			res.write('incorrect API accessor'),
+			res.end();
+			return;
+		}
+		if(req.method !== "GET") {
+			log('unsupported HTTP method');
+			res.writeHead(500, { 'Content-Type': 'text/plain', }),
+			res.write('unsupported HTTP method'),
+			res.end();
+			return;
+		}
+		
+		
+		
+		const parsedUrl = parseQueryUrl(req.url);
+		const responsePromise = parsedUrl.action in actions ? 
+			actions[parsedUrl.action] : 
+			rejectApiCall.bind(null, parsedUrl.action);
+		
+		responsePromise(parsedUrl.params)
+		.then(data=>{
+			sqlStatementLogging && log('response successful:', data);
+			res.writeHead(200, { 'Content-Type': 'text/json', }),
+			res.write(JSON.stringify(data)),
+			res.end();
+			log(`Sent ${Object.keys(data).length} elements in response to “${req.url}”.`);
+		})
+		.catch(reason=>{
+			error('response failed:', reason.code || 'no_code', reason);
+			res.writeHead(500, { 'Content-Type': 'text/plain', }), res.end();
+		});
+		
+	} catch (e) {
+		error(e);
+		res.writeHead(500, { 'Content-Type': 'text/plain', }), res.end();
 	}
-	if(req.method !== "GET") {
-		log('unsupported HTTP method');
-		res.writeHead(500, { 'Content-Type': 'text/plain', }),
-		res.write('unsupported HTTP method'),
-		res.end();
-		return;
-	}
-	
-	
-	
-	const parsedUrl = parseQueryUrl(req.url);
-	const responsePromise = parsedUrl.action in actions ? 
-		actions[parsedUrl.action] : 
-		rejectApiCall.bind(null, parsedUrl.action);
-	
-	responsePromise(parsedUrl.params)
-	.then(data=>{
-		log('response successful:', data);
-		res.writeHead(200, { 'Content-Type': 'text/json', }),
-		res.write(JSON.stringify(data)),
-		res.end();
-	})
-	.catch(reason=>{
-		error('response failed:', reason.code || 'no_code', reason);
-		res.writeHead(500, { 'Content-Type': 'text/plain', }),
-		res.end();
-	});
 }
 
 
@@ -163,12 +170,13 @@ if('toString' in actions) {
 
 
 //SERVER CALLS
-//These take params passed by 
+//These take params passed by the URL, and return promises of data from the database.
 function rejectApiCall(action, params) {
 	return Promise.reject(new Error(`Unknown api function "${action}".`));
 }
 
 
-function getOpenListings(params) {
-	return psrExec(`select * from listings`);
-}
+function getOpenListings(params) { return psrExec(`
+	select * from listing_primary_info 
+	where available_not_taken = true
+`);}
