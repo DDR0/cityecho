@@ -106,25 +106,28 @@ psFunc('ping')
 		name varchar(255),
 		creation_date timestamp not null default current_timestamp,
 
-		primary key(account_id)
+		primary key(account_id),
+		unique key(email)
 	)
 `))
 .then(()=>psExec(`
 	insert into accounts 
-		(account_id, email, name)
+		(account_id, name, email)
 	values 
 		('${dbId('acc0')}', 'Dylan Lin','dylanlin2008@gmail.com'),
 		('${dbId('acc1')}', 'Jennifer', 'michaellee@apple.com'),
-		('${dbId('acc2')}', 'Jane',     'Davidrobert@spacex.com'),
-		('${dbId('acc3')}', 'Jane',     'Kattywang@Microsoft'),
-		('${dbId('acc4')}', 'Jane',     'Dylanlin@tesla.comm')
+		('${dbId('acc2')}', 'Dåvid',     'Davidroberts@spacex.com'),
+		('${dbId('acc3')}', 'Katty',     'Kattywang@Microsoft'),
+		('${dbId('acc4')}', null,       null),
+		('${dbId('acc5')}', null,       'DavidRoberts@cityecho.ca'),
+		('${dbId('acc6')}', null,       null)
 `))
 
 
 .then(()=>psQuery(`
 	create table listing_primary_info (
 		listing_id char(16) not null, 
-		owner_user_id char(16) not null,
+		owner_account_id char(16) not null,
 		listing_title varchar(500) not null,
 		listing_description_summary text,
 		monthly_rent decimal(7,2) not null,
@@ -138,7 +141,7 @@ psFunc('ping')
 		# TODO: Add pictures list, json.
 		
 		primary key(listing_id),
-		foreign key(owner_user_id) references accounts(account_id)
+		foreign key(owner_account_id) references accounts(account_id)
 	);
 	
 	create table listing_desc (
@@ -246,7 +249,7 @@ psFunc('ping')
 `))
 .then(()=>psQuery(`
 	insert into listing_primary_info
-		(listing_id,         owner_user_id,    listing_title,                                                    listing_description_summary,              monthly_rent, lat,      lng,     type_of_rental, available_not_taken, for_sale)
+		(listing_id,         owner_account_id,    listing_title,                                                    listing_description_summary,              monthly_rent, lat,      lng,     type_of_rental, available_not_taken, for_sale)
 	values
 		('${dbId('lst0')}', '${dbId('acc0')}', 'Brand New 1 Bed Apartment Near Downtown',                        'it has windows',                            '1200.00', 49.27798, -123.12082, 'apartment', true,                null),
 		('${dbId('lst1')}', '${dbId('acc0')}', 'Well Cared Townhome close to everything',                        'it has doors',                              '2100.00', 49.27855, -123.12563, 'apartment', true,                true),
@@ -348,15 +351,15 @@ psFunc('ping')
 .then(()=>psExec(`
 	create table searches (
 		search_id char(16) not null, 
-		owner_user_id char(16) not null,
+		owner_account_id char(16) not null,
 		name varchar(255),
 		primary key(search_id),
-		foreign key(owner_user_id) references accounts(account_id) on delete cascade
+		foreign key(owner_account_id) references accounts(account_id) on delete cascade
 	)
 `))
 .then(()=>psExec(`
 	insert into searches 
-		(search_id,         owner_user_id,               name)
+		(search_id,         owner_account_id,               name)
 	values 
 		('${dbId('srh0')}', '${dbId('acc0')}',           'search1'),
 		('${dbId('srh1')}', '${dbId('acc1')}',           'searchA'),

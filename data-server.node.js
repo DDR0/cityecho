@@ -3,7 +3,7 @@
 
 "use strict";
 const dbName = 'CityEcho';
-const sqlStatementLogging = false; //Print out each statement as it's queued to run.
+const sqlStatementLogging = true; //Print out each statement as it's queued to run.
 const httpPort = 8003; //listen on localhost for nginx
 
 const http = require('http');
@@ -47,9 +47,11 @@ const conWrite = sql.createConnection(
 );
 log('Connected to DB.');
 
+
 // Promise Sql (Read/Write) Execution: Given a query and optional params, return a promise for an executed sql query.
 // This works around the issue of having to manually check query success in each callback. Probably,
 //   during normal use, this wouldn't be an issue because you'd perform one query to get the results you need.
+conRead.config.namedPlaceholders = true;
 const psrExec = (query, params)=>{
 	return new Promise((resolve, reject)=>{
 		sqlStatementLogging && log('sql psrExec executing:', query, 'with', params||{});
@@ -62,6 +64,7 @@ const psrFunc = func=>{
 		conRead[func]((e,val)=>e ? reject(e) : resolve(val) );
 	});
 };
+conWrite.config.namedPlaceholders = true;
 const pswExec = (query, params)=>{
 	return new Promise((resolve, reject)=>{
 		sqlStatementLogging && log('sql pswExec executing:', query, 'with', params||{});
@@ -138,8 +141,8 @@ function parseQueryUrl(url) {
 	const query_parts = Object.create(null);
 	url_parts[1] && url_parts[1]
 		.split('&')
-		.map( p=>p.split('=') )
-		.forEach( p=>query_parts[p[0]] = p[1] );
+		.map(p => p.split('=') )
+		.forEach(p => query_parts[p[0]] = decodeURIComponent(p[1]) );
 	
 	if(path_parts[0] !== '' || path_parts[1] !== 'api' || path_parts[2] !== '0.1') {
 		console.error('bad api url path; bad accessor?', url);
@@ -162,9 +165,13 @@ const actions = Object.freeze({
 	__proto__: null, //This is quite important; we don't want to allow a url to call toString() or anything.
 	open_listings: getOpenListings,
 	version: ()=>Promise.resolve([0,1,0]),
+	
+	getListingsByUser: getListingsByUser,
+	getUserByEmail: getUserByEmail, //unsafe
+	userIds: getUserIds,//unsafe
 });
 if('toString' in actions) {
-	throw new Error('Can\'t start server: The "actions" map contains some built-in properties, such as toString, which could probably be used to exfilterate data. Please make sure that window.actions has no prototype.');
+	throw new Error('Can\'t start server: The “actions” map contains some built-in properties, such as toString, which could probably be used to exfilterate data. Please make sure that window.actions has no prototype.');
 }
 
 
@@ -172,8 +179,9 @@ if('toString' in actions) {
 //SERVER CALLS
 //These take params passed by the URL, and return promises of data from the database.
 function rejectApiCall(action, params) {
-	return Promise.reject(new Error(`Unknown api function "${action}".`));
+	return Promise.reject(new Error(`Unknown api method “${action}”.`));
 }
+
 
 
 function getOpenListings(params) { return psrExec(`
@@ -183,5 +191,33 @@ function getOpenListings(params) { return psrExec(`
 	from
 		listing_primary_info
 	where 
-		available_not_taken = true
-`);}
+		available_not_taken = true #//Don't share taken apartments.
+`); }
+
+
+
+function getListingsByUser(params) { return psrExec(`
+	select 
+		listing_id, listing_title, listing_description_summary, monthly_rent, 
+		monthly_rent_currency, lat, lng, type_of_rental, for_sale
+	from
+		listing_primary_info
+	where 
+		owner_account_id = :account_id
+`, params); }
+
+
+
+//This allows for an enumeration attack. However, until we have login, it'll have to do.
+function getUserByEmail(params) { 
+	return psrExec(`
+		select account_id, name, email 
+		from accounts 
+		where email = :email
+	`, params)
+	.then(r=>r[0]||{}); 
+}
+
+function getUserIds(params) { return psrExec(`
+	select * from accounts;	
+`); }

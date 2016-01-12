@@ -1,0 +1,48 @@
+header {
+  width: 100%;
+  height: 40pt;
+  line-height: 40pt;
+  border-bottom: 1px solid lightgrey;
+  font-family: "FreeSansBold", sans-serif;
+  overflow: hidden;
+}
+header .vr {
+  border-right: 1px solid lightgrey;
+  width: 1px;
+  height: 42pt;
+  transform: translateY(16pt);
+  margin-top: -42pt;
+  display: inline-block;
+}
+
+#main-menu {
+  font-family: "FreeSansBold", sans-serif;
+  font-weight: bold;
+  padding-right: 14pt;
+  padding-left: 14pt;
+}
+#main-menu img {
+  vertical-align: middle;
+}
+#main-menu span {
+  vertical-align: middle;
+  margin-left: 4pt;
+  font-weight: bold;
+  font-size: 125%;
+}
+
+.header-title {
+  padding-right: 14pt;
+  padding-left: 14pt;
+}
+#header-search {
+  /*TODO: Add a little magnifying glass.*/
+}
+
+#header-login-panel {
+  float: right;
+  padding-right: 14pt;
+}
+#header-login-panel a {
+  margin-left: 14pt;
+}
