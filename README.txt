@@ -12,7 +12,7 @@ DEV INSTALL NOTES:
 	- npm install -g less jshint@^2.9.1-rc1   (provides lessc for CSS compilation, jshint for sublime text)
 	- sudo apt-get install entr               (provides entr for make watch)
 	- sudo apt-get install xclip              (make init, final stage)
-- set CE_ENV="local development"
+- set CE_ENV="local development" (or, CE_ENV="production" on the server)
 	
 To launch a new server on Amazon:
 - 'launch more like this' from an existing server, or follow the notes in server b setup log.txt, aws section.

@@ -153,7 +153,6 @@ psFunc('ping')
 		listing_condition varchar(50),
 		distances varchar(2000),
 		
-		
 		foreign key(listing_id) references listing_primary_info(listing_id)
 	);
 	

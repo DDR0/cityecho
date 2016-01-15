@@ -34,3 +34,6 @@ a {
   user-select: none;
   cursor: default;
 }
+
+.hidden { display: none; }
+.minimized { height: 0; }

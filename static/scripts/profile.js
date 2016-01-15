@@ -76,11 +76,42 @@ function eventPromise(event) {
 //Start any 'load' event promises now; before anything's actually loaded. If the event does not fire; the promise will never suceed.
 var DOMContentLoadedPromise = eventPromise('DOMContentLoaded');
 
+DOMContentLoadedPromise
+.then(function() {
+	[].forEach.call(
+		document.getElementsByClassName('expands'), 
+		function(panel) {
+			var toggle = panel.getElementsByTagName('div')[0];
+			if(!toggle) { console.error('no handle', panel); return; }
+
+			toggle.addEventListener('click', function() {
+				if(panel.hasAttribute('reveal')) {
+					panel.removeAttribute('reveal');
+				} else {
+					panel.setAttribute('reveal', '');
+				}
+			});
+		}
+	);
+});
+
 Promise.all([
 	DOMContentLoadedPromise,
 	getJsonPromise('/api/0.1/getUserByEmail?email=dylanlin2008@gmail.com')
-	.then(function(user) { return getJsonPromise('/api/0.1/getListingsByUser?account_id=' + encodeURIComponent(user.account_id)); })
+	.then(function(user) { 
+		renderFromTemplate('personal-info', user);
+		return getJsonPromise('/api/0.1/getListingsByUser?account_id=' + encodeURIComponent(user.account_id)); 
+	})
 ])
 .then(function(args) {
-	renderFromTemplate('rental-listing-pane', args[1]);
+	var rentalJson = args[1];
+
+	if(rentalJson.length <= 3) {
+		document.getElementById('property-listings').classList.remove('expands');
+		document.getElementById('property-header-prompt').classList.add('hidden');
+	}
+	
+	document.getElementById('property-header-count').textContent = ''+rentalJson.length+' Properties';
+	renderFromTemplate('rental-listing-pane', rentalJson);
+
 });
