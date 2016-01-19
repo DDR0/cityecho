@@ -203,7 +203,7 @@ function rejectApiCall(action, params) {
 
 function getOpenListings(params) { return psrExec(`
 	select 
-		listing_id, listing_title, listing_description_summary, monthly_rent, 
+		id, listing_title, listing_description_summary, monthly_rent, 
 		monthly_rent_currency, lat, lng, type_of_rental, for_sale
 	from
 		listing_primary_info
@@ -215,12 +215,12 @@ function getOpenListings(params) { return psrExec(`
 
 function getListingsByAccount(params) { return psrExec(`
 	select 
-		listing_id, listing_title, listing_description_summary, monthly_rent, 
+		id, listing_title, listing_description_summary, monthly_rent, 
 		monthly_rent_currency, lat, lng, type_of_rental, for_sale
 	from
 		listing_primary_info
 	where 
-		owner_account_id = :account_id
+		owner_account_id = :id
 `, params); }
 
 
@@ -228,7 +228,7 @@ function getListingsByAccount(params) { return psrExec(`
 //This allows for an enumeration attack. However, until we have login, it'll have to do.
 function getAccountByEmail(params) { 
 	return psrExec(`
-		select account_id, name, email 
+		select id, name, email 
 		from accounts 
 		where email = :email
 	`, params)
@@ -266,7 +266,7 @@ function setSingleValue(params) {
 	//tableName, category, and field are now trusted, having been verified by _fieldDatabaseTable.
 	
 	return pswExec(`
-		update ${tableName} set ${field}=:value where ${category}_id=:id;
+		update ${tableName} set ${field}=:value where id=:id;
 	`, {
 		id: params.id,
 		value: params.value,

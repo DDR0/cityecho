@@ -102,18 +102,18 @@ psFunc('ping')
 //Use one call/query because it is much easier to trace errors back to their source this way.
 .then(()=>psExec(`
 	create table accounts (
-		account_id char(16) not null, 
+		id char(16) not null, 
 		creation_date datetime not null,
 		email varchar(511),
 		name varchar(255),
 
-		primary key(account_id),
+		primary key(id),
 		unique key(email)
 	)
 `))
 .then(()=>psExec(`
 	insert into accounts 
-		(account_id, creation_date,     name, email)
+		(id,       creation_date, name, email)
 	values 
 		('${dbId('acc0')}', :now, 'Dylan Lin','dylanlin2008@gmail.com'),
 		('${dbId('acc1')}', :now, 'Jœnnifer', 'michaellee@apple.com'),
@@ -127,7 +127,7 @@ psFunc('ping')
 
 .then(()=>psQuery(`
 	create table listing_primary_info (
-		listing_id char(16) not null, 
+		id char(16) not null, 
 		owner_account_id char(16) not null,
 		creation_date datetime not null,
 		listing_title varchar(500) not null,
@@ -142,12 +142,12 @@ psFunc('ping')
 		for_sale bool,
 		# TODO: Add pictures list, json.
 		
-		primary key(listing_id),
-		foreign key(owner_account_id) references accounts(account_id)
+		primary key(id),
+		foreign key(owner_account_id) references accounts(id)
 	);
 	
 	create table listing_desc (
-		listing_id char(16) not null, 
+		id char(16) not null, 
 		listing_description_full text,
 		square_feet mediumint unsigned,
 		square_feet_breakdown varchar(2000),
@@ -155,22 +155,22 @@ psFunc('ping')
 		listing_condition varchar(50),
 		distances varchar(2000),
 		
-		foreign key(listing_id) references listing_primary_info(listing_id)
+		foreign key(id) references listing_primary_info(id)
 	);
 	
 	create table listing_address (
-		listing_id char(16) not null, 
+		id char(16) not null, 
 		street_address_1 varchar(500) not null,
 		street_address_2 varchar(500) default "",
 		city varchar(200) not null,
 		province varchar(200) not null,
 		postal_code varchar(50) not null,
 		
-		foreign key(listing_id) references listing_primary_info(listing_id)
+		foreign key(id) references listing_primary_info(id)
 	);
 	
 	create table listing_amenities (
-		listing_id char(16) not null, 
+		id char(16) not null, 
 		furnishings varchar(20),
 		laundry varchar(20), # in suite/shared/coin-op/off site
 		parking_garage   tinyint unsigned,
@@ -203,11 +203,11 @@ psFunc('ping')
 		wheelchair_accessible bool,
 		others varchar(500),
 		
-		foreign key(listing_id) references listing_primary_info(listing_id)
+		foreign key(id) references listing_primary_info(id)
 	);
 	
 	create table listing_lease_terms (
-		listing_id char(16) not null,
+		id char(16) not null,
 		available_date date not null,
 		lease_length_months_min tinyint unsigned,
 		lease_length_months_max tinyint unsigned,
@@ -222,11 +222,11 @@ psFunc('ping')
 		telecom_cable bool,
 		special_discount varchar(2000),
 		
-		foreign key(listing_id) references listing_primary_info(listing_id)
+		foreign key(id) references listing_primary_info(id)
 	);
 	
 	create table listing_house_rules (
-		listing_id char(16) not null,
+		id char(16) not null,
 		pets_allowed char(5), #yes/no/maybe
 		smoking_allowed_inside bool,
 		coapply char(7), #primary/split/no (for payment)
@@ -234,23 +234,23 @@ psFunc('ping')
 		airbnb bool,
 		noise_level varchar(50),
 		
-		foreign key(listing_id) references listing_primary_info(listing_id)
+		foreign key(id) references listing_primary_info(id)
 	);
 	
 	create table listing_application_documents (
-		listing_id char(16) not null,
+		id char(16) not null,
 		personal_references bool,
 		id_copy bool,
 		letter_of_employment bool,
 		pay_stub bool,
 		credit_report bool,
 		
-		foreign key(listing_id) references listing_primary_info(listing_id)
+		foreign key(id) references listing_primary_info(id)
 	);
 `))
 .then(()=>psQuery(`
 	insert into listing_primary_info
-		(listing_id,         owner_account_id, creation_date, listing_title,                                           listing_description_summary,              monthly_rent, lat,      lng,     type_of_rental, available_not_taken, for_sale)
+		(id,                 owner_account_id, creation_date, listing_title,                                           listing_description_summary,              monthly_rent, lat,      lng,     type_of_rental, available_not_taken, for_sale)
 	values
 		('${dbId('lst0')}', '${dbId('acc0')}', :now, 'A \\"Brand New\\" 1 Bed Apartment Near Downtown',                'it has \\'windows\\'',                      '1200.00', 49.27798, -123.12082, 'apartment', true,                null),
 		('${dbId('lst1')}', '${dbId('acc0')}', :now, 'Well Cared Townhome close to everything',                        'it has doors',                              '2100.00', 49.27855, -123.12563, 'apartment', true,                true),
@@ -264,7 +264,7 @@ psFunc('ping')
 		('${dbId('lst9')}', '${dbId('acc0')}', :now, 'Fully furnished basement suite with washer and dryer',           'it has 7.1 surround sound capable theater',  '952.73', 49.27998, -123.12382, 'apartment', true,                null);
 		
 	insert into listing_desc
-		(listing_id,        listing_description_full,                                   square_feet, year_built, listing_condition, distances)
+		(id,                listing_description_full,                                   square_feet, year_built, listing_condition, distances)
 	values
 		('${dbId('lst0')}', 'long story: it /really/ has windows…',                             600, 2015,       null,              '{"school": 10, "shopping": 5,  "transit": 5}'),
 		('${dbId('lst1')}', 'long story: it /really/ has doors…',                              1300, 2010,       null,              '{"school": 15, "shopping": 5,  "transit": 5}'),
@@ -278,7 +278,7 @@ psFunc('ping')
 		('${dbId('lst9')}', 'long story: it /really/ has 7.1 surround sound capable theater…',  550, 2009,       'Decent',          '{"school": 15, "shopping": 15, "transit": 10}');
 		
 	insert into listing_address
-		(listing_id,        street_address_1,         city,          province, postal_code)
+		(id,                street_address_1,         city,          province, postal_code)
 	values
 		('${dbId('lst0')}', '777 Richard St.',        'Vancouver',       'BC', 'V6B0M3'),
 		('${dbId('lst1')}', '9100 Garden City Rd.',   'Richmond',        'BC', 'V6Y1N5'),
@@ -292,7 +292,7 @@ psFunc('ping')
 		('${dbId('lst9')}', 'Ocean Crest ',           'New Westminster', 'BC', 'V0N3Z2');
 		
 	insert into listing_amenities
-		(listing_id,        furnishings,   laundry, parking_garage, parking_covered, parking_driveway, parking_street, storage, heating_radiant, heating_baseboard, heating_geothermal, heating_forced_air_electric, heating_forced_air_gas, heating_other, air_conditioning, flooring_carpet, flooring_hardwood, flooring_other, pet_friendly, fireplace, dishwasher, gym, pool, hot_tub, private_yard, shared_yard, patio, balcony, wheelchair_accessible)
+		(id,                furnishings,   laundry, parking_garage, parking_covered, parking_driveway, parking_street, storage, heating_radiant, heating_baseboard, heating_geothermal, heating_forced_air_electric, heating_forced_air_gas, heating_other, air_conditioning, flooring_carpet, flooring_hardwood, flooring_other, pet_friendly, fireplace, dishwasher, gym, pool, hot_tub, private_yard, shared_yard, patio, balcony, wheelchair_accessible)
 	values
 		('${dbId('lst0')}', 'minimum',     'in suite', null,        1,               null,             null,           true,    true,            null,              null,               null,                        null,                   null,          null,             true,            null,              null,           null,         null,      true,      true, true, true,    null,         null,        null,  true,    null),
 		('${dbId('lst1')}', 'unfurnished', 'in suite', 2,           null,            1,                null,           null,    null,            null,              null,               null,                        null,                   null,          true,             null,            true,              null,           null,         true,      true,      null, null, null,    true,         null,        null,  null,    null),
@@ -306,7 +306,7 @@ psFunc('ping')
 		('${dbId('lst9')}', 'fully',       'in suite', null,        null,            1,                null,           null,    null,            null,              null,               null,                        true,                   null,          null,             null,            null,              null,           null,         null,      true,      null, null, null,    true,         null,        null,  null,    null);
 		
 	insert into listing_lease_terms
-		(listing_id,        available_date, lease_length_months_min, lease_length_months_max, utility, security_deposit,  pet_deposit,  move_in_fee, payment_method, payment_id, telecom_wifi, telecom_cable, special_discount)
+		(id,                available_date, lease_length_months_min, lease_length_months_max, utility, security_deposit,  pet_deposit,  move_in_fee, payment_method, payment_id, telecom_wifi, telecom_cable, special_discount)
 	values
  		('${dbId('lst0')}', '2015-12-18',   6,                       6,                'included',     'half-month rent', null,              100.00, 'Credit Card',  null,       true,         true,          'Book before January 1st get half month rent free'),
 		('${dbId('lst1')}', '2016-02-01',   12,                      12,               'self-managed', 'half-month rent', null,              null,   'EchoPay',      null,       null,         null,          null),
@@ -320,7 +320,7 @@ psFunc('ping')
 		('${dbId('lst9')}', '2015-12-18',   3,                       12,               'self-managed', 'half-month rent', null,              null,   'EchoPay',      null,       null,         null,          null);
 		
 	insert into listing_house_rules
-		(listing_id,   pets_allowed, smoking_allowed_inside, coapply, subleasing, airbnb, noise_level)
+		(id,           pets_allowed, smoking_allowed_inside, coapply, subleasing, airbnb, noise_level)
 	values
  		('${dbId('lst0')}', 'no',    false,                'primary', 'no',       true,   'moderate'),
 		('${dbId('lst1')}', 'no',    false,                'split',   'maybe',    true,   'moderate'),
@@ -334,34 +334,34 @@ psFunc('ping')
 		('${dbId('lst9')}', 'no',    false,                null,      'no',       null,   'moderate');
 		
 	insert into listing_application_documents
-		(listing_id, personal_references, id_copy, letter_of_employment, pay_stub, credit_report)
+		(id, personal_references, id_copy, letter_of_employment, pay_stub, credit_report)
 	values
- 		('${dbId('lst0')}', true,         true,    true,                 true,     true),
-		('${dbId('lst1')}', true,         true,    true,                 true,     false),
-		('${dbId('lst2')}', true,         false,   null,                 null,     false),
-		('${dbId('lst3')}', true,         true,    null,                 null,     null),
-		('${dbId('lst4')}', true,         null,    null,                 null,     null),
-		('${dbId('lst5')}', null,         true,    false,                true,     null),
-		('${dbId('lst6')}', true,         true,    true,                 null,     true),
-		('${dbId('lst7')}', true,         true,    true,                 true,     true),
-		('${dbId('lst8')}', true,         true,    null,                 true,     null),
-		('${dbId('lst9')}', true,         true,    true,                 true,     true);
+ 		('${dbId('lst0')}', true, true,    true,                 true,     true),
+		('${dbId('lst1')}', true, true,    true,                 true,     false),
+		('${dbId('lst2')}', true, false,   null,                 null,     false),
+		('${dbId('lst3')}', true, true,    null,                 null,     null),
+		('${dbId('lst4')}', true, null,    null,                 null,     null),
+		('${dbId('lst5')}', null, true,    false,                true,     null),
+		('${dbId('lst6')}', true, true,    true,                 null,     true),
+		('${dbId('lst7')}', true, true,    true,                 true,     true),
+		('${dbId('lst8')}', true, true,    null,                 true,     null),
+		('${dbId('lst9')}', true, true,    true,                 true,     true);
 `, {now:new Date()} ))
 
 
 .then(()=>psExec(`
 	create table searches (
-		search_id char(16) not null, 
+		id char(16) not null, 
 		owner_account_id char(16) not null,
 		creation_date datetime not null,
 		name varchar(255),
-		primary key(search_id),
-		foreign key(owner_account_id) references accounts(account_id) on delete cascade
+		primary key(id),
+		foreign key(owner_account_id) references accounts(id) on delete cascade
 	)
 `))
 .then(()=>psExec(`
 	insert into searches 
-		(search_id,         owner_account_id,  creation_date, name)
+		(id,                 owner_account_id, creation_date, name)
 	values 
 		('${dbId('srh0')}', '${dbId('acc0')}', :now,          'search1'),
 		('${dbId('srh1')}', '${dbId('acc1')}', :now,          'searchA'),

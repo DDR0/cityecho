@@ -68,8 +68,7 @@ function sub(template_id, data) {
 		
 		var substitutionValue;
 		function addRequiredIdFields() {
-			if(templateOpts.category === 'listing') { substitutionValue += ' category="listing" id="' + _sub_escape_node_attribute(data.listing_id) + '"'; }
-			if(templateOpts.category === 'account') { substitutionValue += ' category="account" id="' + _sub_escape_node_attribute(data.account_id) + '"'; }
+			substitutionValue += ' category="' + templateOpts.category + '" id="' + _sub_escape_node_attribute(data.id) + '"';
 			substitutionValue += ' field="' + templateOpts.field + '"';
 		}
 		
@@ -174,7 +173,7 @@ Promise
 	.then(function(user) { 
 		var personalDetails = renderFromTemplate('personal-info', user);
 		initializeSaveEvents(personalDetails);
-		return getJsonPromise('/api/0.1/getListingsByAccount?account_id=' + encodeURIComponent(user.account_id)); 
+		return getJsonPromise('/api/0.1/getListingsByAccount?id=' + encodeURIComponent(user.id)); 
 	})
 ])
 .then(function(args) {
