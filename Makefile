@@ -3,20 +3,29 @@
 .SECONDARY:
 
 LESS = $(wildcard static_source/styles/*.less)
-CSS = $(LESS:.less=.css)
-
-%.css: %.less
+CSS = $(patsubst static_source/%.less,static/%.css,$(LESS))
+static/styles/%.css: static_source/styles/%.less static_source/styles/base.less static_source/styles/header.less
 	lessc $< $@
-	cp $@ static/styles/
+
+HTML = $(patsubst static_source/%,static/%,$(wildcard static_source/*.html))
+static/%.html: static_source/%.html
+	ln -s ../$< $@
+
+#This... breaks things.
+#JS = static/scripts
+#static/scripts: static_source/scripts
+#	ln -s ../$< $@
 	
-all: $(CSS)
+all: $(CSS) $(HTML)
 
 #Watch files, running make when needed
 watch:
-	trap 'jobs -p | xargs kill' EXIT #Shell Magic™. On EXIT of make (ctrl-c), read the process groups of all spawned jobs (any line ending with &) and call kill to stop those process groups.
 	make
 	ls $(LESS) | entr make &
+	
+	#Shell Magic™. On EXIT of make (ctrl-c), read the process groups of all spawned jobs (any line ending with &) and call kill to stop those process groups. (Only some shells seem to do this.)
+	trap 'jobs -p | xargs kill' EXIT
 	sleep infinity
 	
 clean:
-	rm -f static_source/styles/*.css
+	rm -f static/styles/*.css

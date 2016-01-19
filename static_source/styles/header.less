@@ -1,0 +1,47 @@
+@header-height: 40pt;
+#main-header-bar {
+	color: red;
+	width: 100%;
+	height: @header-height;
+	line-height: @header-height;
+	border-bottom: 1px solid lightgrey;
+	font-family: "FreeSansBold", sans-serif;
+	overflow:hidden;
+}
+#main-header-bar .vr {
+	border-right: 1px solid lightgrey;
+	width: 1px;
+	height: 42pt;
+	transform: translateY(16pt);
+	margin-top: -42pt;
+	display: inline-block;
+}
+
+#main-menu {
+	font-family: "FreeSansBold", sans-serif;
+	font-weight: bold;
+	padding-right: 14pt;
+	padding-left: 14pt;
+	img {
+		vertical-align: middle;
+	}
+}
+#main-menu span {
+	vertical-align: middle;
+	margin-left: 4pt;
+	font-weight: bold;
+	font-size: 125%;
+}
+
+#header-search {
+	padding-right: 14pt;
+	padding-left: 14pt;
+}
+
+#header-login-panel {
+	float: right;
+	padding-right: 14pt;
+	a {
+		margin-left: 14pt;
+	}
+}

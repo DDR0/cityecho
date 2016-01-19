@@ -1,93 +1,5 @@
-@font-face {
-	font-family: "FreeSans";
-	src: local("FreeSans"),
-	     url("/fonts/FreeSans.ttf") format('truetype');
-}
-
-@font-face {
-	font-family: "FreeSans Bold";
-	src: local("FreeSansBold"),
-	     local("FreeSans Bold"),
-	     url("/fonts/FreeSansBold.ttf") format('truetype');
-}
-
-//Simple box sizing rules. From http://www.paulirish.com/2012/box-sizing-border-box-ftw/
-html { 
-	box-sizing: border-box; 
-}
-*, *:before, *:after {
-	box-sizing: inherit;
-}
-
-
-body {
-	margin: 0;
-	user-select: none;
-	height: 100%;
-	//overflow: hidden;
-}
-
-a {
-	color: black;
-	text-decoration: none;
-}
-
-.no-select {
-    -webkit-touch-callout: none;
-    -webkit-user-select: none;
-    -khtml-user-select: none;
-    -moz-user-select: none;
-    -ms-user-select: none;
-    user-select: none;
-    cursor: default;
-}
-
-@header-height: 40pt;
-#header {
-	width: 100%;
-	height: @header-height;
-	line-height: @header-height;
-	border-bottom: 1px solid lightgrey;
-	font-family: "FreeSansBold", sans-serif;
-	overflow:hidden;
-}
-#header .vr {
-	border-right: 1px solid lightgrey;
-	width: 1px;
-	height: 42pt;
-	transform: translateY(16pt);
-	margin-top: -42pt;
-	display: inline-block;
-}
-
-#main-menu {
-	font-family: "FreeSansBold", sans-serif;
-	font-weight: bold;
-	padding-right: 14pt;
-	padding-left: 14pt;
-	img {
-		vertical-align: middle;
-	}
-}
-#main-menu span {
-	vertical-align: middle;
-	margin-left: 4pt;
-	font-weight: bold;
-	font-size: 125%;
-}
-
-#header-search {
-	padding-right: 14pt;
-	padding-left: 14pt;
-}
-
-#header-login-panel {
-	float: right;
-	padding-right: 14pt;
-	a {
-		margin-left: 14pt;
-	}
-}
+@import "base";
+@import "header";
 
 
 
@@ -103,7 +15,7 @@ a {
 #filters {
 	height: calc(~'50% - @{header-height} / 2');
 	width: @filter-width;
-	text-align: center;
+	display: table;
 }
 
 #previews {
@@ -111,9 +23,6 @@ a {
 	width: @filter-width;
 	background-color: rgba(0,0,0,0.05);
 	text-align: center;
-}
-
-#filters, #previews {
 	&:extend(.no-select);
 	display: table;
 	span {

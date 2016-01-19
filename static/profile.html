@@ -4,36 +4,36 @@
 		<meta charset="utf8">
 		<meta name="viewport" content="width=device-width, minimum-scale=1">
 		<title>Post a Listing - Cityecho Demo</title>
-		<link rel="stylesheet" type="text/css" href="/styles/base.css">
 		<link rel="stylesheet" type="text/css" href="/styles/profile.css">
-		<link rel="stylesheet" type="text/css" href="/styles/header-menu.css">
 		<script src="/scripts/polyfills/promise.js"></script>
 		<script src="/scripts/polyfills/transition-auto.js"></script>
 		<script src="/scripts/profile.js"></script>
 	</head>
 	<body>
-		<header>
+		<div id="main-header-bar">
 			<a id="main-menu" href="/"><img src="/images/temp-icon-black.svg" width="30pt" height="30pt"><span>Cityecho</span></a>
 			<span class="vr"></span>
-			<span class="header-title">Add a Place</span>
+			<span class="header-title">My Profile</span>
 			<span id="header-login-panel">
 				<span class="vr"></span>
 				<a href="/post">Post your property</a><a href="/Sign-Up">Sign up</a><a href="#">Log in</a><a href="/help.html">?⃝</a>
 			</span>
-		</header>
+		</div>
 
 		<div id="profile">
 			<div id="property-listings" class='section-header expands' reveal>
 				<div>
 					<h2 id="property-header-count"></h2>
-					<span id="property-header-prompt" class="hint">click to expand</span>
+					<span id="property-header-prompt" class="hint">click to view</span>
 				</div>
 				<div id='rental-listing-pane'></div>
 				<script id='rental-listing-pane-template' type="text/template">
 					<div class="rental-listing short">
-						<span>#{monthly_rent_currency}</span><span>#{monthly_rent}</span>
-						<span>#{listing_title}</span><br>
-						<span>#{listing_description_summary}</span><hr>
+						<span>
+							«{"field":"monthly_rent", "category":"listing", "textType":"span"}»<!--«{"field":"monthly_rent_currency", "category":"listing", "textType":"span"}»-->
+						</span>
+						«{"field":"listing_title", "category":"listing", "textType":"textarea"}»
+						«{"field":"listing_description_summary", "category":"listing", "textType":"textarea"}»
 					</div>
 				</script>
 			</div>
@@ -42,14 +42,14 @@
 				<h2>Personal Profile</h2>
 				<div id="personal-info"></div>
 				<script id="personal-info-template" type="text/template">
-					<div>Name (Public): #{name}</div>
-					<div>Email (Private): #{email}</div>
+					<div class="personal-listing short"><span>Full Name (Public):</span>«{"field":"name", "category":"account", "inputType":"text"}»</div>
+					<div class="personal-listing short"><span>Email (Private):</span>«{"field":"email", "category":"account", "inputType":"text"}»</div>
 				</script>
 			</div>
 
 			<div class="section-header hidden">
 				<h2>Search History</h2>
-				<span>click to expand</span>
+				<span>click to view</span>
 			</div>
 		</div>
 	</body>

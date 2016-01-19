@@ -1,0 +1,43 @@
+@font-face {
+	font-family: "FreeSans";
+	src: local("FreeSans"),
+	     url("/fonts/FreeSans.ttf") format('truetype');
+}
+
+@font-face {
+	font-family: "FreeSans Bold";
+	src: local("FreeSansBold"),
+	     local("FreeSans Bold"),
+	     url("/fonts/FreeSansBold.ttf") format('truetype');
+}
+
+//Simple box sizing rules. From http://www.paulirish.com/2012/box-sizing-border-box-ftw/
+html { 
+	box-sizing: border-box; 
+}
+*, *:before, *:after {
+	box-sizing: inherit;
+}
+
+
+body {
+	margin: 0;
+	user-select: none;
+	height: 100%;
+	//overflow: hidden;
+}
+
+a {
+	color: black;
+	text-decoration: none;
+}
+
+.no-select {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    -khtml-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+    user-select: none;
+    cursor: default;
+}

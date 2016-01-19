@@ -9,7 +9,7 @@
 
 "use strict";
 const dbName = 'CityEcho';
-const sqlStatementLogging = false; //Print out each statement as it's queued to run.
+const sqlStatementLogging = true; //Print out each statement as it's queued to run.
 
 //Generate a hard-to-guess user ID. (Not cryptographically secure!) In this setup script, an ID may be passed to generate the same ID twice in a run.
 const crypto = require('crypto');
@@ -37,6 +37,7 @@ const con = sql.createConnection(useLocalDB ? {
 	password:'JwsvITBoH3JClaILDlzIomw8MqhfSE',
 	multipleStatements: true,
 });
+con.config.namedPlaceholders = true;
 
 
 
@@ -85,7 +86,7 @@ psFunc('ping')
 `))
 .then(()=>psQuery(`
 	grant select on CityEcho.* to 'ce-api-reader'@'localhost';
-	grant insert, update on CityEcho.* to 'ce-api-writer'@'localhost';
+	grant select, insert, update on CityEcho.* to 'ce-api-writer'@'localhost';
 `))
 
 
@@ -102,9 +103,9 @@ psFunc('ping')
 .then(()=>psExec(`
 	create table accounts (
 		account_id char(16) not null, 
+		creation_date datetime not null,
 		email varchar(511),
 		name varchar(255),
-		creation_date timestamp not null default current_timestamp,
 
 		primary key(account_id),
 		unique key(email)
@@ -112,22 +113,23 @@ psFunc('ping')
 `))
 .then(()=>psExec(`
 	insert into accounts 
-		(account_id, name, email)
+		(account_id, creation_date,     name, email)
 	values 
-		('${dbId('acc0')}', 'Dylan Lin','dylanlin2008@gmail.com'),
-		('${dbId('acc1')}', 'Jennifer', 'michaellee@apple.com'),
-		('${dbId('acc2')}', 'Dåvid',     'Davidroberts@spacex.com'),
-		('${dbId('acc3')}', 'Katty',     'Kattywang@Microsoft'),
-		('${dbId('acc4')}', null,       null),
-		('${dbId('acc5')}', null,       'DavidRoberts@cityecho.ca'),
-		('${dbId('acc6')}', null,       null)
-`))
+		('${dbId('acc0')}', :now, 'Dylan Lin','dylanlin2008@gmail.com'),
+		('${dbId('acc1')}', :now, 'Jœnnifer', 'michaellee@apple.com'),
+		('${dbId('acc2')}', :now, 'Dåvid',     'Davidroberts@spacex.com'),
+		('${dbId('acc3')}', :now, 'Katty',     'Kattywang@Microsoft'),
+		('${dbId('acc4')}', :now, null,       null),
+		('${dbId('acc5')}', :now, null,       'DavidRoberts@cityecho.ca'),
+		('${dbId('acc6')}', :now, null,       null)
+`, {now:new Date()} ))
 
 
 .then(()=>psQuery(`
 	create table listing_primary_info (
 		listing_id char(16) not null, 
 		owner_account_id char(16) not null,
+		creation_date datetime not null,
 		listing_title varchar(500) not null,
 		listing_description_summary text,
 		monthly_rent decimal(7,2) not null,
@@ -248,18 +250,18 @@ psFunc('ping')
 `))
 .then(()=>psQuery(`
 	insert into listing_primary_info
-		(listing_id,         owner_account_id,    listing_title,                                                    listing_description_summary,              monthly_rent, lat,      lng,     type_of_rental, available_not_taken, for_sale)
+		(listing_id,         owner_account_id, creation_date, listing_title,                                           listing_description_summary,              monthly_rent, lat,      lng,     type_of_rental, available_not_taken, for_sale)
 	values
-		('${dbId('lst0')}', '${dbId('acc0')}', 'Brand New 1 Bed Apartment Near Downtown',                        'it has windows',                            '1200.00', 49.27798, -123.12082, 'apartment', true,                null),
-		('${dbId('lst1')}', '${dbId('acc0')}', 'Well Cared Townhome close to everything',                        'it has doors',                              '2100.00', 49.27855, -123.12563, 'apartment', true,                true),
-		('${dbId('lst2')}', '${dbId('acc1')}', 'Newly updated 2 Bedroom suite',                                  'it has a chimney',                           '900.00', 49.27914, -123.12298, 'apartment', true,                null),
-		('${dbId('lst3')}', '${dbId('acc2')}', '6 bed / 3 bath Single Family Residence',                         'it has plumbing',                           '3000.00', 49.28414, -123.12559, 'apartment', true,                null),
-		('${dbId('lst4')}', '${dbId('acc0')}', '2 Bed in Chinatown',                                             'it has wallpaper',                          '1500.00', 49.28075, -123.11570, 'apartment', true,                null),
-		('${dbId('lst5')}', '${dbId('acc0')}', 'Enjoy this Garden view suite',                                   'it has a mural',                             '600.00', 49.28347, -123.11959, 'apartment', null,                null),
-		('${dbId('lst6')}', '${dbId('acc0')}', 'Test',                                                           'it has pudding on tuesdays',                 '500.00', 49.28043, -123.11773, 'apartment', true,                null),
-		('${dbId('lst7')}', '${dbId('acc0')}', 'Brand new townhome in Kitslano',                                 'it has a nice entrance',                    '3200.00', 49.28322, -123.12454, 'apartment', true,                null),
-		('${dbId('lst8')}', '${dbId('acc0')}', 'New condo in Coquitlam with great amenities and new appliances', 'it has den',                                '1900.00', 49.28576, -123.12262, 'apartment', false,               null),
-		('${dbId('lst9')}', '${dbId('acc0')}', 'Fully furnished basement suite with washer and dryer',           'it has 7.1 surround sound capable theater',  '952.73', 49.27998, -123.12382, 'apartment', true,                null);
+		('${dbId('lst0')}', '${dbId('acc0')}', :now, 'A \\"Brand New\\" 1 Bed Apartment Near Downtown',                'it has \\'windows\\'',                      '1200.00', 49.27798, -123.12082, 'apartment', true,                null),
+		('${dbId('lst1')}', '${dbId('acc0')}', :now, 'Well Cared Townhome close to everything',                        'it has doors',                              '2100.00', 49.27855, -123.12563, 'apartment', true,                true),
+		('${dbId('lst2')}', '${dbId('acc1')}', :now, 'Newly updated 2 Bedroom suite',                                  'it has a chimney',                           '900.00', 49.27914, -123.12298, 'apartment', true,                null),
+		('${dbId('lst3')}', '${dbId('acc2')}', :now, '6 bed / 3 bath Single Family Residence',                         'it has plumbing',                           '3000.00', 49.28414, -123.12559, 'apartment', true,                null),
+		('${dbId('lst4')}', '${dbId('acc0')}', :now, '<b>2 Bed</b> in Chinatown',                                      'it has wallpaper',                          '1500.00', 49.28075, -123.11570, 'apartment', true,                null),
+		('${dbId('lst5')}', '${dbId('acc0')}', :now, 'Enjoy this Garden view suite',                                   'it has a mural',                             '600.00', 49.28347, -123.11959, 'apartment', null,                null),
+		('${dbId('lst6')}', '${dbId('acc0')}', :now, 'Test',                                                           'it has pudding on tuesdays',                 '500.00', 49.28043, -123.11773, 'apartment', true,                null),
+		('${dbId('lst7')}', '${dbId('acc0')}', :now, 'Brand \\"new\\" townhome in Kitslano',                           'it has a nice entrance',                    '3200.00', 49.28322, -123.12454, 'apartment', true,                null),
+		('${dbId('lst8')}', '${dbId('acc0')}', :now, 'New condo in Coquitlam with great amenities and new appliances', 'it has a den',                              '1900.00', 49.28576, -123.12262, 'apartment', false,               null),
+		('${dbId('lst9')}', '${dbId('acc0')}', :now, 'Fully furnished basement suite with washer and dryer',           'it has 7.1 surround sound capable theater',  '952.73', 49.27998, -123.12382, 'apartment', true,                null);
 		
 	insert into listing_desc
 		(listing_id,        listing_description_full,                                   square_feet, year_built, listing_condition, distances)
@@ -272,7 +274,7 @@ psFunc('ping')
 		('${dbId('lst5')}', 'long story: it /really/ has a mural…',                             650, 2010,       'Decent',          '{"school": 10, "shopping": 3,  "transit": 3}'),
 		('${dbId('lst6')}', 'long story: it /really/ has pudding on tuesdays…',                 350, null,       null,              '{"school": 30, "shopping": 10, "transit": 15}'),
 		('${dbId('lst7')}', 'long story: it /really/ has a nice entrance…',                    1630, 2015,       'New',             '{"school": 10, "shopping": 15, "transit": 5}'),
-		('${dbId('lst8')}', 'long story: it /really/ has den…',                                 910, 2014,       'New',             '{"school": 10, "shopping": 20, "transit": 10}'),
+		('${dbId('lst8')}', 'long story: it /really/ has a den…',                               910, 2014,       'New',             '{"school": 10, "shopping": 20, "transit": 10}'),
 		('${dbId('lst9')}', 'long story: it /really/ has 7.1 surround sound capable theater…',  550, 2009,       'Decent',          '{"school": 15, "shopping": 15, "transit": 10}');
 		
 	insert into listing_address
@@ -344,13 +346,14 @@ psFunc('ping')
 		('${dbId('lst7')}', true,         true,    true,                 true,     true),
 		('${dbId('lst8')}', true,         true,    null,                 true,     null),
 		('${dbId('lst9')}', true,         true,    true,                 true,     true);
-`))
+`, {now:new Date()} ))
 
 
 .then(()=>psExec(`
 	create table searches (
 		search_id char(16) not null, 
 		owner_account_id char(16) not null,
+		creation_date datetime not null,
 		name varchar(255),
 		primary key(search_id),
 		foreign key(owner_account_id) references accounts(account_id) on delete cascade
@@ -358,12 +361,12 @@ psFunc('ping')
 `))
 .then(()=>psExec(`
 	insert into searches 
-		(search_id,         owner_account_id,               name)
+		(search_id,         owner_account_id,  creation_date, name)
 	values 
-		('${dbId('srh0')}', '${dbId('acc0')}',           'search1'),
-		('${dbId('srh1')}', '${dbId('acc1')}',           'searchA'),
-		('${dbId('srh2')}', '${dbId('acc1')}',           'searchB')
-`))
+		('${dbId('srh0')}', '${dbId('acc0')}', :now,          'search1'),
+		('${dbId('srh1')}', '${dbId('acc1')}', :now,          'searchA'),
+		('${dbId('srh2')}', '${dbId('acc1')}', :now,          'searchB')
+`, {now:new Date()} ))
 
 
 

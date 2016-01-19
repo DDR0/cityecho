@@ -25,21 +25,29 @@ function getJsonPromise(url) {
 	});
 }
 
+var _sub_html_escape_helper = document.createElement('span');
+var _sub_escape_node_attribute = function(str) {
+	_sub_html_escape_helper.setAttribute('escaper', str);
+	return _sub_html_escape_helper.getAttribute('escaper');
+};
+var _sub_escape_node_content = function(str) {
+	_sub_html_escape_helper.textContent = str;
+	return _sub_html_escape_helper.innerHTML;
+};
 function sub(template_id, data) {
 	var template = document.getElementById(template_id).textContent;
 	var output = '';
-	var escape_helper = document.createElement('span');
 	
 	//Record the first and last character positions of each substitution in the template.
 	var substitutionStarts = []; //A substitution here, being the #{foo} part of a template.
 	for (var i = 0; i < template.length; i++) {
-		if(template[i] === '#' && template[i+1] === '{') { substitutionStarts.push(i); }
+		if(template[i] === '«') { substitutionStarts.push(i); }
 	}
 	
 	var substitutionEnds = substitutionStarts.map(function(subStart, subIndex) {
 		var maxIndex = substitutionStarts[subIndex+1] || template.length;
 		for(var subEnd = subStart; subEnd < maxIndex; subEnd++) {
-			if(template[subEnd] === '}') { return subEnd; } 
+			if(template[subEnd] === '»') { return subEnd; } 
 		}
 		throw new Error('Template parsing for '+template_id+' failed at character '+subStart+': ' + template.slice(subStart, subEnd));
 	});
@@ -50,9 +58,37 @@ function sub(template_id, data) {
 		var subStart = substitutionStarts[i];
 		var subEnd = substitutionEnds[i];
 		
-		escape_helper.textContent = data[template.slice(subStart + 2, subEnd)];
-		var substitutionValue = escape_helper.innerHTML;
+		var templateOpts;
+		try {
+			templateOpts = JSON.parse(template.slice(subStart + 1, subEnd));
+		} catch(e) {
+			console.error(template_id + ' JSON data:', template.slice(subStart + 1, subEnd));
+			throw e;
+		}
 		
+		var substitutionValue;
+		function addRequiredIdFields() {
+			if(templateOpts.category === 'listing') { substitutionValue += ' category="listing" id="' + _sub_escape_node_attribute(data.listing_id) + '"'; }
+			if(templateOpts.category === 'account') { substitutionValue += ' category="account" id="' + _sub_escape_node_attribute(data.account_id) + '"'; }
+			substitutionValue += ' field="' + templateOpts.field + '"';
+		}
+		
+		if(templateOpts.inputType) {
+			substitutionValue = '<input value="' + _sub_escape_node_attribute(data[templateOpts.field]) + '"';
+			substitutionValue += ' type="' + templateOpts.inputType + '"';
+			if(templateOpts.step) { substitutionValue += ' step="' + templateOpts.step + '"'; }
+			addRequiredIdFields();
+			substitutionValue += '></input>';
+		} else if(templateOpts.textType) {
+			var content = _sub_escape_node_content(data[templateOpts.field]);
+			substitutionValue = '<'+templateOpts.textType;
+			addRequiredIdFields();
+			substitutionValue += '>' + content + '</'+templateOpts.textType+'>'; 
+		} else {
+			console.error(data); throw new Error('bad substitution: Unknown template type (eg, "text_type":"span" in the template json).');
+		}
+		
+		if(substitutionValue === undefined) { console.error(data); throw new Error('bad substitution: No value produced.'); }
 		var templateBit = template.slice(previousSubEnd, subStart) + substitutionValue;
 		previousSubEnd = subEnd + 1;
 		return templateBit;
@@ -62,10 +98,46 @@ function sub(template_id, data) {
 	return templateBits.join('');
 }
 
+
 function renderFromTemplate(target_id, data) {
 	if(!data.forEach) { data = [data]; }
-	data.forEach(function(datum) {
-		document.getElementById(target_id).innerHTML += sub(target_id+'-template', datum);
+	
+	var target = document.getElementById(target_id);
+	var accumulator = '';
+	data.forEach(function(datum) { accumulator += sub(target_id+'-template', datum); });
+	target.innerHTML = accumulator;
+	
+	return target;
+}
+
+
+function initializeTextareaHeightEvents(target) {
+	[].forEach.call(target.getElementsByTagName('textarea'), function(textarea) {
+		var recalculateSize = function() {
+			//Clear any element style. Set the height to that specified via CSS, about one line height. Measure the scroll area, which is minimum that of the height of the element.
+			textarea.style.height = null;
+			textarea.style.height = Math.ceil(textarea.scrollHeight+0.1)+'px'; //add .1 to compensate for wonky calculations at high zooms
+		};
+		recalculateSize();
+		textarea.addEventListener('input', recalculateSize);
+		window.addEventListener('resize', recalculateSize);
+	});
+}
+
+function initializeSaveEvents(target) {
+	[].forEach.call(target.querySelectorAll('input, textarea'), function(input) {
+		console.log(input);
+		//TODO: Buffer this so it doesn't fire every character changed.
+		//Is '?nocache='+Math.random().toString().slice(8)+ needed?
+		input.addEventListener('input', function() {
+			console.log(input, input.value);
+			getJsonPromise('/api/0.1/setSingleValue'+
+				'?category='+input.getAttribute('category')+
+				'&field='+input.getAttribute('field')+
+				'&value='+encodeURIComponent(input.value)+
+				'&id='+encodeURIComponent(input.getAttribute('id'))
+			);
+		});
 	});
 }
 
@@ -95,12 +167,14 @@ DOMContentLoadedPromise
 	);
 });
 
-Promise.all([
+Promise
+.all([
 	DOMContentLoadedPromise,
-	getJsonPromise('/api/0.1/getUserByEmail?email=dylanlin2008@gmail.com')
+	getJsonPromise('/api/0.1/getAccountByEmail?email=dylanlin2008@gmail.com')
 	.then(function(user) { 
-		renderFromTemplate('personal-info', user);
-		return getJsonPromise('/api/0.1/getListingsByUser?account_id=' + encodeURIComponent(user.account_id)); 
+		var personalDetails = renderFromTemplate('personal-info', user);
+		initializeSaveEvents(personalDetails);
+		return getJsonPromise('/api/0.1/getListingsByAccount?account_id=' + encodeURIComponent(user.account_id)); 
 	})
 ])
 .then(function(args) {
@@ -111,7 +185,10 @@ Promise.all([
 		document.getElementById('property-header-prompt').classList.add('hidden');
 	}
 	
-	document.getElementById('property-header-count').textContent = ''+rentalJson.length+' Properties';
-	renderFromTemplate('rental-listing-pane', rentalJson);
-
+	var propertyList = document.getElementById('property-header-count');
+	propertyList.textContent = ''+rentalJson.length+' Properties';
+	
+	var rentalPane = renderFromTemplate('rental-listing-pane', rentalJson);
+	initializeTextareaHeightEvents(rentalPane);
+	initializeSaveEvents(rentalPane);
 });

@@ -1,4 +1,4 @@
-/* jshint node: true, smarttabs: true, esversion: 6 */
+/* jshint node: true, smarttabs: true, esversion: 6, proto: true */
 // This server exposes the database to the web.
 
 "use strict";
@@ -160,15 +160,32 @@ function parseQueryUrl(url) {
 }
 
 
+function checkRequiredParamsExist(paramsObj, typedef) {
+	var keysToCheck = Object.keys(typedef);
+	keysToCheck.forEach((key)=>{
+		switch(true) {
+		case typeof typedef[key] === 'boolean': 
+			if(!paramsObj[key]) { throw new Error(`param ${key} is required to be non-empty. (eg, …&${key}=foo&…`); }
+			break;
+		case typedef[key] === 'str': 
+			if(typeof paramsObj[key] !== 'string') { throw new Error(`param ${key} is required, but may be empty. (eg, …&${key}=&…)`); }
+			break;
+		default: 
+			throw new Error(`unknown type value in typedef: ${key}:${typedef[key]}`);
+		}
+	});
+}
+
 
 const actions = Object.freeze({
 	__proto__: null, //This is quite important; we don't want to allow a url to call toString() or anything.
 	open_listings: getOpenListings,
 	version: ()=>Promise.resolve([0,1,0]),
 	
-	getListingsByUser: getListingsByUser,
-	getUserByEmail: getUserByEmail, //unsafe
-	userIds: getUserIds,//unsafe
+	getListingsByAccount: getListingsByAccount,
+	getAccountByEmail: getAccountByEmail, //unsafe, allows account enumeration
+	userIds: getUserIds, //unsafe, is account enumeration
+	setSingleValue: setSingleValue, //unsafe, no auth
 });
 if('toString' in actions) {
 	throw new Error('Can\'t start server: The “actions” map contains some built-in properties, such as toString, which could probably be used to exfilterate data. Please make sure that window.actions has no prototype.');
@@ -196,7 +213,7 @@ function getOpenListings(params) { return psrExec(`
 
 
 
-function getListingsByUser(params) { return psrExec(`
+function getListingsByAccount(params) { return psrExec(`
 	select 
 		listing_id, listing_title, listing_description_summary, monthly_rent, 
 		monthly_rent_currency, lat, lng, type_of_rental, for_sale
@@ -209,7 +226,7 @@ function getListingsByUser(params) { return psrExec(`
 
 
 //This allows for an enumeration attack. However, until we have login, it'll have to do.
-function getUserByEmail(params) { 
+function getAccountByEmail(params) { 
 	return psrExec(`
 		select account_id, name, email 
 		from accounts 
@@ -218,6 +235,41 @@ function getUserByEmail(params) {
 	.then(r=>r[0]||{}); 
 }
 
+
+
 function getUserIds(params) { return psrExec(`
 	select * from accounts;	
 `); }
+
+
+const _fieldDatabaseTable = (category, field) => ({ //proto must be null or else built-in objects would be allowed to be looked up
+	__proto__: null,
+	'account': {
+		__proto__: null,
+		'name': 'accounts',
+		'email': 'accounts',
+	},
+	'listing': {
+		__proto__: null,
+		'listing_description_summary': 'listing_primary_info',
+		'listing_title': 'listing_primary_info',
+	},
+}[category]||{})[field];
+function setSingleValue(params) {
+	console.log('set', params);
+	checkRequiredParamsExist(params, {'field':true, 'category':true, 'id':true, 'value':'str'});
+	
+	const field = params.field;
+	const category = params.category;
+	const tableName = _fieldDatabaseTable(params.category, params.field);
+	if(!tableName) { throw new Error(`Unknown category/field ${params.category}/${params.field}. If this is unexpected, try adding an entry to _fieldDatabaseTable.`); }
+	//tableName, category, and field are now trusted, having been verified by _fieldDatabaseTable.
+	
+	return pswExec(`
+		update ${tableName} set ${field}=:value where ${category}_id=:id;
+	`, {
+		id: params.id,
+		value: params.value,
+	})
+	.then(()=>'');
+}
