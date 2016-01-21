@@ -7,17 +7,17 @@ CSS = $(patsubst static_source/%.less,static/%.css,$(LESS))
 static/styles/%.css: static_source/styles/%.less static_source/styles/base.less static_source/styles/header.less
 	lessc $< $@
 
-#This doesn't create links, possibly a bad interaction with Dropbox?
-#HTML = $(patsubst static_source/%,static/%,$(wildcard static_source/*.html))
-#static/%.html: static_source/%.html
-#	ln -s ../$< $@
+#Make sure this creates links or else!
+HTML = $(patsubst static_source/%,static/%,$(wildcard static_source/*.html))
+static/%.html: static_source/%.html
+	ln -s ../$< $@
 
 #This... breaks things.
 #JS = static/scripts
 #static/scripts: static_source/scripts
 #	ln -s ../$< $@
 	
-all: $(CSS)
+all: $(CSS) $(HTML)
 
 #Watch files, running make when needed
 watch:
@@ -30,3 +30,4 @@ watch:
 	
 clean:
 	rm -f static/styles/*.css
+	rm -f static/*.html
