@@ -73,13 +73,13 @@ function sub(template_id, data) {
 		}
 		
 		if(templateOpts.inputType) {
-			substitutionValue = '<input value="' + _sub_escape_node_attribute(data[templateOpts.field]) + '"';
+			substitutionValue = '<input value="' + _sub_escape_node_attribute(data[templateOpts.field]||'') + '"';
 			substitutionValue += ' type="' + templateOpts.inputType + '"';
 			if(templateOpts.step) { substitutionValue += ' step="' + templateOpts.step + '"'; }
 			addRequiredIdFields();
 			substitutionValue += '></input>';
 		} else if(templateOpts.textType) {
-			var content = _sub_escape_node_content(data[templateOpts.field]);
+			var content = (_sub_escape_node_content(data[templateOpts.field]||''));
 			substitutionValue = '<'+templateOpts.textType;
 			addRequiredIdFields();
 			substitutionValue += '>' + content + '</'+templateOpts.textType+'>'; 
@@ -125,7 +125,6 @@ function initializeTextareaHeightEvents(target) {
 
 function initializeSaveEvents(target) {
 	[].forEach.call(target.querySelectorAll('input, textarea'), function(input) {
-		console.log(input);
 		//TODO: Buffer this so it doesn't fire every character changed.
 		//Is '?nocache='+Math.random().toString().slice(8)+ needed?
 		input.addEventListener('input', function() {

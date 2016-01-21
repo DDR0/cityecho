@@ -7,18 +7,19 @@ body {
 	overflow-y: scroll;
 }
 
-.expands > div:first-of-type {
-	cursor: pointer;
-}
-
 .expands {
-	height: 8ex;
 	overflow: hidden;
 	transition: height 250ms cubic-bezier(0.19, 1, 0.22, 1);
+	&[reveal][reveal-transition="complete"] {
+		overflow: visible; //fix sub-pixel clipping on the select effect for textarea in chrome
+	}
+	> div:first-of-type {
+		cursor: pointer;
+	}
 }
 
-.expands[reveal][reveal-transition="complete"] {
-	overflow: visible; //fix sub-pixel clipping on the select effect for textarea in chrome
+.section-header {
+	height: 8ex;
 }
 
 #profile {

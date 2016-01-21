@@ -22,35 +22,113 @@
 
 		<div id="profile">
 			<div id="property-listings" class='section-header expands' reveal>
+			
 				<div>
 					<h2 id="property-header-count"></h2>
 					<span id="property-header-prompt" class="hint">view</span>
 				</div>
+				
 				<div id='rental-listing-pane'></div>
 				<script id='rental-listing-pane-template' type="text/template">
-					<div class="rental-listing short">
+					<div class="rental-listing">
 						<span>
 							«{"field":"monthly_rent", "category":"listing", "textType":"span"}»<!--«{"field":"monthly_rent_currency", "category":"listing", "textType":"span"}»-->
 						</span>
-						«{"field":"listing_title", "category":"listing", "textType":"textarea"}»
-						«{"field":"listing_description_summary", "category":"listing", "textType":"textarea"}»
+						«{"textType":"textarea", "category":"listing", "field":"listing_title" }»
+						«{"textType":"textarea", "category":"listing", "field":"listing_description_summary" }»
+						
+						<button>quick edit</button> <a href="#">view full listing</a>
+						
+						<div class="extended-info expands">
+							<header>Details:</header>
+							<span>square_feet: </span>«{"inputType":"text", "category":"listing", "field":"square_feet"}»<br>
+							<span>year_built: </span>«{"inputType":"text", "category":"listing", "field":"year_built"}»<br>
+							<span>listing_condition: </span>«{"inputType":"text", "category":"listing", "field":"listing_condition"}»<br>
+							
+							<header>Address:</header>
+							<span>street_address_1: </span>«{"inputType":"text", "category":"listing", "field":"street_address_1"}»<br>
+							<span>street_address_2: </span>«{"inputType":"text", "category":"listing", "field":"street_address_2"}»<br>
+							<span>city: </span>«{"inputType":"text", "category":"listing", "field":"city"}»<br>
+							<span>province: </span>«{"inputType":"text", "category":"listing", "field":"province"}»<br>
+							<span>postal_code: </span>«{"inputType":"text", "category":"listing", "field":"postal_code"}»<br>
+							
+							<header>Description</header>
+							<span>furnishings: </span>«{"inputType":"text", "category":"listing", "field":"furnishings"}»<br>
+							<span>laundry: </span>«{"inputType":"text", "category":"listing", "field":"laundry"}»<br>
+							<span>parking_garage: </span>«{"inputType":"text", "category":"listing", "field":"parking_garage"}»<br>
+							<span>parking_covered: </span>«{"inputType":"text", "category":"listing", "field":"parking_covered"}»<br>
+							<span>parking_driveway: </span>«{"inputType":"text", "category":"listing", "field":"parking_driveway"}»<br>
+							<span>parking_street: </span>«{"inputType":"text", "category":"listing", "field":"parking_street"}»<br>
+							<span>storage: </span>«{"inputType":"text", "category":"listing", "field":"storage"}»<br>
+							<span>heating_radiant: </span>«{"inputType":"text", "category":"listing", "field":"heating_radiant"}»<br>
+							<span>heating_baseboard: </span>«{"inputType":"text", "category":"listing", "field":"heating_baseboard"}»<br>
+							<span>heating_geothermal: </span>«{"inputType":"text", "category":"listing", "field":"heating_geothermal"}»<br>
+							<span>heating_forced_air_electric: </span>«{"inputType":"text", "category":"listing", "field":"heating_forced_air_electric"}»<br>
+							<span>heating_forced_air_gas: </span>«{"inputType":"text", "category":"listing", "field":"heating_forced_air_gas"}»<br>
+							<span>air_conditioning: </span>«{"inputType":"text", "category":"listing", "field":"air_conditioning"}»<br>
+							<span>flooring_carpet: </span>«{"inputType":"text", "category":"listing", "field":"flooring_carpet"}»<br>
+							<span>flooring_hardwood: </span>«{"inputType":"text", "category":"listing", "field":"flooring_hardwood"}»<br>
+							<span>pet_friendly: </span>«{"inputType":"text", "category":"listing", "field":"pet_friendly"}»<br>
+							<span>shared_bathroom: </span>«{"inputType":"text", "category":"listing", "field":"shared_bathroom"}»<br>
+							<span>bathtub: </span>«{"inputType":"text", "category":"listing", "field":"bathtub"}»<br>
+							<span>fireplace: </span>«{"inputType":"text", "category":"listing", "field":"fireplace"}»<br>
+							<span>dishwasher: </span>«{"inputType":"text", "category":"listing", "field":"dishwasher"}»<br>
+							<span>gym: </span>«{"inputType":"text", "category":"listing", "field":"gym"}»<br>
+							<span>pool: </span>«{"inputType":"text", "category":"listing", "field":"pool"}»<br>
+							<span>hot_tub: </span>«{"inputType":"text", "category":"listing", "field":"hot_tub"}»<br>
+							<span>private_yard: </span>«{"inputType":"text", "category":"listing", "field":"private_yard"}»<br>
+							<span>shared_yard: </span>«{"inputType":"text", "category":"listing", "field":"shared_yard"}»<br>
+							<span>patio: </span>«{"inputType":"text", "category":"listing", "field":"patio"}»<br>
+							<span>balcony: </span>«{"inputType":"text", "category":"listing", "field":"balcony"}»<br>
+							<span>wheelchair_accessible: </span>«{"inputType":"text", "category":"listing", "field":"wheelchair_accessible"}»<br>
+							<span>others: </span>«{"textType":"textarea", "category":"listing", "field":"others"}»<br>
+							
+							<header>Lease Terms</header>
+							<span>available_date: </span>«{"inputType":"text", "category":"listing", "field":"available_date"}»<br>
+							<span>lease_length_months_min: </span>«{"inputType":"text", "category":"listing", "field":"lease_length_months_min"}»<br>
+							<span>lease_length_months_max: </span>«{"inputType":"text", "category":"listing", "field":"lease_length_months_max"}»<br>
+							<span>utility: </span>«{"inputType":"text", "category":"listing", "field":"utility"}»<br>
+							<span>security_deposit: </span>«{"textType":"textarea", "category":"listing", "field":"security_deposit"}»<br>
+							<span>move_in_fee: </span>«{"inputType":"text", "category":"listing", "field":"move_in_fee"}»<br>
+							<span>payment_method: </span>«{"inputType":"text", "category":"listing", "field":"payment_method"}»<br>
+							<span>telecom_wifi: </span>«{"inputType":"text", "category":"listing", "field":"telecom_wifi"}»<br>
+							<span>telecom_cable: </span>«{"inputType":"text", "category":"listing", "field":"telecom_cable"}»<br>
+							<span>special_discount: </span>«{"textType":"textarea", "category":"listing", "field":"special_discount"}»<br>
+							<span>pets_allowed: </span>«{"textType":"textarea", "category":"listing", "field":"pets_allowed"}»<br>
+							<span>pet_deposit: </span>«{"textType":"textarea", "category":"listing", "field":"pet_deposit"}»<br>
+							<span>smoking_allowed_inside: </span>«{"inputType":"text", "category":"listing", "field":"smoking_allowed_inside"}»<br>
+							<span>coapply: </span>«{"inputType":"text", "category":"listing", "field":"coapply"}»<br>
+							<span>subleasing: </span>«{"inputType":"text", "category":"listing", "field":"subleasing"}»<br>
+							<span>airbnb: </span>«{"inputType":"text", "category":"listing", "field":"airbnb"}»<br>
+							<span>noise_level: </span>«{"inputType":"text", "category":"listing", "field":"noise_level"}»<br>
+							
+							<header>Application Requirements</header>
+							<span>personal_references: </span>«{"inputType":"text", "category":"listing", "field":"personal_references"}»<br>
+							<span>id_copy: </span>«{"inputType":"text", "category":"listing", "field":"id_copy"}»<br>
+							<span>letter_of_employment: </span>«{"inputType":"text", "category":"listing", "field":"letter_of_employment"}»<br>
+							<span>pay_stub: </span>«{"inputType":"text", "category":"listing", "field":"pay_stub"}»<br>
+							<span>credit_report: </span>«{"inputType":"text", "category":"listing", "field":"credit_report"}»<br>
+						</div>
 					</div>
 				</script>
 			</div>
 
 			<div class='section-header'>
 				<h2>Personal Information</h2>
+				
 				<div id="personal-info"></div>
 				<script id="personal-info-template" type="text/template">
-					<div class="personal-listing short"><span>Full Name (Public):</span>«{"field":"name", "category":"account", "inputType":"text"}»</div>
-					<div class="personal-listing short"><span>Email (Private):</span>«{"field":"email", "category":"account", "inputType":"text"}»</div>
+					<div class="personal-listing"><span>Display Name (Public):</span>«{"field":"name", "category":"account", "inputType":"text"}»</div>
+					<div class="personal-listing"><span>Email (Private):</span>«{"field":"email", "category":"account", "inputType":"text"}»</div>
 				</script>
 			</div>
 
+			<!--
 			<div class="section-header hidden">
 				<h2>Search History</h2>
 				<span>click to view</span>
 			</div>
+			-->
 		</div>
 	</body>
 </html>

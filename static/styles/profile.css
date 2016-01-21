@@ -77,16 +77,18 @@ a {
 body {
   overflow-y: scroll;
 }
-.expands > div:first-of-type {
-  cursor: pointer;
-}
 .expands {
-  height: 8ex;
   overflow: hidden;
   transition: height 250ms cubic-bezier(0.19, 1, 0.22, 1);
 }
 .expands[reveal][reveal-transition="complete"] {
   overflow: visible;
+}
+.expands > div:first-of-type {
+  cursor: pointer;
+}
+.section-header {
+  height: 8ex;
 }
 #profile {
   font-family: "FreeSansBold", sans-serif;
