@@ -183,6 +183,7 @@ const actions = Object.freeze({
 	version: ()=>Promise.resolve([0,1,0]),
 	
 	getListingsByAccount: getListingsByAccount,
+	getListingsById: getListingsById,
 	getAccountByEmail: getAccountByEmail, //unsafe, allows account enumeration
 	userIds: getUserIds, //unsafe, is account enumeration
 	setSingleValue: setSingleValue, //unsafe, no auth
@@ -213,24 +214,30 @@ function getOpenListings(params) { return psrExec(`
 
 
 
+//Select the basic info of all listings of an account.
 function getListingsByAccount(params) { return psrExec(`
 	select 
-		listing_primary_info.id, listing_primary_info.listing_title, listing_primary_info.listing_description_summary, listing_primary_info.monthly_rent, listing_primary_info.monthly_rent_currency, listing_primary_info.lat, listing_primary_info.lng, listing_primary_info.type_of_rental, listing_primary_info.for_sale,
-		listing_address.street_address_1, listing_address.street_address_2, listing_address.city, listing_address.province, listing_address.postal_code,
-		listing_amenities.furnishings, listing_amenities.laundry, listing_amenities.parking_garage, listing_amenities.parking_covered, listing_amenities.parking_driveway, listing_amenities.parking_street, listing_amenities.storage, listing_amenities.heating_radiant, listing_amenities.heating_baseboard, listing_amenities.heating_geothermal, listing_amenities.heating_forced_air_electric, listing_amenities.heating_forced_air_gas, listing_amenities.heating_other, listing_amenities.air_conditioning, listing_amenities.flooring_carpet, listing_amenities.flooring_hardwood, listing_amenities.flooring_other, listing_amenities.pet_friendly, listing_amenities.shared_bathroom, listing_amenities.bathtub, listing_amenities.fireplace, listing_amenities.dishwasher, listing_amenities.gym, listing_amenities.pool, listing_amenities.hot_tub, listing_amenities.private_yard, listing_amenities.shared_yard, listing_amenities.patio, listing_amenities.balcony, listing_amenities.wheelchair_accessible, listing_amenities.others, 
-		listing_application_documents.personal_references, listing_application_documents.id_copy, listing_application_documents.letter_of_employment, listing_application_documents.pay_stub, listing_application_documents.credit_report, 
-		listing_desc.listing_description_full, listing_desc.square_feet, listing_desc.square_feet_breakdown, listing_desc.year_built, listing_desc.listing_condition, listing_desc.distances, 
-		listing_house_rules.pets_allowed, listing_house_rules.smoking_allowed_inside, listing_house_rules.coapply, listing_house_rules.subleasing, listing_house_rules.airbnb, listing_house_rules.noise_level, 
-		listing_lease_terms.available_date, listing_lease_terms.lease_length_months_min, listing_lease_terms.lease_length_months_max, listing_lease_terms.utility, listing_lease_terms.security_deposit, listing_lease_terms.pet_deposit, listing_lease_terms.move_in_fee, listing_lease_terms.move_in_fee_currency, listing_lease_terms.payment_method, listing_lease_terms.payment_id, listing_lease_terms.telecom_wifi, listing_lease_terms.telecom_cable, listing_lease_terms.special_discount
-	from listing_primary_info
-	left join listing_address on listing_address.id = listing_primary_info.id
-	left join listing_amenities on listing_amenities.id = listing_primary_info.id
-	left join listing_application_documents on listing_application_documents.id = listing_primary_info.id
-	left join listing_desc on listing_desc.id = listing_primary_info.id
-	left join listing_house_rules on listing_house_rules.id = listing_primary_info.id
-	left join listing_lease_terms on listing_lease_terms.id = listing_primary_info.id
-	where owner_account_id = :id
+		id, listing_title, listing_description_summary, monthly_rent, 
+		monthly_rent_currency, lat, lng, type_of_rental, for_sale
+	from
+		listing_primary_info
+	where 
+		owner_account_id = :id
 `, params); }
+
+
+
+function getListingsById(params) { return psrExec(`
+	select 
+		id, listing_title, listing_description_summary, monthly_rent, 
+		monthly_rent_currency, lat, lng, type_of_rental, for_sale
+	from
+		listing_primary_info
+	where 
+		owner_account_id = :id
+`, params); }
+
+
 
 
 //This allows for an enumeration attack. However, until we have login, it'll have to do.
