@@ -2,18 +2,28 @@
 // This server exposes the database to the web.
 
 "use strict";
-const dbName = 'CityEcho';
-const sqlStatementLogging = true; //Print out each statement as it's queued to run.
-const httpPort = 8003; //listen on localhost for nginx
+
+const url = require('url');
 
 const http = require('http');
+const httpPort = 8003; //Listen on localhost for Nginx.
+
 const sql = require('mysql2');
+const dbName = 'CityEcho';
+const sqlStatementLogging = true; //Print out each statement as it's queued to run.
+
+const jwt = require('jsonwebtoken'); //Use jwtc instead, defined later in the file - it has some additional asserts which make it harder to mess up auth.
+const jwtSecret = '6T;57U3Q4EOhLr#+:W)0oQX|SSK_N]'; //Changing this invalidates all tokens, thus logging everybody out.
+
+const scrypt = require('scrypt');
+const scryptParams = scrypt.paramsSync(0.1);
 
 const ERR_COULD_NOT_CONNECT_TO_DATABASE = -1; //Todo: Switch to reconnection-based failure handler instead of just bailing.
 
 const log = console.log.bind(console);
 const warn = console.warn.bind(console);
 const error = console.error.bind(console);
+const dump = dat=>(console.log(dat),dat);
 
 
 
@@ -79,6 +89,26 @@ const pswFunc = func=>{
 };
 
 
+//Default parameters for JWT. Get a cryptographically signed authentication token for CE. TODO: Unit tests.\
+//Using this over the standard 'send a random token', since this is functionally a database row for the login state stored by the user's session.
+const _assertTruthy = val=>{ if(val) return; else throw new Error('falsey'); };
+const authToken = {
+	issue: data => new Promise(resolve=>jwt.sign(
+		{ id: _assertTruthy(data.id), role: _assertTruthy(data.role) }, //Role can probably be one of 'user' or 'admin', with a few categories perhaps denoting whether the user has a verified email or something.
+		jwtSecret, 
+		{ algorithm: 'HS256', expiresIn: '48 hours' }, 
+		resolve
+	)),
+	decode: token => new Promise((resolve, reject) => jwt.verify(
+		token, jwtSecret, 
+		{ algorithms: ['HS256'] }, 
+		(err, data)=>err?reject(err):resolve(data)
+	)),
+};
+
+
+
+
 
 //Set up the http interface for nginx.
 const srv = http.createServer(respondToHttpRequest);
@@ -88,7 +118,8 @@ console.log(`Started listening on “http://localhost:${httpPort}”.`);
 function respondToHttpRequest(req, res) {
 	try {
 		
-		console.log(`Processing request for “${req.url}”…`);	
+		log(`Processing request for “${req.url}”…`);
+		log('Headers are:', req.headers);
 		
 		if(req.domain !== null) {
 			console.warn('Incorrect API accessor domain; accessed by something other than nginx?', req.url);
@@ -105,6 +136,17 @@ function respondToHttpRequest(req, res) {
 			return;
 		}
 		
+		if(req.headers.referer) {
+			const reqUrl = url.parse(req.headers.referer); //This ought to be the page that kicked off the request.
+			if(!1+['cityecho.in', 'cityecho.ca', 'localhost'].indexOf(reqUrl.hostname)) { 
+				log('unverified requester');
+				res.writeHead(500, { 'Content-Type': 'text/plain', }),
+				res.write('unverified requester'),
+				res.end();
+				return;
+			}
+		}
+		
 		
 		
 		const parsedUrl = parseQueryUrl(req.url);
@@ -115,9 +157,18 @@ function respondToHttpRequest(req, res) {
 		responsePromise(parsedUrl.params)
 		.then(data=>{
 			sqlStatementLogging && log('response successful:', data);
-			res.writeHead(200, { 'Content-Type': 'text/json', }),
-			res.write(JSON.stringify(data)),
+			
+			if(data._authTokenCookie) {
+				log('test');
+				res.writeHead(200, { 'Content-Type': 'text/json', 'Set-Cookie': `authToken=${data._authTokenCookie}`});
+				delete data._authTokenCookie;
+			} else {
+				log('test2');
+				res.writeHead(200, { 'Content-Type': 'text/json', });
+			}
+			res.write(JSON.stringify(data));
 			res.end();
+			
 			log(`Sent ${Object.keys(data).length} elements in response to “${req.url}”.`);
 		})
 		.catch(reason=>{
@@ -135,6 +186,8 @@ function respondToHttpRequest(req, res) {
 
 
 //CUSTOM SERVER LOGIC
+
+//TODO: Use require('url') here.
 function parseQueryUrl(url) {
 	const url_parts = url.split('?');
 	const path_parts = url_parts[0].split('/');
@@ -157,6 +210,16 @@ function parseQueryUrl(url) {
 		action: path_parts[3],
 		params: query_parts,
 	};
+}
+
+function parseCookies(cookieStr) {
+	const cookies = { __proto__: null };
+	const splitAtFirstEquals = str=>{
+		const eInd = str.indexOf('=');
+		return [str.split(0,eInd), str.split(eInd+1)];
+	};
+	cookieStr.split(';').map(s=>s.trim()).map(splitAtFirstEquals).forEach(pair=>cookies[pair[0]]=pair[1]);
+	return cookies;
 }
 
 
@@ -187,6 +250,7 @@ const actions = Object.freeze({
 	getAccountByEmail: getAccountByEmail, //unsafe, allows account enumeration
 	userIds: getUserIds, //unsafe, is account enumeration
 	setSingleValue: setSingleValue, //unsafe, no auth
+	login: getLoginToken,
 });
 if('toString' in actions) {
 	throw new Error('Can\'t start server: The “actions” map contains some built-in properties, such as toString, which could probably be used to exfilterate data. Please make sure that window.actions has no prototype.');
@@ -265,7 +329,7 @@ function setSingleValue(params) {
 	const field = params.field;
 	const category = params.category;
 	const tableName = _fieldDatabaseTable(params.category, params.field);
-	if(!tableName) { throw new Error(`Unknown category/field ${params.category}/${params.field}. If this is unexpected, try adding an entry to _fieldDatabaseTable.`); }
+	if(!tableName) { throw new Error(`Unknown category/field: ${params.category}/${params.field}. If this is unexpected, try adding an entry to _fieldDatabaseTable.`); }
 	//tableName, category, and field are now trusted, having been verified by _fieldDatabaseTable.
 	
 	return pswExec(`
@@ -287,5 +351,50 @@ const _fieldDatabaseTable = (category, field) => ({ //proto must be null or else
 		__proto__: null,
 		'listing_description_summary': 'listing_primary_info',
 		'listing_title': 'listing_primary_info',
+		'monthly_rent': 'listing_primary_info',
 	},
 }[category]||{})[field];
+
+
+
+function getLoginToken(params) {
+	checkRequiredParamsExist(params, {'email':true, 'password':true});
+	var userId;
+	return psrExec(
+		`select id, password from accounts where email=:email;`,
+		params
+	).then(accounts=>Promise.all([
+		Promise.resolve(accounts[0].id),
+		scrypt.verifyKdf(accounts[0].password, params.password),
+	])).then(i=>{
+		const id = i[0];
+		const correctPassword = i[1];
+		if(correctPassword) { 
+			return authToken.issue({id:id, role:'user'})
+				.then(cred=>({success: true, _authTokenCookie:cred}));
+		} else {
+			return { success: false };
+		}
+	});
+}
+
+function changeLoginToken(params) {
+	checkRequiredParamsExist(params, {'auth':true, 'oldPassword':true, 'newPassword':true});
+	var userId;
+	return psrExec(
+		`select id, password from accounts where email=:email;`,
+		params
+	).then(accounts=>Promise.all([
+		Promise.resolve(accounts[0].id),
+		scrypt.verifyKdf(accounts[0].password, params.password),
+	])).then(i=>{
+		const id = i[0];
+		const correctPassword = i[1];
+		if(correctPassword) { 
+			return authToken.issue({id:id, role:'user'})
+				.then(cred=>({success: true, _authTokenCookie:cred}));
+		} else {
+			return { success: false };
+		}
+	});
+}

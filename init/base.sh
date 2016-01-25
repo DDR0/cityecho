@@ -18,19 +18,20 @@ apt-get --assume-yes --quiet --option Dpkg::Options::="--force-confdef" \
 	--option Dpkg::Options::="--force-confold" upgrade
 apt-get --assume-yes --quiet --option Dpkg::Options::="--force-confdef" \
 	--option Dpkg::Options::="--force-confold" install \
-	fail2ban needrestart ufw nginx mysql-client sudo vim rsync
+	fail2ban needrestart nginx mysql-client sudo vim rsync #ufw is not needed, amazon has security groups
 echo
 
 
 
-echo "configuring ufw" #this should mirror the server's aws security group
-ufw default deny
-#ufw allow 21  #ftp/ftps
-ufw allow 22  #ssh
-ufw allow 80  #http
-ufw allow 443 #ssl/https
-ufw enable
-echo
+#Don't use ufw; use Amazon's security groups instead.
+#echo "configuring ufw" #this should mirror the server's aws security group
+#ufw default deny
+##ufw allow 21  #ftp/ftps
+#ufw allow 22  #ssh
+#ufw allow 80  #http
+#ufw allow 443 #ssl/https
+#ufw enable
+#echo
 
 
 
@@ -41,11 +42,19 @@ mkdir ce_static
 chown www-data:www-data ce_static
 chmod g+w ce_static #Let admin write to the static file directory.
 
+touch ssl-certificate-acme-challenge-response.txt #For ssl challenge response.
+chown www-data:www-data ssl-certificate-acme-challenge-response.txt
+chmod g+w ssl-certificate-acme-challenge-response.txt
+
 cd /home/admin
 mkdir cityecho
 chown admin:admin cityecho
 ln -s /var/www/ce_static/ cityecho/static
 chown --no-dereference www-data:www-data cityecho/static
+
+ln -s /var/www/ssl-certificate-acme-challenge-response.txt . #The first arg must be fully qualified, creates a link to self otherwise.
+chown --no-dereference www-data:www-data ssl-certificate-acme-challenge-response.txt
+chmod g+w ssl-certificate-acme-challenge-response.txt #Let admin write to the static file directory.
 echo
 
 
@@ -66,7 +75,9 @@ echo
 echo "installing nodejs"
 CE_INCLUDE_INSTALL_NODEJS
 apt-get --assume-yes --quiet --option Dpkg::Options::="--force-confdef" \
-	--option Dpkg::Options::="--force-confold" install nodejs
+	--option Dpkg::Options::="--force-confold" install \
+	nodejs \
+	build-essential g++ make #Needed for node-gyp, which is needed for NodeJS' scrypt.
 echo CE_INCLUDE_NODEJS_API_CONF_B64 | base64 -d > /etc/systemd/system/ce-api.service
 #systemctl enable ce-api #Not enabled; data-server.node.js won't exist here until we have a server we can pull the website data from. The reboot at the end of the process should eliminate the need to manually start the service.
 echo
@@ -74,6 +85,7 @@ echo
 
 echo "installing npm packages"
 cd /home/admin/cityecho
+npm install -g node-gyp #For NodeJS' scrypt.
 echo CE_INCLUDE_PACKAGE_JSON_B64 | base64 -d > package.json
 npm install
 echo
@@ -87,4 +99,4 @@ echo "- add the cityecho files in ~/cityecho"
 echo "> systemctl enable ce-api && systemctl start ce-api" #logs at journalctl --follow -u ce-api
 echo "####### CE INSTALL SH END #######"
 echo
-shutdown -r -t 5 now #Send the signal in 5 seconds, but schedule it now… or something like that. This call is not reentrant.
+shutdown -r -t 5 now #Send the signal in 5 seconds, but schedule it now… or something like that. This call may not be reentrant.

@@ -128,8 +128,8 @@ h2 {
 .rental-square {
   float: left;
   position: relative;
-  width: 14rem;
-  padding-bottom: 14rem;
+  width: 16rem;
+  padding-bottom: 16rem;
   /* = width for a 1:1 aspect ratio */
   margin: 0;
   background-size: cover;
@@ -143,14 +143,13 @@ h2 {
   position: absolute;
   height: 100%;
   width: 100%;
-  background-color: rgba(255, 255, 255, 0.35);
 }
 .rental-square .title {
   overflow: hidden;
   height: 17.5%;
 }
 .rental-square .title > textarea {
-  background-color: rgba(255, 255, 255, 0.351);
+  background-color: rgba(255, 255, 255, 0.5);
   min-height: 100%;
   font-size: 100%;
 }
@@ -158,18 +157,17 @@ h2 {
   height: 0;
   width: 100%;
   border-bottom: 1px solid white;
+  margin-bottom: -1px;
 }
 .rental-square .edit-link {
   width: 100%;
-  height: 62.5%;
-  background-color: rgba(255, 255, 255, 0.2);
+  height: calc(62.5%);
+  padding-top: 3.25rem;
   display: block;
   text-align: center;
-  line-height: 8.75rem;
-  border-bottom: 1px solid white;
-}
-.rental-square .edit-link:hover {
-  background-color: rgba(255, 255, 255, 0.35);
+  font-size: 300%;
+  background-color: rgba(255, 255, 255, 0.2);
+  opacity: 0;
 }
 textarea {
   width: 100%;

@@ -3,9 +3,10 @@
   "version": "0.0.1",
   "description": "CityEcho website",
   "dependencies": {
-    "jsonwebtoken": "^5.4.1",
+    "jsonwebtoken": "^5.5.4",
     "log4js": "^0.6.29",
-    "mysql2": "^0.15.8"
+    "mysql2": "^0.15.8",
+    "scrypt": "^5.4.1"
   },
   "devDependencies": {},
   "scripts": {

@@ -9,7 +9,7 @@
 
 "use strict";
 const dbName = 'CityEcho';
-const sqlStatementLogging = true; //Print out each statement as it's queued to run.
+const sqlStatementLogging = false; //Print out each statement as it's queued to run.
 
 //Generate a hard-to-guess user ID. (Not cryptographically secure!) In this setup script, an ID may be passed to generate the same ID twice in a run.
 const crypto = require('crypto');
@@ -18,7 +18,11 @@ const _dbIds = {}; //Cache; filled in by dbId.
 
 const sql = require('mysql2');
 
+const scrypt = require('scrypt');
+const scryptParams = scrypt.paramsSync(0.1);
+
 const log = console.log.bind(console);
+const dump = dat=>(console.log(dat),dat);
 
 
 
@@ -105,24 +109,29 @@ psFunc('ping')
 		id char(16) not null, 
 		creation_date datetime not null,
 		email varchar(511),
+		password binary(96), #//note: always shows up as 'scrypt' in emma
 		name varchar(255),
 
 		primary key(id),
 		unique key(email)
 	)
 `))
-.then(()=>psExec(`
+.then((passwords)=>psExec(`
 	insert into accounts 
-		(id,       creation_date, name, email)
+		(id,       creation_date, name,       email,                      password)
 	values 
-		('${dbId('acc0')}', :now, 'Dylan Lin','dylanlin2008@gmail.com'),
-		('${dbId('acc1')}', :now, 'Jœnnifer', 'michaellee@apple.com'),
-		('${dbId('acc2')}', :now, 'Dåvid',     'Davidroberts@spacex.com'),
-		('${dbId('acc3')}', :now, 'Katty',     'Kattywang@Microsoft'),
-		('${dbId('acc4')}', :now, null,       null),
-		('${dbId('acc5')}', :now, null,       'DavidRoberts@cityecho.ca'),
-		('${dbId('acc6')}', :now, null,       null)
-`, {now:new Date()} ))
+		('${dbId('acc0')}', :now, 'Dylan Lin','dylanlin2008@gmail.com',   :pass1),
+		('${dbId('acc1')}', :now, 'Jœnnifer', 'michaellee@apple.com',     :pass2),
+		('${dbId('acc2')}', :now, 'Dåvid',    'Davidroberts@spacex.com',  :pass1),
+		('${dbId('acc3')}', :now, 'Katty',    'Kattywang@Microsoft',      null),
+		('${dbId('acc4')}', :now, null,       null,                       null),
+		('${dbId('acc5')}', :now, null,       'DavidRoberts@cityecho.ca', null),
+		('${dbId('acc6')}', :now, null,       null,                       null)
+`, {
+	now: new Date(),
+	pass1: scrypt.kdfSync('ce1-test', scryptParams),
+	pass2: scrypt.kdfSync('ce2-test', scryptParams),
+} ))
 
 
 .then(()=>psQuery(`

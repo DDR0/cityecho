@@ -14,14 +14,27 @@ server {
 		autoindex off;
 	}
 	
-	location /api {
+	location /api/ {
 		proxy_pass http://localhost:8003;
 	}
-
-	# Deny hidden files.
-	location ~ /\. {
-		deny all;
+	
+	#Allow us to serve the response required by letsencrypt.
+	location /.well-known/acme-challenge/ {
+		root /var/www/;
+		try_files /ssl-certificate-acme-challenge-response.txt =404;
 	}
+
+	# Deny hidden files. (Or not, because it overwrites the rule above.)
+	#location ~ /\. {
+	#	deny all;
+	#}
 }
 
 #8003 reserved for CE data node server
+
+#Upgrade incoming HTTP requests from AWS ELB.
+server {
+   listen 8004 default_server;
+   server_name cityecho.in;
+   rewrite ^ https://$server_name$request_uri? permanent;
+}

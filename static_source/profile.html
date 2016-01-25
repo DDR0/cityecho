@@ -4,6 +4,7 @@
 		<meta charset="utf8">
 		<meta name="viewport" content="width=device-width, minimum-scale=1">
 		<title>Post a Listing - Cityecho Demo</title>
+		<link rel="stylesheet" type="text/css" href="/styles/yui-reset.css">
 		<link rel="stylesheet" type="text/css" href="/styles/profile.css">
 		<script src="/scripts/polyfills/promise.js"></script>
 		<script src="/scripts/polyfills/transition-auto.js"></script>
@@ -34,7 +35,10 @@
 						<div class="content">
 							<div class="title">«{"textType":"textarea", "category":"listing", "field":"listing_title" }»</div>
 							<div class="line"></div>
-							<a class="edit-link" href="/place?id=«{"context":"uri component", "field":"id"}»">View Profile</a>
+							<a class="edit-link" href="/place?id=«{"context":"uri component", "field":"id"}»">Edit</a>
+							<div class="line"></div>
+							<div class="rent">«{"inputType":"number", "category":"listing", "field":"monthly_rent"}»/mo</div>
+							<button class="status">change occupancy</button>
 						</div>
 					</div>
 				</script>

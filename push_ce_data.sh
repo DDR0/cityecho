@@ -12,10 +12,12 @@ rsync --info=progress2 --update \
 echo
 echo "(re)starting api"
 ssh ce1 'sudo systemctl enable ce-api && sudo systemctl stop ce-api && sudo systemctl start ce-api'
-echo "logs, on the server, are at: sudo journalctl --follow -u ce-api"
 echo
 
 echo "sending static website assets"
 #Transfer over the static assets.
-rsync --info=progress2 --update --delete --recursive static/ ce1:~/cityecho/static/
+rsync --info=progress2 --copy-links --update --delete --recursive static/ ce1:~/cityecho/static/
 echo "all done"
+echo
+echo "api logs, on the server, are at: sudo journalctl --follow -u ce-api"
+echo "http logs are at: tail -f /var/log/nginx/access.log"

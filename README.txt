@@ -8,10 +8,9 @@ DEV INSTALL NOTES:
 	- mysql-server: Set up.
 	- install nodejs 5.2.0
 - Make deps
-	- sudo apt-get install npm                (if needed, provided by nodejs)
-	- npm install -g less jshint@^2.9.1-rc1   (provides lessc for CSS compilation, jshint for sublime text)
-	- sudo apt-get install entr               (provides entr for make watch)
-	- sudo apt-get install xclip              (make init, final stage)
+	- sudo apt-get install npm        (only if needed, provided by nodejs)
+	- sudo apt-get install entr xclip (provides entr for make watch, xclip for make init's final stage)
+	- npm install -g less jshint@^2.9.1-rc1 node-gyp   (provides lessc for CSS compilation, jshint for sublime text, node-gyp for node-scrypt for passwords)
 - set CE_ENV="local development" (or, CE_ENV="production" on the server)
 	
 To launch a new server on Amazon:
@@ -19,3 +18,4 @@ To launch a new server on Amazon:
 - Fill in the advanced details → user data with the output from gen_init.sh. Start the server.
 - While that's starting, set the elastic ip address to the new server and remove the old server from ~/.ssh/known_hosts.
 - After the new server is initialized, booted, and rebooted; run push_ce_data.sh.
+- A new SSL certificate for HTTPS may be obtained via ./letsencrypt-nosudo-ce-auto.sh.
