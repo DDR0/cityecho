@@ -1,3 +1,5 @@
+@zi-dialog-box: 1000;
+
 @header-height: 40pt;
 #main-header-bar {
 	width: 100%;
@@ -5,7 +7,6 @@
 	line-height: @header-height;
 	border-bottom: 1px solid lightgrey;
 	font-family: "FreeSansBold", sans-serif;
-	overflow:hidden;
 }
 #main-header-bar .vr {
 	border-right: 1px solid lightgrey;
@@ -43,4 +44,36 @@
 	a {
 		margin-left: 14pt;
 	}
+}
+
+.header-auth-form {
+	display: none;
+	position: absolute;
+	background: white;
+	padding: 1rem;
+	border: 1px solid black;
+	border-radius: 2px;
+	right: 0px;
+	line-height: initial;
+	z-index: @zi-dialog-box;
+	> label {
+		display: block;
+	}
+	input, button {
+		float: right;
+	}
+}
+
+#header-sign-up.open + .header-auth-form {
+	color: blue;
+	display: block;
+}
+
+#header-log-in.open + .header-auth-form {
+	color: blue;
+	display: block;
+}
+
+#header-sign-up, #header-log-in {
+	cursor: pointer;
 }

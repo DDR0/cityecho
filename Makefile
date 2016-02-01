@@ -1,23 +1,26 @@
 #Turn off some implicit behaviour for simplicity.
 .SUFFIXES:
 .SECONDARY:
+.DEFAULT_GOAL := all
 
 LESS = $(wildcard static_source/styles/*.less)
 CSS = $(patsubst static_source/%.less,static/%.css,$(LESS))
 static/styles/%.css: static_source/styles/%.less static_source/styles/base.less static_source/styles/header.less
 	lessc $< $@
 
-#Make sure this creates links or else!
 HTML = $(patsubst static_source/%,static/%,$(wildcard static_source/*.html))
 static/%.html: static_source/%.html
 	ln -s ../$< $@
 
-#This... breaks things.
-#JS = static/scripts
-#static/scripts: static_source/scripts
-#	ln -s ../$< $@
-	
-all: $(CSS) $(HTML)
+#This stops CSS and HTML from running unless you specify 'make all' explicitly.
+JS = static/scripts
+static/scripts: static_source/scripts
+	ln -s ../$< $@
+
+
+#$(info ${CSS} ${HTML} ${JS})	
+all: $(CSS) $(HTML) $(JS)
+
 
 #Watch files, running make when needed
 watch:
@@ -31,3 +34,4 @@ watch:
 clean:
 	rm -f static/styles/*.css
 	rm -f static/*.html
+	rm -rf static/scripts

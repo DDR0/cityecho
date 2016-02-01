@@ -2,17 +2,20 @@
 // This server exposes the database to the web.
 
 "use strict";
+console.log(`Started CityEcho API 0.1 with NodeJS ${process.version}.`);
 
 const url = require('url');
 
 const http = require('http');
 const httpPort = 8003; //Listen on localhost for Nginx.
+const developmentAffordances = !!((process.env.CE_ENV||'').indexOf('development')+1);
 
 const sql = require('mysql2');
 const dbName = 'CityEcho';
-const sqlStatementLogging = true; //Print out each statement as it's queued to run.
+const sqlStatementLogging = 0; //Print out each statement as it's queued to run.
+const useLocalDB = !!((process.env.CE_ENV||'').indexOf('local')+1);
 
-const jwt = require('jsonwebtoken'); //Use jwtc instead, defined later in the file - it has some additional asserts which make it harder to mess up auth.
+const jwt = require('jsonwebtoken'); //Use auth.issue and  instead, defined later in the file - it has some additional asserts which make it harder to mess up auth.
 const jwtSecret = '6T;57U3Q4EOhLr#+:W)0oQX|SSK_N]'; //Changing this invalidates all tokens, thus logging everybody out.
 
 const scrypt = require('scrypt');
@@ -20,16 +23,16 @@ const scryptParams = scrypt.paramsSync(0.1);
 
 const ERR_COULD_NOT_CONNECT_TO_DATABASE = -1; //Todo: Switch to reconnection-based failure handler instead of just bailing.
 
+const info = console.info.bind(console);
 const log = console.log.bind(console);
 const warn = console.warn.bind(console);
 const error = console.error.bind(console);
-const dump = dat=>(console.log(dat),dat);
+const dump = (tag,dat)=>dat?(log(tag,dat),dat):(dat=tag,log(dat),dat);
 
 
 
 //Separate DB read/write connections, makes it easier for me to avoid accidentally updating something.
-const useLocalDB = !!((process.env.CE_ENV||'').indexOf('local')+1);
-log(`Using local database: ${useLocalDB}. Connecting…`);
+info(`Using local database: ${useLocalDB}. Connecting…`);
 const conRead = sql.createConnection(
 	useLocalDB ? { 
 		database: dbName, 
@@ -55,7 +58,7 @@ const conWrite = sql.createConnection(
 		password:'JwsvITBoH3JClaILDlzIomw8MqhfSE',
 	}
 );
-log('Connected to DB.');
+info('Connected to DB.');
 
 
 // Promise Sql (Read/Write) Execution: Given a query and optional params, return a promise for an executed sql query.
@@ -64,34 +67,34 @@ log('Connected to DB.');
 conRead.config.namedPlaceholders = true;
 const psrExec = (query, params)=>{
 	return new Promise((resolve, reject)=>{
-		sqlStatementLogging && log('sql psrExec executing:', query, 'with', params||{});
+		sqlStatementLogging && info('sql psrExec executing:', query, 'with', params||{});
 		conRead.execute(query, params, (e,val)=>e ? reject(e) : resolve(val) );
 	});
 };
 const psrFunc = func=>{
 	return new Promise((resolve, reject)=>{
-		sqlStatementLogging && log(`sql psrFunc ${func}`);
+		sqlStatementLogging && info(`sql psrFunc ${func}`);
 		conRead[func]((e,val)=>e ? reject(e) : resolve(val) );
 	});
 };
 conWrite.config.namedPlaceholders = true;
 const pswExec = (query, params)=>{
 	return new Promise((resolve, reject)=>{
-		sqlStatementLogging && log('sql pswExec executing:', query, 'with', params||{});
+		sqlStatementLogging && info('sql pswExec executing:', query, 'with', params||{});
 		conWrite.execute(query, params, (e,val)=>e ? reject(e) : resolve(val) );
 	});
 };
 const pswFunc = func=>{
 	return new Promise((resolve, reject)=>{
-		sqlStatementLogging && log(`sql pswFunc ${func}`);
+		sqlStatementLogging && info(`sql pswFunc ${func}`);
 		conWrite[func]((e,val)=>e ? reject(e) : resolve(val) );
 	});
 };
 
 
-//Default parameters for JWT. Get a cryptographically signed authentication token for CE. TODO: Unit tests.\
+//Default parameters for JWT. Get a cryptographically signed authentication token for CE. TODO: Unit tests.
 //Using this over the standard 'send a random token', since this is functionally a database row for the login state stored by the user's session.
-const _assertTruthy = val=>{ if(val) return; else throw new Error('falsey'); };
+const _assertTruthy = val=>{ if(val) return val; else throw new Error('falsey'); };
 const authToken = {
 	issue: data => new Promise(resolve=>jwt.sign(
 		{ id: _assertTruthy(data.id), role: _assertTruthy(data.role) }, //Role can probably be one of 'user' or 'admin', with a few categories perhaps denoting whether the user has a verified email or something.
@@ -108,28 +111,26 @@ const authToken = {
 
 
 
-
-
 //Set up the http interface for nginx.
 const srv = http.createServer(respondToHttpRequest);
 srv.listen(httpPort);
-console.log(`Started listening on “http://localhost:${httpPort}”.`);
+info(`Started listening on “http://localhost:${httpPort}”.`);
 
 function respondToHttpRequest(req, res) {
 	try {
 		
 		log(`Processing request for “${req.url}”…`);
-		log('Headers are:', req.headers);
+		//log('Headers are:', req.headers);
 		
 		if(req.domain !== null) {
-			console.warn('Incorrect API accessor domain; accessed by something other than nginx?', req.url);
+			warn('Incorrect API accessor domain; accessed by something other than nginx?', req.url);
 			res.writeHead(500, { 'Content-Type': 'text/plain', }),
 			res.write('incorrect API accessor'),
 			res.end();
 			return;
 		}
-		if(req.method !== "GET") {
-			log('unsupported HTTP method');
+		if(0 > ['GET', 'POST'].indexOf(req.method)) {
+			warn('unsupported HTTP method');
 			res.writeHead(500, { 'Content-Type': 'text/plain', }),
 			res.write('unsupported HTTP method'),
 			res.end();
@@ -137,16 +138,20 @@ function respondToHttpRequest(req, res) {
 		}
 		
 		if(req.headers.referer) {
-			const reqUrl = url.parse(req.headers.referer); //This ought to be the page that kicked off the request.
-			if(!1+['cityecho.in', 'cityecho.ca', 'localhost'].indexOf(reqUrl.hostname)) { 
-				log('unverified requester');
+			const reqUrl = url.parse(req.headers.referer); //This ought to be the page that kicked off the request, and checking this /ought/ to prevent xsrf.
+			if(!['cityecho.in', 'cityecho.ca', 'localhost', '70.79.49.115'].find(n=>n===reqUrl.hostname)) { 
+				warn(`Unknown referrer domain ${reqUrl.hostname}.`);
 				res.writeHead(500, { 'Content-Type': 'text/plain', }),
-				res.write('unverified requester'),
+				res.write('unknown domain'),
 				res.end();
 				return;
 			}
 		}
 		
+		const _userToken = parseCookies(req.headers.cookie).authToken;
+		const authPromise = _userToken ?
+			authToken.decode(_userToken).catch((e)=>(info('authToken error', e),{})) :
+			Promise.resolve({});
 		
 		
 		const parsedUrl = parseQueryUrl(req.url);
@@ -154,32 +159,70 @@ function respondToHttpRequest(req, res) {
 			actions[parsedUrl.action] : 
 			rejectApiCall.bind(null, parsedUrl.action);
 		
-		responsePromise(parsedUrl.params)
+		authPromise
+		.then(getBodyPromise(req, parsedUrl.params))
+		.then(auth=>responsePromise(parsedUrl.params, auth))
 		.then(data=>{
-			sqlStatementLogging && log('response successful:', data);
+			if(!data) { throw new Error('No data produced from API action. (Must be at least an empty map.)'); }
+			sqlStatementLogging && info('response successful:', data);
 			
 			if(data._authTokenCookie) {
-				log('test');
-				res.writeHead(200, { 'Content-Type': 'text/json', 'Set-Cookie': `authToken=${data._authTokenCookie}`});
+				res.writeHead(200, { 'Content-Type': 'text/json', 'Set-Cookie': dump(`authToken=${data._authTokenCookie}; path=/; expires=Sat, 01-Jan-2100 00:00:00 PST; ${developmentAffordances?'':'secure;'} HttpOnly;`) }); //No 'secure' during development as it prevents the cookie from getting sent to http://localhost….
 				delete data._authTokenCookie;
 			} else {
-				log('test2');
 				res.writeHead(200, { 'Content-Type': 'text/json', });
 			}
 			res.write(JSON.stringify(data));
 			res.end();
 			
-			log(`Sent ${Object.keys(data).length} elements in response to “${req.url}”.`);
+			info(`Sent ${Object.keys(data).length} elements in response to “${req.url}”.`);
 		})
 		.catch(reason=>{
-			error('response failed:', reason.code || 'no_code', reason);
+			error('response generation failed:', reason.code || 'no_code', reason, reason.stack);
 			res.writeHead(500, { 'Content-Type': 'text/plain', }), res.end();
 		});
 		
 	} catch (e) {
-		error(e);
+		error('response preparation failed:', e, e.stack);
 		res.writeHead(500, { 'Content-Type': 'text/plain', }), res.end();
+		//if(developmentAffordances) { throw e; } //Otherwise, NodeJS swallows the line number + call stack.
 	}
+}
+
+
+//Return a promise which resolves only when the paramsObject has been filled with the post data. The promise itself is an identity function.
+function getBodyPromise(req, paramsObject) {
+	const bodyDataPromise = new Promise((resolve, reject) => {
+		if(req.method !== 'POST') { resolve(); } //TODO: Figure out why late binding here breaks stuff.
+		else {
+			let body = '';
+			let bodyLength = 0;
+			
+			req.on('data', data => {
+				body += data;
+				bodyLength += data.length;
+				//console.log('data chunk:', data);
+				if (bodyLength > 1e6) { //If the body is larger than ~1mb, abort.
+					req.connection.destroy();
+					reject('body too long');
+				}
+			});
+
+			req.on('end', function () {
+				let postData = JSON.parse(body);
+				//console.log('post data:', postData);
+				for (let key of Object.keys(postData)) {
+					paramsObject[key] = postData[key];
+				}
+				resolve();
+			});
+		}
+	});
+	
+	//Wait for the body to arrive, and be read into params, before passing along the auth data and generating the response.
+	return authData => new Promise((resolve, reject) => {
+		return bodyDataPromise.then(()=>resolve(authData));
+	});
 }
 
 
@@ -189,6 +232,8 @@ function respondToHttpRequest(req, res) {
 
 //TODO: Use require('url') here.
 function parseQueryUrl(url) {
+	if(!url) { throw new Error('undefined url'); }
+	
 	const url_parts = url.split('?');
 	const path_parts = url_parts[0].split('/');
 	const query_parts = Object.create(null);
@@ -213,18 +258,23 @@ function parseQueryUrl(url) {
 }
 
 function parseCookies(cookieStr) {
-	const cookies = { __proto__: null };
+	cookieStr = cookieStr || '';
 	const splitAtFirstEquals = str=>{
 		const eInd = str.indexOf('=');
-		return [str.split(0,eInd), str.split(eInd+1)];
+		return [str.substr(0,eInd), str.substr(eInd+1)];
 	};
-	cookieStr.split(';').map(s=>s.trim()).map(splitAtFirstEquals).forEach(pair=>cookies[pair[0]]=pair[1]);
+	
+	const cookies = { __proto__: null };
+	cookieStr.split(';')
+		.map(s=>s.trim())
+		.map(splitAtFirstEquals)
+		.forEach(pair=>cookies[pair[0]]=pair[1]);
 	return cookies;
 }
 
 
 function checkRequiredParamsExist(paramsObj, typedef) {
-	var keysToCheck = Object.keys(typedef);
+	let keysToCheck = Object.keys(typedef);
 	keysToCheck.forEach((key)=>{
 		switch(true) {
 		case typeof typedef[key] === 'boolean': 
@@ -322,9 +372,10 @@ function getUserIds(params) { return psrExec(`
 
 
 
-function setSingleValue(params) {
-	console.log('set', params);
+function setSingleValue(params, auth) {
+	console.log('set', params, 'with', auth);
 	checkRequiredParamsExist(params, {'field':true, 'category':true, 'id':true, 'value':'str'});
+	//if(params.id !== auth.id) { throw new Error('unauthenticated'); }
 	
 	const field = params.field;
 	const category = params.category;
@@ -333,12 +384,14 @@ function setSingleValue(params) {
 	//tableName, category, and field are now trusted, having been verified by _fieldDatabaseTable.
 	
 	return pswExec(`
-		update ${tableName} set ${field}=:value where id=:id;
+		update ${tableName} set ${field}=:value 
+		where id=:id and owner_account_id=:owner_account_id;
 	`, {
 		id: params.id,
+		owner_account_id: auth.id||'',
 		value: params.value,
 	})
-	.then(()=>'');
+	.then((r)=>({success:!!r.affectedRows}));
 }
 const _fieldDatabaseTable = (category, field) => ({ //proto must be null or else built-in objects would be allowed to be looked up
 	__proto__: null,
@@ -359,40 +412,24 @@ const _fieldDatabaseTable = (category, field) => ({ //proto must be null or else
 
 function getLoginToken(params) {
 	checkRequiredParamsExist(params, {'email':true, 'password':true});
-	var userId;
+	
 	return psrExec(
-		`select id, password from accounts where email=:email;`,
+		`select id, password, name from accounts where email=:email;`,
 		params
 	).then(accounts=>Promise.all([
-		Promise.resolve(accounts[0].id),
+		Promise.resolve(accounts[0]),
 		scrypt.verifyKdf(accounts[0].password, params.password),
 	])).then(i=>{
-		const id = i[0];
+		const account = i[0];
 		const correctPassword = i[1];
 		if(correctPassword) { 
-			return authToken.issue({id:id, role:'user'})
-				.then(cred=>({success: true, _authTokenCookie:cred}));
-		} else {
-			return { success: false };
-		}
-	});
-}
-
-function changeLoginToken(params) {
-	checkRequiredParamsExist(params, {'auth':true, 'oldPassword':true, 'newPassword':true});
-	var userId;
-	return psrExec(
-		`select id, password from accounts where email=:email;`,
-		params
-	).then(accounts=>Promise.all([
-		Promise.resolve(accounts[0].id),
-		scrypt.verifyKdf(accounts[0].password, params.password),
-	])).then(i=>{
-		const id = i[0];
-		const correctPassword = i[1];
-		if(correctPassword) { 
-			return authToken.issue({id:id, role:'user'})
-				.then(cred=>({success: true, _authTokenCookie:cred}));
+			return authToken.issue({id:account.id, role:'user'})
+				.then(cred=>({
+					success: true, 
+					_authTokenCookie:cred,
+					id: account.id,
+					name: account.name,
+				}));
 		} else {
 			return { success: false };
 		}

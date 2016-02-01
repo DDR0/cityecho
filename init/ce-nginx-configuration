@@ -10,6 +10,7 @@ server {
 	location / {
 		# First attempt to serve request as file, then
 		# as directory, then fall back to displaying a 404.
+		add_header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"; #enable hsts (one year duration); don't enable cert pinning because we don't have cert renewal working yet
 		try_files $uri $uri.html $uri/ =404;
 		autoindex off;
 	}

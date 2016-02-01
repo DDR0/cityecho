@@ -32,13 +32,21 @@ a {
   user-select: none;
   cursor: default;
 }
+input {
+  border: 0px solid black;
+  border-radius: 2px;
+  border-left: 1px solid grey;
+  border-right: 1px solid grey;
+  padding-left: 5px;
+  background-color: transparent;
+  margin-left: 5px;
+}
 #main-header-bar {
   width: 100%;
   height: 40pt;
   line-height: 40pt;
   border-bottom: 1px solid lightgrey;
   font-family: "FreeSansBold", sans-serif;
-  overflow: hidden;
 }
 #main-header-bar .vr {
   border-right: 1px solid lightgrey;
@@ -73,6 +81,36 @@ a {
 }
 #header-login-panel a {
   margin-left: 14pt;
+}
+.header-auth-form {
+  display: none;
+  position: absolute;
+  background: white;
+  padding: 1rem;
+  border: 1px solid black;
+  border-radius: 2px;
+  right: 0px;
+  line-height: initial;
+  z-index: 1000;
+}
+.header-auth-form > label {
+  display: block;
+}
+.header-auth-form input,
+.header-auth-form button {
+  float: right;
+}
+#header-sign-up.open + .header-auth-form {
+  color: blue;
+  display: block;
+}
+#header-log-in.open + .header-auth-form {
+  color: blue;
+  display: block;
+}
+#header-sign-up,
+#header-log-in {
+  cursor: pointer;
 }
 body {
   overflow-y: scroll;
@@ -183,7 +221,6 @@ textarea:focus {
   outline-color: #8A8;
 }
 input {
-  border: 0px solid black;
   font-family: inherit;
 }
 .personal-listing > *:first-child {

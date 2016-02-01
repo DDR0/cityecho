@@ -1,5 +1,5 @@
 /* jshint globalstrict:true, browser:true, devel:true */
-/* global Promise, google*/
+/* global Promise, google, eventPromise, DOMContentLoadedPromise*/
 "use strict";
 
 function getJsonPromise(url) {
@@ -35,7 +35,13 @@ var _sub_escape_node_content = function(str) {
 	return _sub_html_escape_helper.innerHTML;
 };
 function sub(template_id, data) {
-	var template = document.getElementById(template_id).textContent;
+	var template;
+	try {
+		template = document.getElementById(template_id).textContent;
+	} catch(e) {
+		console.error(e);
+		throw new Error('unknown element #'+template_id);
+	}
 	var output = '';
 	
 	//Record the first and last character positions of each substitution in the template.
@@ -83,6 +89,22 @@ function sub(template_id, data) {
 			substitutionValue = '<'+templateOpts.textType;
 			addRequiredIdFields();
 			substitutionValue += '>' + content + '</'+templateOpts.textType+'>'; 
+		} else if(templateOpts.context === 'attribute') { //non-editable
+			substitutionValue = _sub_escape_node_attribute(data[templateOpts.field]||'');
+		} else if(templateOpts.context === 'uri component') { //non-editable
+			try {
+				substitutionValue = encodeURIComponent(data[templateOpts.field]||'');
+			} catch (e) { 
+				console.error(e), 
+				substitutionValue = ''; 
+			}
+		} else if(templateOpts.context === 'uri') { //non-editable
+			try {
+				substitutionValue = encodeURI(data[templateOpts.field]||'');
+			} catch (e) { 
+				console.error(e), 
+				substitutionValue = ''; 
+			}
 		} else {
 			console.error(data); throw new Error('bad substitution: Unknown template type (eg, "text_type":"span" in the template json).');
 		}
@@ -139,13 +161,6 @@ function initializeSaveEvents(target) {
 	});
 }
 
-function eventPromise(event) {
-	return new Promise(window.addEventListener.bind(window, event));
-}
-
-//Start any 'load' event promises now; before anything's actually loaded. If the event does not fire; the promise will never suceed.
-var DOMContentLoadedPromise = eventPromise('DOMContentLoaded');
-
 DOMContentLoadedPromise
 .then(function() {
 	[].forEach.call(
@@ -170,8 +185,8 @@ Promise
 	DOMContentLoadedPromise,
 	getJsonPromise('/api/0.1/getAccountByEmail?email=dylanlin2008@gmail.com')
 	.then(function(user) { 
-		var personalDetails = renderFromTemplate('personal-info', user);
-		initializeSaveEvents(personalDetails);
+		//var personalDetails = renderFromTemplate('personal-info', user);
+		//initializeSaveEvents(personalDetails);
 		return getJsonPromise('/api/0.1/getListingsByAccount?id=' + encodeURIComponent(user.id)); 
 	})
 ])

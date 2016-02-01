@@ -7,7 +7,10 @@
 		<link rel="stylesheet" type="text/css" href="/styles/yui-reset.css">
 		<link rel="stylesheet" type="text/css" href="/styles/profile.css">
 		<script src="/scripts/polyfills/promise.js"></script>
+		<script src="/scripts/polyfills/fetch.js"></script>
 		<script src="/scripts/polyfills/transition-auto.js"></script>
+		<script src="/scripts/base.js"></script>
+		<script src="/scripts/header.js"></script>
 		<script src="/scripts/profile.js"></script>
 	</head>
 	<body>
@@ -17,7 +20,23 @@
 			<span class="header-title">My Profile</span>
 			<span id="header-login-panel">
 				<span class="vr"></span>
-				<a href="/post">Post your property</a><a href="/Sign-Up">Sign up</a><a href="#">Log in</a><a href="/help.html">?⃝</a>
+				<a href="/post">Post your property</a>
+				<span>
+					<a id="header-sign-up" style="color:grey">Sign up</a>
+					<div class="header-auth-form">
+						<label>Email: <input type="text"></label>
+						<label>Password: <input type="password"></label>
+						<button disabled>Sign Up</button>
+					</div>
+				</span>
+				<span>
+					<a id="header-log-in">Log in</a>
+					<div class="header-auth-form">
+						<label>Email: <input type="text"></label>
+						<label>Password: <input type="password"></label>
+						<button>Log In</button>
+					</div>
+				</span>
 			</span>
 		</div>
 
