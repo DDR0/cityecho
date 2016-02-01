@@ -105,12 +105,25 @@ input {
   display: block;
 }
 #header-log-in.open + .header-auth-form {
-  color: blue;
   display: block;
+}
+#header-log-in.open + .header-auth-form label {
+  color: blue;
 }
 #header-sign-up,
 #header-log-in {
   cursor: pointer;
+}
+.header-auth-form .feedback-text {
+  float: right;
+  padding-right: 7px;
+  font-size: small;
+}
+.header-auth-form .feedback-text.positive {
+  color: green;
+}
+.header-auth-form .feedback-text.negative {
+  color: goldenrod;
 }
 body {
   overflow-y: scroll;

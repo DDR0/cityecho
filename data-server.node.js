@@ -416,10 +416,10 @@ function getLoginToken(params) {
 	return psrExec(
 		`select id, password, name from accounts where email=:email;`,
 		params
-	).then(accounts=>Promise.all([
+	).then(accounts=>Promise.all([ //TODO: If no account is found, don't just error out - return {success: false}.
 		Promise.resolve(accounts[0]),
 		scrypt.verifyKdf(accounts[0].password, params.password),
-	])).then(i=>{
+	]).catch(e=>{})).then(i=>{
 		const account = i[0];
 		const correctPassword = i[1];
 		if(correctPassword) { 
@@ -435,3 +435,5 @@ function getLoginToken(params) {
 		}
 	});
 }
+
+//TODO: Add in createLogin here. Don't forget to check if the user already exists, and, if they do, log them in to that account instead. Also, email verification.

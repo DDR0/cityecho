@@ -19,3 +19,7 @@ To launch a new server on Amazon:
 - While that's starting, set the elastic ip address to the new server and remove the old server from ~/.ssh/known_hosts.
 - After the new server is initialized, booted, and rebooted; run push_ce_data.sh.
 - A new SSL certificate for HTTPS may be obtained via ./letsencrypt-nosudo-ce-auto.sh.
+
+Website Compat Notes:
+- The fetch() shim always sets cookies, wheras fetch() by default does not.
+- Home dev server is 70.79.49.115, remote is ….

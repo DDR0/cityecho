@@ -113,7 +113,7 @@ psFunc('ping')
 		name varchar(255),
 
 		primary key(id),
-		unique key(email)
+		key(email)
 	)
 `))
 .then((passwords)=>psExec(`

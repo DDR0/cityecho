@@ -70,10 +70,24 @@
 }
 
 #header-log-in.open + .header-auth-form {
-	color: blue;
 	display: block;
+	label { color: blue; }
 }
 
 #header-sign-up, #header-log-in {
 	cursor: pointer;
+}
+
+.header-auth-form {
+	.feedback-text {
+		float: right;
+		padding-right: 7px;
+		font-size: small;
+	}
+	.feedback-text.positive {
+		color: green;
+	}
+	.feedback-text.negative {
+		color: goldenrod;
+	}
 }
