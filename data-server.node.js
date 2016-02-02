@@ -19,7 +19,8 @@ const jwt = require('jsonwebtoken'); //Use auth.issue and  instead, defined late
 const jwtSecret = '6T;57U3Q4EOhLr#+:W)0oQX|SSK_N]'; //Changing this invalidates all tokens, thus logging everybody out.
 
 const scrypt = require('scrypt');
-const scryptParams = scrypt.paramsSync(0.1);
+const scryptParamExecutionTime = 0.1;
+const scryptParams = scrypt.paramsSync(scryptParamExecutionTime);
 
 const ERR_COULD_NOT_CONNECT_TO_DATABASE = -1; //Todo: Switch to reconnection-based failure handler instead of just bailing.
 
@@ -416,22 +417,32 @@ function getLoginToken(params) {
 	return psrExec(
 		`select id, password, name from accounts where email=:email;`,
 		params
-	).then(accounts=>Promise.all([ //TODO: If no account is found, don't just error out - return {success: false}.
-		Promise.resolve(accounts[0]),
-		scrypt.verifyKdf(accounts[0].password, params.password),
-	]).catch(e=>{})).then(i=>{
-		const account = i[0];
-		const correctPassword = i[1];
-		if(correctPassword) { 
-			return authToken.issue({id:account.id, role:'user'})
-				.then(cred=>({
-					success: true, 
-					_authTokenCookie:cred,
-					id: account.id,
-					name: account.name,
-				}));
+	)
+	.then(accounts=>{
+		if(!accounts.length) {
+			return new Promise((resolve)=>
+				setTimeout( //This will still allow timing the response to tell you whether an account email exists or not, but it's a start.
+					resolve.bind(this, ({ success: false })), 
+					scryptParamExecutionTime)); 
 		} else {
-			return { success: false };
+			return Promise.all([
+				Promise.resolve(accounts[0]),
+				scrypt.verifyKdf(accounts[0].password, params.password),
+			]).then(i=>{
+				const account = i[0];
+				const correctPassword = i[1];
+				if(correctPassword) { 
+					return authToken.issue({id:account.id, role:'user'})
+						.then(cred=>({
+							success: true, 
+							_authTokenCookie:cred,
+							id: account.id,
+							name: account.name,
+						}));
+				} else {
+					return { success: false };
+				}
+			});
 		}
 	});
 }
