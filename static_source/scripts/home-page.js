@@ -1,4 +1,4 @@
-/* jshint globalstrict:true, devel:true */
+/* jshint globalstrict:true, devel:true, browser:true */
 /* global Promise */
 "use strict";
 

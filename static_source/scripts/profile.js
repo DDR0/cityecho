@@ -1,5 +1,5 @@
 /* jshint globalstrict:true, browser:true, devel:true */
-/* global Promise, google, eventPromise, DOMContentLoadedPromise*/
+/* global Promise, google, eventPromise, DOMContentLoadedPromise, loggedInAs*/
 "use strict";
 
 function getJsonPromise(url) {
@@ -78,17 +78,21 @@ function sub(template_id, data) {
 			substitutionValue += ' field="' + templateOpts.field + '"';
 		}
 		
-		if(templateOpts.inputType) {
+		var content, tag;
+		var loggedIn = loggedInAs(data.owner_account_id);
+		if(templateOpts.inputType && loggedIn) {
 			substitutionValue = '<input value="' + _sub_escape_node_attribute(data[templateOpts.field]||'') + '"';
 			substitutionValue += ' type="' + templateOpts.inputType + '"';
 			if(templateOpts.step) { substitutionValue += ' step="' + templateOpts.step + '"'; }
 			addRequiredIdFields();
 			substitutionValue += '></input>';
-		} else if(templateOpts.textType) {
-			var content = (_sub_escape_node_content(data[templateOpts.field]||''));
-			substitutionValue = '<'+templateOpts.textType;
+		} else if(templateOpts.textType || templateOpts.inputType) {
+			tag = loggedIn || !templateOpts.notLogged ? 
+				templateOpts.textType||'span' : templateOpts.notLogged;
+			content = (_sub_escape_node_content(data[templateOpts.field]||''));
+			substitutionValue = '<'+tag;
 			addRequiredIdFields();
-			substitutionValue += '>' + content + '</'+templateOpts.textType+'>'; 
+			substitutionValue += '>' + content + '</'+tag+'>'; 
 		} else if(templateOpts.context === 'attribute') { //non-editable
 			substitutionValue = _sub_escape_node_attribute(data[templateOpts.field]||'');
 		} else if(templateOpts.context === 'uri component') { //non-editable

@@ -73,7 +73,12 @@ DOMContentLoadedPromise.then(function() {
 					logFeedback.className = feedbackClass;
 					logPassword.value = ''; //erase password
 				}, 500);
-				document.location.reload(true);
+				console.log(response);
+				localStorage['account.id'] = response.id;
+				localStorage['account.name'] = response.name;
+				localStorage['account.authedUntil'] = Date.now() + 1.728e8; //two days
+				//document.location.reload(true);
+				document.dispatchEvent(new Event('ceChangeAccount'));
 			} else {
 				logFeedback.textContent = 'Wrong email or password.';
 				logFeedback.className = feedbackClass + ' negative'; //Unsets negative class.

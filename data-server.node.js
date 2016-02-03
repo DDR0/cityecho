@@ -332,24 +332,22 @@ function getOpenListings(params) { return psrExec(`
 //Select the basic info of all listings of an account.
 function getListingsByAccount(params) { return psrExec(`
 	select 
-		id, listing_title, listing_description_summary, monthly_rent, 
-		monthly_rent_currency, lat, lng, type_of_rental, for_sale
+		id, owner_account_id, listing_title, listing_description_summary, monthly_rent, monthly_rent_currency, lat, lng, type_of_rental, for_sale, if(available_not_taken, 'Occupied', 'Vacant') as status
 	from
 		listing_primary_info
 	where 
-		owner_account_id = :id
+		owner_account_id = :id;
 `, params); }
 
 
 
 function getListingsById(params) { return psrExec(`
 	select 
-		id, listing_title, listing_description_summary, monthly_rent, 
-		monthly_rent_currency, lat, lng, type_of_rental, for_sale
+		id, owner_account_id, listing_title, listing_description_summary, monthly_rent, monthly_rent_currency, lat, lng, type_of_rental, for_sale, if(available_not_taken, 'occupied', 'vacant') as status
 	from
 		listing_primary_info
 	where 
-		owner_account_id = :id
+		id = :id;
 `, params); }
 
 
@@ -448,3 +446,8 @@ function getLoginToken(params) {
 }
 
 //TODO: Add in createLogin here. Don't forget to check if the user already exists, and, if they do, log them in to that account instead. Also, email verification.
+function createNewAccount(params) {
+	checkRequiredParamsExist(params, {'email':true, 'password':true});
+
+	
+}
