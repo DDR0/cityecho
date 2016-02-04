@@ -1,5 +1,5 @@
 /* jshint globalstrict:true, browser:true, devel:true */
-/* global Promise, eventPromise, DOMContentLoadedPromise*/
+/* global Promise, eventPromise, DOMContentLoadedPromise, store*/
 
 "use strict";
 
@@ -73,12 +73,13 @@ DOMContentLoadedPromise.then(function() {
 					logFeedback.className = feedbackClass;
 					logPassword.value = ''; //erase password
 				}, 500);
-				console.log(response);
-				localStorage['account.id'] = response.id;
-				localStorage['account.name'] = response.name;
-				localStorage['account.authedUntil'] = Date.now() + 1.728e8; //two days
-				//document.location.reload(true);
-				document.dispatchEvent(new Event('ceChangeAccount'));
+				
+				store
+					.set('my/login/id', response.id)
+					.set('my/login/name', response.name)
+					.set('my/login/authedUntil', Date.now() + 1.728e8) //two days
+					.set('my/login/email', logEmail.value);
+				document.dispatchEvent(new Event('ceGeneralUpdate'));
 			} else {
 				logFeedback.textContent = 'Wrong email or password.';
 				logFeedback.className = feedbackClass + ' negative'; //Unsets negative class.

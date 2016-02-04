@@ -1,5 +1,5 @@
 /* jshint globalstrict:true, browser:true, devel:true */
-/* global Promise, google, eventPromise, DOMContentLoadedPromise, loggedInAs*/
+/* global Promise, google, eventPromise, DOMContentLoadedPromise, loggedInAs, store, parseQueryUrl*/
 "use strict";
 
 function getJsonPromise(url) {
@@ -80,7 +80,7 @@ function sub(template_id, data) {
 		
 		var content, tag;
 		var loggedIn = loggedInAs(data.owner_account_id);
-		if(templateOpts.inputType && loggedIn) {
+		if(templateOpts.inputType && loggedIn) { //Input types must be handled separately because they're structured with content as attributes, not as normal between-the-tags *content*.
 			substitutionValue = '<input value="' + _sub_escape_node_attribute(data[templateOpts.field]||'') + '"';
 			substitutionValue += ' type="' + templateOpts.inputType + '"';
 			if(templateOpts.step) { substitutionValue += ' step="' + templateOpts.step + '"'; }
@@ -125,13 +125,11 @@ function sub(template_id, data) {
 
 
 function renderFromTemplate(target_id, data) {
-	if(!data.forEach) { data = [data]; }
-	
 	var target = document.getElementById(target_id);
-	var accumulator = '';
-	data.forEach(function(datum) { accumulator += sub(target_id+'-template', datum); });
-	target.innerHTML = accumulator;
-	
+	if(data) {
+		if(!data.forEach) { data = [data]; }
+		target.innerHTML = data.map(sub.bind(0,target_id+'-template')).join('');
+	}
 	return target;
 }
 
@@ -191,12 +189,24 @@ Promise
 	.then(function(user) { 
 		//var personalDetails = renderFromTemplate('personal-info', user);
 		//initializeSaveEvents(personalDetails);
-		return getJsonPromise('/api/0.1/getListingsByAccount?id=' + encodeURIComponent(user.id)); 
+		return getJsonPromise('/api/0.1/getListingsByAccount?id=' + parseQueryUrl(location.href).id)
+			.then(function(rentalJson) {
+				return {
+					id: user.id,
+					json: rentalJson,
+				};
+			}); 
 	})
 ])
 .then(function(args) {
-	var rentalJson = args[1];
+	var rentalData = args[1];
+	store.set('listings/byId/'+parseQueryUrl(location.href).id, rentalData.json);
+	document.dispatchEvent(new Event('ceGeneralUpdate'));
+});
 
+document.addEventListener('ceGeneralUpdate', function() {
+	var rentalJson = store.get('listings/byId/'+parseQueryUrl(location.href).id);
+	
 	if(rentalJson.length <= 3) {
 		document.getElementById('property-listings').classList.remove('expands');
 		document.getElementById('property-header-prompt').classList.add('hidden');

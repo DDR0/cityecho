@@ -23,3 +23,6 @@ To launch a new server on Amazon:
 Website Compat Notes:
 - The fetch() shim always sets cookies, wheras fetch() by default does not.
 - Home dev server is 70.79.49.115, remote is ….
+
+Tech Notes:
+- olado/doT would be a good general-purpose templating library to use, since it's not too heavy like { is. However, the auto-fill attributes we have currently are very nice.
