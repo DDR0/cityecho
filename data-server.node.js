@@ -30,6 +30,8 @@ const warn = console.warn.bind(console);
 const error = console.error.bind(console);
 const dump = (tag,dat)=>dat?(log(tag,dat),dat):(dat=tag,log(dat),dat);
 
+const crypto = require('crypto');
+const newDatabaseId = ()=>crypto.randomBytes(12).toString('base64');
 
 
 //Separate DB read/write connections, makes it easier for me to avoid accidentally updating something.
@@ -302,6 +304,8 @@ const actions = Object.freeze({
 	userIds: getUserIds, //unsafe, is account enumeration
 	setSingleValue: setSingleValue, //unsafe, no auth
 	login: getLoginToken,
+	logout: getLogoutToken,
+	createAccount: createAccount,
 });
 if('toString' in actions) {
 	throw new Error('Can\'t start server: The “actions” map contains some built-in properties, such as toString, which could probably be used to exfilterate data. Please make sure that window.actions has no prototype.');
@@ -433,7 +437,7 @@ function getLoginToken(params) {
 					return authToken.issue({id:account.id, role:'user'})
 						.then(cred=>({
 							success: true, 
-							_authTokenCookie:cred,
+							_authTokenCookie: cred,
 							id: account.id,
 							name: account.name,
 						}));
@@ -445,9 +449,36 @@ function getLoginToken(params) {
 	});
 }
 
+function getLogoutToken() {
+	return Promise.resolve({_authTokenCookie: '',});
+}
+
 //TODO: Add in createLogin here. Don't forget to check if the user already exists, and, if they do, log them in to that account instead. Also, email verification.
-function createNewAccount(params) {
+function createAccount(params) {
 	checkRequiredParamsExist(params, {'email':true, 'password':true});
 
-	
+	return psrExec(
+		`select id, password, name from accounts where email=:email;`,
+		params
+	).then(accounts=>{
+		//If the account exists, email a password reset link instead of an email confirmation email.
+		//Password reset links should include the new password, as specified on the form.
+		if(accounts.length) { 
+			throw new Error(`Password resets unimplimented. (email: ${params.email})`);
+		} else {
+			return scrypt.kdf(params.password, scryptParams)
+			.then(hashedPass => 
+				pswExec(`
+					insert into accounts 
+						(id,          creation_date, name,        email,  password)
+					values 
+						('${newDatabaseId()}', :now, 'Anonymous', :email, :password)
+				`, {
+					now: new Date(),
+					email: params.email,
+					password: hashedPass,
+				} ) )
+			.then(()=>getLoginToken(params));
+		}
+	});
 }

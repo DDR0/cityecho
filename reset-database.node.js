@@ -11,7 +11,7 @@
 const dbName = 'CityEcho';
 const sqlStatementLogging = false; //Print out each statement as it's queued to run.
 
-//Generate a hard-to-guess user ID. (Not cryptographically secure!) In this setup script, an ID may be passed to generate the same ID twice in a run.
+//Generate a hard-to-guess user ID. In this setup script, an ID may be passed to generate the same ID twice in a run.
 const crypto = require('crypto');
 const dbId = refKey=>_dbIds[refKey]||(_dbIds[refKey]=crypto.randomBytes(12).toString('base64'));
 const _dbIds = {}; //Cache; filled in by dbId.
@@ -113,7 +113,7 @@ psFunc('ping')
 		name varchar(255),
 
 		primary key(id),
-		key(email)
+		unique key(email)
 	)
 `))
 .then((passwords)=>psExec(`

@@ -41,3 +41,6 @@ input {
   background-color: transparent;
   margin-left: 5px;
 }
+.direct-link:hover {
+  text-decoration: underline;
+}

@@ -42,6 +42,9 @@ input {
   background-color: transparent;
   margin-left: 5px;
 }
+.direct-link:hover {
+  text-decoration: underline;
+}
 #main-header-bar {
   width: 100%;
   height: 40pt;
@@ -72,7 +75,8 @@ input {
   font-weight: bold;
   font-size: 125%;
 }
-#header-search {
+#header-search,
+.header-title {
   padding-right: 14pt;
   padding-left: 14pt;
 }
@@ -112,7 +116,8 @@ input {
   color: blue;
 }
 #header-sign-up,
-#header-log-in {
+#header-log-in,
+#header-log-out {
   cursor: pointer;
 }
 .header-auth-form .feedback-text {
@@ -131,6 +136,15 @@ input {
 }
 #header-login-panel.logged-out > .logged-in {
   display: none;
+}
+#property-header-count {
+  border: 1px solid black;
+  border-bottom-color: transparent;
+  margin-top: 1rem;
+  width: 10rem;
+  cursor: default;
+  pointer-events: none;
+  user-select: none;
 }
 #google-map {
   float: right;

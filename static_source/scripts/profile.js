@@ -163,25 +163,6 @@ function initializeSaveEvents(target) {
 	});
 }
 
-DOMContentLoadedPromise
-.then(function() {
-	[].forEach.call(
-		document.getElementsByClassName('expands'), 
-		function(panel) {
-			var toggle = panel.getElementsByTagName('div')[0];
-			if(!toggle) { console.error('no handle', panel); return; }
-
-			toggle.addEventListener('click', function() {
-				if(panel.hasAttribute('reveal')) {
-					panel.removeAttribute('reveal');
-				} else {
-					panel.setAttribute('reveal', '');
-				}
-			});
-		}
-	);
-});
-
 
 
 var listingsId = parseQueryUrl(location.href).id;
@@ -206,7 +187,7 @@ document.addEventListener('ceGeneralUpdate', function() {
 	}
 	
 	var propertyList = document.getElementById('property-header-count');
-	propertyList.textContent = ''+rentalJson.length+' Properties';
+	propertyList.textContent = 'Properties ('+rentalJson.length+')';
 	
 	var rentalPane = renderFromTemplate('rental-listing-pane', rentalJson);
 	initializeTextareaHeightEvents(rentalPane);

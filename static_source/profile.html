@@ -20,13 +20,13 @@
 			<span class="header-title">My Profile</span>
 			<span id="header-login-panel" class="logged-out">
 				<span class="vr"></span>
-				<a href="/post">Post your property</a>
+				<a href="/post" class="direct-link">Post your property</a>
 				<span class="logged-out">
-					<a id="header-sign-up" style="color:grey">Sign up</a>
+					<a id="header-sign-up">Sign up</a>
 					<div class="header-auth-form">
 						<label>Email: <input type="text"></label>
 						<label>Password: <input type="password"></label>
-						<button disabled>Sign Up</button>
+						<button>Sign Up</button>
 						<span class="feedback-text"></span>
 					</div>
 				</span>
@@ -35,22 +35,26 @@
 					<div class="header-auth-form">
 						<label>Email: <input type="text"></label>
 						<label>Password: <input type="password"></label>
-						<button>Log In</button>
+						<button>Sign In</button>
 						<span class="feedback-text"></span>
 					</div>
 				</span>
 				<span class="logged-in">
-					<a id="header-account-name">foo</a>
+					<a id="header-account-name" class="direct-link"></a>
+				</span>
+				<span class="logged-in">
+					<a id="header-log-out" class="direct-link">Sign Out</a>
 				</span>
 			</span>
 		</div>
 
 		<div id="profile">
-			<div id="property-listings" class='section-header expands' reveal>
+			<!--add class 'expands' for the auto-expando js to hook in to, if wanted-->
+			<div id="property-listings" class='section-header' reveal> 
 			
 				<div>
 					<h2 id="property-header-count"></h2>
-					<span id="property-header-prompt" class="hint">view</span>
+					<!-- <span id="property-header-prompt" class="hint">view</span> -->
 				</div>
 				
 				<div id='rental-listing-pane'></div>
@@ -59,10 +63,10 @@
 						<div class="content">
 							<div class="title">«{"textType":"textarea", "notLogged":"div", "category":"listing", "field":"listing_title" }»</div>
 							<div class="line"></div>
-							<a class="edit-link" href="/place?id=«{"context":"uri component", "field":"id"}»">Edit</a>
+							<a class="edit-link" href="/place?id=«{"context":"uri component", "field":"id"}»"></a>
 							<div class="line"></div>
-							<div class="rent">«{"inputType":"number", "category":"listing", "field":"monthly_rent"}»/mo</div>
-							<div class="title">«{"textType":"button", "notLogged":"span", "category":"listing", "field":"status" }»</div>
+							<div class="rent">«{"inputType":"number", "category":"listing", "field":"monthly_rent", "step":"0.01"}»/mo</div>
+							<div class="occupation">«{"textType":"button", "notLogged":"span", "category":"listing", "field":"status" }»</div>
 						</div>
 					</div>
 				</script>

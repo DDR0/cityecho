@@ -1,5 +1,5 @@
 /* jshint globalstrict:true, browser:true, devel:true */
-/* global Promise, eventPromise, DOMContentLoadedPromise, store, loggedIn*/
+/* global Promise, eventPromise, DOMContentLoadedPromise, store, loggedIn, loggedInAs, parseQueryUrl*/
 
 "use strict";
 
@@ -40,69 +40,115 @@ DOMContentLoadedPromise.then(function() {
 	signPassword.addEventListener('keydown', function(e) { if((e.which||e.keycode)===13) { signSubmit.dispatchEvent(new Event('click')); } });
 	
 	
-	logSubmit.addEventListener('click', function() {
-		logFeedback.textContent = 'Working…';
-		logFeedback.className = feedbackClass;
-		
-		fetch('/api/0.1/login', {
-			method: 'POST',
-			credentials: 'same-origin', //Allow the setting of cookies for this request. (Defaults to 'don't set anything'.)
-			body: JSON.stringify({
-				email: logEmail.value,
-				password: logPassword.value,
-			}),
-		})
+	function handleLoginWith(feedback, fetchPromise) {
+		return fetchPromise
 		.then(function(response) {
 			if(response.status < 200 || response.status >= 300) { 
 				throw new Error(response.statusText); }
 			return response.json();
 		})
 		.catch(function(e) {
-			logFeedback.textContent = 'Error. Maybe check connection?';
-			logFeedback.className = feedbackClass + ' negative';
-			window.e = e;
+			feedback.textContent = 'Sorry, an error happened.';
+			feedback.className = feedbackClass + ' negative';
 			throw(e);
 		})
 		.then(function(response) {
 			if(response.success) {
-				logFeedback.textContent = 'You\'re in!';
-				logFeedback.className = feedbackClass + ' positive'; //Unsets negative class.
+				feedback.textContent = 'You\'re in!';
+				feedback.className = feedbackClass + ' positive'; //Unsets negative class.
 				window.setTimeout(function() { 
 					log.className = ''; 
-					logFeedback.textContent = '';
-					logFeedback.className = feedbackClass;
+					feedback.textContent = '';
+					feedback.className = feedbackClass;
 					logPassword.value = ''; //erase password
 				}, 500);
 				
 				store
-					.set('my/login/id', response.id)
-					.set('my/login/name', response.name)
-					.set('my/login/authedUntil', Date.now() + 1.728e8) //two days
-					.set('my/login/email', logEmail.value);
+				.set('my/login/id', response.id)
+				.set('my/login/name', response.name)
+				.set('my/login/authedUntil', Date.now() + 1.728e8) //two days
+				.set('my/login/email', logEmail.value);
 				document.dispatchEvent(new Event('ceGeneralUpdate'));
 			} else {
-				logFeedback.textContent = 'Wrong email or password.';
-				logFeedback.className = feedbackClass + ' negative'; //Unsets negative class.
+				feedback.textContent = 'Unknown email or password.';
+				feedback.className = feedbackClass + ' negative'; //Unsets negative class.
 			}
 		});
+	}
+	
+	logSubmit.addEventListener('click', function() {
+		logFeedback.textContent = 'Working…';
+		logFeedback.className = feedbackClass;
+		
+		handleLoginWith(
+			logFeedback,
+			fetch('/api/0.1/login', {
+				method: 'POST',
+				credentials: 'same-origin', //Allow the setting of cookies for this request. (Defaults to 'don't set anything'.)
+				body: JSON.stringify({
+					email: logEmail.value,
+					password: logPassword.value,
+				}),
+			})
+		);
+		
 	});
 	
 	signSubmit.addEventListener('click', function() {
-		fetch('/api/0.1/create-account', {
-			method: 'POST',
-			credentials: 'same-origin',
-			body: JSON.stringify({
-				email: signEmail.value,
-				password: signPassword.value,
-			}),
-		}).then(console.log.bind(console));
+		signFeedback.textContent = 'Working…';
+		signFeedback.className = feedbackClass;
+		
+		handleLoginWith(
+			signFeedback,
+			fetch('/api/0.1/createAccount', {
+				method: 'POST',
+				credentials: 'same-origin',
+				body: JSON.stringify({
+					email: signEmail.value,
+					password: signPassword.value,
+				}),
+			})
+			.then(function(val) { console.log(val); return val; })
+		);
 	});
+	
+		
+	
+	document.getElementById('header-log-out').addEventListener('click', function() {
+		var logOutElement = this;
+		logOutElement.className = "clicked";
+		fetch('/api/0.1/logout', { credentials:'same-origin' })
+		.then(function(response) {
+			if(response.status < 200 || response.status >= 300) { 
+				throw new Error(response.statusText); }
+		})
+		.then(function() {
+			store
+			.set('my/login/id', '')
+			.set('my/login/name', '');
+			document.dispatchEvent(new Event('ceGeneralUpdate'));
+		});
+	});
+	
+	
 	
 	var updateLoginFields = function() {
 		document.getElementById('header-login-panel').className = loggedIn() ? 'logged-in' : 'logged-out';
 		document.getElementById('header-account-name').textContent = 'Welcome, ' + store.get('my/login/name') + '!';
 		document.getElementById('header-account-name').setAttribute('href', '/profile?id=' + store.get('my/login/id'));
+		logEmail.value = store.get('my/login/email');
+		signEmail.value = store.get('my/login/email');
 	};
 	updateLoginFields();
 	document.addEventListener('ceGeneralUpdate', updateLoginFields);
+	
+	
+	
+	var updateHeaderTitle = function() {
+		var myProfile = loggedInAs(parseQueryUrl(location.href).id);
+		document.querySelector('#main-header-bar > .header-title')
+			.textContent = myProfile ? 'My Profile' : 'All Properties by Owner';
+	};
+	updateHeaderTitle();
+	document.addEventListener('ceGeneralUpdate', updateHeaderTitle);
 });

@@ -33,7 +33,7 @@
 	font-size: 125%;
 }
 
-#header-search {
+#header-search, .header-title {
 	padding-right: 14pt;
 	padding-left: 14pt;
 }
@@ -74,7 +74,7 @@
 	label { color: blue; }
 }
 
-#header-sign-up, #header-log-in {
+#header-sign-up, #header-log-in, #header-log-out{
 	cursor: pointer;
 }
 
@@ -97,4 +97,17 @@
 }
 #header-login-panel.logged-out > .logged-in {
 	display: none;
+}
+
+
+
+//temp
+#property-header-count {
+	border: 1px solid black;
+	border-bottom-color: transparent;
+	margin-top: 1rem;
+	width: 10rem;
+	cursor: default;
+	pointer-events: none;
+	user-select: none;
 }
