@@ -1,5 +1,5 @@
 /* jshint globalstrict:true, browser:true, devel:true */
-/* global Promise, eventPromise, DOMContentLoadedPromise, store*/
+/* global Promise, eventPromise, DOMContentLoadedPromise, store, loggedIn*/
 
 "use strict";
 
@@ -97,4 +97,12 @@ DOMContentLoadedPromise.then(function() {
 			}),
 		}).then(console.log.bind(console));
 	});
+	
+	var updateLoginFields = function() {
+		document.getElementById('header-login-panel').className = loggedIn() ? 'logged-in' : 'logged-out';
+		document.getElementById('header-account-name').textContent = 'Welcome, ' + store.get('my/login/name') + '!';
+		document.getElementById('header-account-name').setAttribute('href', '/profile?id=' + store.get('my/login/id'));
+	};
+	updateLoginFields();
+	document.addEventListener('ceGeneralUpdate', updateLoginFields);
 });

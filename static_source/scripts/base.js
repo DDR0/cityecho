@@ -62,6 +62,10 @@ var store = (function() {
 	};
 })();
 
+var loggedIn = function() {
+	return store.get('my/login/id') && 
+		store.get('my/login/authedUntil') > Date.now();
+};
 var loggedInAs = function(userId) {
 	return store.get('my/login/id') === userId && 
 		store.get('my/login/authedUntil') > Date.now();

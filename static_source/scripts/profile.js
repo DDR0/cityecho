@@ -182,30 +182,23 @@ DOMContentLoadedPromise
 	);
 });
 
+
+
+var listingsId = parseQueryUrl(location.href).id;
 Promise
 .all([
 	DOMContentLoadedPromise,
-	getJsonPromise('/api/0.1/getAccountByEmail?email=dylanlin2008@gmail.com')
-	.then(function(user) { 
-		//var personalDetails = renderFromTemplate('personal-info', user);
-		//initializeSaveEvents(personalDetails);
-		return getJsonPromise('/api/0.1/getListingsByAccount?id=' + parseQueryUrl(location.href).id)
-			.then(function(rentalJson) {
-				return {
-					id: user.id,
-					json: rentalJson,
-				};
-			}); 
-	})
+	getJsonPromise('/api/0.1/getListingsByAccount?id=' + listingsId)
 ])
-.then(function(args) {
-	var rentalData = args[1];
-	store.set('listings/byId/'+parseQueryUrl(location.href).id, rentalData.json);
+.then(function(promised) {
+	store.set('listings/byId/'+listingsId, promised[1]);
 	document.dispatchEvent(new Event('ceGeneralUpdate'));
 });
 
+
+
 document.addEventListener('ceGeneralUpdate', function() {
-	var rentalJson = store.get('listings/byId/'+parseQueryUrl(location.href).id);
+	var rentalJson = store.get('listings/byId/'+listingsId);
 	
 	if(rentalJson.length <= 3) {
 		document.getElementById('property-listings').classList.remove('expands');

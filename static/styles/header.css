@@ -82,3 +82,9 @@
 .header-auth-form .feedback-text.negative {
   color: goldenrod;
 }
+#header-login-panel.logged-in > .logged-out {
+  display: none;
+}
+#header-login-panel.logged-out > .logged-in {
+  display: none;
+}

@@ -18,10 +18,10 @@
 			<a id="main-menu" href="/"><img src="/images/temp-icon-black.svg" width="30pt" height="30pt"><span>Cityecho</span></a>
 			<span class="vr"></span>
 			<span class="header-title">My Profile</span>
-			<span id="header-login-panel">
+			<span id="header-login-panel" class="logged-out">
 				<span class="vr"></span>
 				<a href="/post">Post your property</a>
-				<span>
+				<span class="logged-out">
 					<a id="header-sign-up" style="color:grey">Sign up</a>
 					<div class="header-auth-form">
 						<label>Email: <input type="text"></label>
@@ -30,7 +30,7 @@
 						<span class="feedback-text"></span>
 					</div>
 				</span>
-				<span>
+				<span class="logged-out">
 					<a id="header-log-in">Log in</a>
 					<div class="header-auth-form">
 						<label>Email: <input type="text"></label>
@@ -38,6 +38,9 @@
 						<button>Log In</button>
 						<span class="feedback-text"></span>
 					</div>
+				</span>
+				<span class="logged-in">
+					<a id="header-account-name">foo</a>
 				</span>
 			</span>
 		</div>
