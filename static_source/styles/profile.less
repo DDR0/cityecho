@@ -5,7 +5,11 @@
 
 body {
 	overflow-y: scroll;
+	//background-color: #eee;
+	//border: 1px solid red;
 }
+
+//#property-header-count { margin-left: 1rem; }
 
 .expands {
 	overflow: hidden;
@@ -41,30 +45,12 @@ h2 {
 }
 
 @listing-money-display-width: 5rem;
-.x-rental-listing {
-	border-bottom: 1px solid lightgrey;
-	&:last-child { border-bottom: 0px solid black; }
-	padding-top: 0.5rem;
-	> *:nth-child(1) {
-		float: right;
-		width: @listing-money-display-width;
-		display: inline-block;
-		text-align: right;
-		span:nth-child(2) {
-			font-size: 60%;
-			vertical-align: top;
-		}
-	}
-	> *:nth-child(2) { 
-		font-weight:bold; 
-		width: ~"calc(100% - @{listing-money-display-width})";
-		//margin-bottom: -5px;
-	}
-}
-
 #rental-listing-pane {
 	//display: table-row;
 	//line-height: 0;
+	//display: inline-block;
+	//background-color: #eee;
+	//border: 1px solid #ddd;
 }
 
 .rental-square {
@@ -72,13 +58,16 @@ h2 {
 	position: relative;
 	width: 16rem;
 	padding-bottom: 16rem; /* = width for a 1:1 aspect ratio */
-	margin:0;
+	margin: 1rem;
+	border: 1px solid #ddd;
 	background-size: cover;
 	background-position: 50% 50%;
 	background-image: url("/images/place-picture-9.jpg");
+	overflow: hidden;
 	&:nth-child(2n) {
 		background-image: url("/images/place-picture-4.jpg");
 	}
+	@cropColour: rgba(255, 255, 255, 1);
 	.content {
 		position:absolute;
 		height:100%;
@@ -88,7 +77,7 @@ h2 {
 	.title {
 		overflow: hidden;
 		height: 17.5%; //about two lines of text
-		background-color: rgba(255, 255, 255, 0.5); //Firefox doesn't draw two layers of opacity of the same opacity value correctly.
+		background-color: @cropColour; //Firefox doesn't draw two layers of opacity of the same opacity value correctly.
 		> textarea {
 			min-height: 100%;
 			font-size: 100% 
@@ -107,22 +96,20 @@ h2 {
 		display: block;
 		text-align: center;
 		font-size: 300%;
-		background-color: rgba(255, 255, 255, 0.20);
-		opacity: 0;
+		background-color: rgba(255, 255, 255, 0);
 		&:hover { 
-			//background-color: rgba(255, 255, 255, 0.351); 
-			opacity: 1;
+			background-color: rgba(255, 255, 255, 0.351); 
 		}
 	}
 	.rent {
 		height: 10%;
 		padding-top: 2%;
-		background-color: rgba(255, 255, 255, 0.5);
+		background-color: @cropColour;
 		> input { width: 6rem; }
 	}
 	.occupation {
 		height: 11%; //Add an extra percent of height, because firefox is short one pixel of background cover.
-		background-color: rgba(255, 255, 255, 0.5);
+		background-color: @cropColour;
 		padding-left: 5px;
 	}
 }

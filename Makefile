@@ -6,11 +6,12 @@
 LESS = $(wildcard static_source/styles/*.less)
 CSS = $(patsubst static_source/%.less,static/%.css,$(LESS))
 static/styles/%.css: static_source/styles/%.less static_source/styles/base.less static_source/styles/header.less
-	lessc $< $@
+	lessc --source-map $< $@
 
-HTML = $(patsubst static_source/%,static/%,$(wildcard static_source/*.html))
-static/%.html: static_source/%.html
-	ln -s ../$< $@
+HTML_SRC = $(wildcard static_source/*.html)
+HTML_DEST = $(patsubst static_source/%,static/%,$(HTML_SRC))
+static/%.html: static_source/%.html static_source/head_fields.frag.html static_source/header.frag.html
+	./compile_html.sh $< > $@
 
 #This stops CSS and HTML from running unless you specify 'make all' explicitly.
 JS = static/scripts
@@ -18,17 +19,15 @@ static/scripts: static_source/scripts
 	ln -s ../$< $@
 
 
-#$(info ${CSS} ${HTML} ${JS})	
-all: $(CSS) $(HTML) $(JS)
+#$(info ${CSS} ${HTML_DEST} ${JS})	
+all: $(CSS) $(HTML_DEST) $(JS)
 
 
-#Watch files, running make when needed
+#Watch existing files, running make when needed.
 watch:
 	make
 	ls $(LESS) | entr make &
-	
-	#Shell Magic™. On EXIT of make (ctrl-c), read the process groups of all spawned jobs (any line ending with &) and call kill to stop those process groups. (Only some shells seem to do this.)
-	trap 'jobs -p | xargs kill' EXIT
+	ls $(HTML_SRC) | entr make &
 	sleep infinity
 	
 clean:

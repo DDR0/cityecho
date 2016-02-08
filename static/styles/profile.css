@@ -175,37 +175,18 @@ h2 {
   font-size: small;
   color: grey;
 }
-.x-rental-listing {
-  border-bottom: 1px solid lightgrey;
-  padding-top: 0.5rem;
-}
-.x-rental-listing:last-child {
-  border-bottom: 0px solid black;
-}
-.x-rental-listing > *:nth-child(1) {
-  float: right;
-  width: 5rem;
-  display: inline-block;
-  text-align: right;
-}
-.x-rental-listing > *:nth-child(1) span:nth-child(2) {
-  font-size: 60%;
-  vertical-align: top;
-}
-.x-rental-listing > *:nth-child(2) {
-  font-weight: bold;
-  width: calc(100% - 5rem);
-}
 .rental-square {
   float: left;
   position: relative;
   width: 16rem;
   padding-bottom: 16rem;
   /* = width for a 1:1 aspect ratio */
-  margin: 0;
+  margin: 1rem;
+  border: 1px solid #ddd;
   background-size: cover;
   background-position: 50% 50%;
   background-image: url("/images/place-picture-9.jpg");
+  overflow: hidden;
 }
 .rental-square:nth-child(2n) {
   background-image: url("/images/place-picture-4.jpg");
@@ -218,7 +199,7 @@ h2 {
 .rental-square .title {
   overflow: hidden;
   height: 17.5%;
-  background-color: rgba(255, 255, 255, 0.5);
+  background-color: #ffffff;
 }
 .rental-square .title > textarea {
   min-height: 100%;
@@ -237,23 +218,22 @@ h2 {
   display: block;
   text-align: center;
   font-size: 300%;
-  background-color: rgba(255, 255, 255, 0.2);
-  opacity: 0;
+  background-color: rgba(255, 255, 255, 0);
 }
 .rental-square .edit-link:hover {
-  opacity: 1;
+  background-color: rgba(255, 255, 255, 0.351);
 }
 .rental-square .rent {
   height: 10%;
   padding-top: 2%;
-  background-color: rgba(255, 255, 255, 0.5);
+  background-color: #ffffff;
 }
 .rental-square .rent > input {
   width: 6rem;
 }
 .rental-square .occupation {
   height: 11%;
-  background-color: rgba(255, 255, 255, 0.5);
+  background-color: #ffffff;
   padding-left: 5px;
 }
 textarea {
@@ -276,3 +256,4 @@ input {
   display: inline-block;
   width: 10rem;
 }
+/*# sourceMappingURL=profile.css.map */

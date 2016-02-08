@@ -70,3 +70,136 @@ var loggedInAs = function(userId) {
 	return store.get('my/login/id') === userId && 
 		store.get('my/login/authedUntil') > Date.now();
 };
+
+
+
+function getJsonPromise(url) {
+	return new Promise(function(resolve, reject) {
+		var request = new XMLHttpRequest();
+		request.open('GET', url, true); //could be cached?
+		request.onreadystatechange = function(e) {
+			if(request.readyState != 4) { return; }
+			
+			if(request.status !== 200) { 
+				reject('http'); 
+			} else {
+				var data;
+				try { data = JSON.parse(request.responseText); }
+				catch(err) {
+					console.error('invalid json', data);
+					reject('json');
+				}
+				resolve(data);
+			}
+		};
+		request.send();
+	});
+}
+
+var _sub_html_escape_helper = document.createElement('span');
+var _sub_escape_node_attribute = function(str) {
+	_sub_html_escape_helper.setAttribute('escaper', str);
+	return _sub_html_escape_helper.getAttribute('escaper');
+};
+var _sub_escape_node_content = function(str) {
+	_sub_html_escape_helper.textContent = str;
+	return _sub_html_escape_helper.innerHTML;
+};
+function sub(template_id, data) {
+	var template;
+	try {
+		template = document.getElementById(template_id).textContent;
+	} catch(e) {
+		console.error(e);
+		throw new Error('unknown element #'+template_id);
+	}
+	var output = '';
+	
+	//Record the first and last character positions of each substitution in the template.
+	var substitutionStarts = []; //A substitution here, being the #{foo} part of a template.
+	for (var i = 0; i < template.length; i++) {
+		if(template[i] === '«') { substitutionStarts.push(i); }
+	}
+	
+	var substitutionEnds = substitutionStarts.map(function(subStart, subIndex) {
+		var maxIndex = substitutionStarts[subIndex+1] || template.length;
+		for(var subEnd = subStart; subEnd < maxIndex; subEnd++) {
+			if(template[subEnd] === '»') { return subEnd; } 
+		}
+		throw new Error('Template parsing for '+template_id+' failed at character '+subStart+': ' + template.slice(subStart, subEnd));
+	});
+	
+	//Perform the substitution.
+	var previousSubEnd = 0;
+	var templateBits = substitutionStarts.map(function(_,i) {
+		var subStart = substitutionStarts[i];
+		var subEnd = substitutionEnds[i];
+		
+		var templateOpts;
+		try {
+			templateOpts = JSON.parse(template.slice(subStart + 1, subEnd));
+		} catch(e) {
+			console.error(template_id + ' JSON data:', template.slice(subStart + 1, subEnd));
+			throw e;
+		}
+		
+		var substitutionValue;
+		function addRequiredIdFields() {
+			substitutionValue += ' category="' + templateOpts.category + '" id="' + _sub_escape_node_attribute(data.id) + '"';
+			substitutionValue += ' field="' + templateOpts.field + '"';
+		}
+		
+		var content, tag;
+		var loggedIn = loggedInAs(data.owner_account_id);
+		if(templateOpts.inputType && loggedIn) { //Input types must be handled separately because they're structured with content as attributes, not as normal between-the-tags *content*.
+			substitutionValue = '<input value="' + _sub_escape_node_attribute(data[templateOpts.field]||'') + '"';
+			substitutionValue += ' type="' + templateOpts.inputType + '"';
+			if(templateOpts.step) { substitutionValue += ' step="' + templateOpts.step + '"'; }
+			addRequiredIdFields();
+			substitutionValue += '></input>';
+		} else if(templateOpts.textType || templateOpts.inputType) {
+			tag = loggedIn || !templateOpts.notLogged ? 
+				templateOpts.textType||'span' : templateOpts.notLogged;
+			content = (_sub_escape_node_content(data[templateOpts.field]||''));
+			substitutionValue = '<'+tag;
+			addRequiredIdFields();
+			substitutionValue += '>' + content + '</'+tag+'>'; 
+		} else if(templateOpts.context === 'attribute') { //non-editable
+			substitutionValue = _sub_escape_node_attribute(data[templateOpts.field]||'');
+		} else if(templateOpts.context === 'uri component') { //non-editable
+			try {
+				substitutionValue = encodeURIComponent(data[templateOpts.field]||'');
+			} catch (e) { 
+				console.error(e), 
+				substitutionValue = ''; 
+			}
+		} else if(templateOpts.context === 'uri') { //non-editable
+			try {
+				substitutionValue = encodeURI(data[templateOpts.field]||'');
+			} catch (e) { 
+				console.error(e), 
+				substitutionValue = ''; 
+			}
+		} else {
+			console.error(data); throw new Error('bad substitution: Unknown template type (eg, "text_type":"span" in the template json).');
+		}
+		
+		if(substitutionValue === undefined) { console.error(data); throw new Error('bad substitution: No value produced.'); }
+		var templateBit = template.slice(previousSubEnd, subStart) + substitutionValue;
+		previousSubEnd = subEnd + 1;
+		return templateBit;
+	});
+	templateBits.push(template.slice(previousSubEnd));
+	
+	return templateBits.join('');
+}
+
+
+function renderFromTemplate(target_id, data) {
+	var target = document.getElementById(target_id);
+	if(data) {
+		if(!data.forEach) { data = [data]; }
+		target.innerHTML = data.map(sub.bind(0,target_id+'-template')).join('');
+	}
+	return target;
+}

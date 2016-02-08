@@ -34,7 +34,7 @@ window.addEventListener('DOMContentLoaded', function() {
 
 
 //This fetch is rate-limited to 10k/hr.
-//The code is relies on new features, and won't work in IE. It currently fails silently.
+//The code is relies on new features, and won't work in FF/IE. It currently fails silently.
 if(window.fetch) {
 	Promise.all([
 		fetch('https://freegeoip.net/json/', { mode:'cors' })

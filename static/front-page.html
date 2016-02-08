@@ -1,1 +1,38 @@
-../static_source/front-page.html
+<!doctype html>
+<html>
+	<head>
+		<meta charset="utf8">
+		<meta name="viewport" content="width=device-width, minimum-scale=1">
+		<title>Cityecho Demo</title>
+		<link rel="stylesheet" type="text/css" href="/styles/main-page.css">
+		<script src="/scripts/polyfills/promise.js"></script>
+		<script src="/scripts/home-page.js"></script>
+	</head>
+	
+	<body class="no-select">
+		<div id="main-slideshow">
+			<a id="main-menu" href="/"><img src="/images/temp-icon-white.svg" width="30pt" height="30pt"><span>Cityecho</span></a>
+			<div id="main-account-links"><a href="/post">Post your property</a><a href="/Sign-Up">Sign up</a><a href="#">Log in</a><a href="/help.html">?⃝</a></div>
+			<div id="main-callout">
+				<span>FIND YOUR HOME</span>
+				<span>where you need it, when you need it</span>
+				<span><a href="/about">How It Works</a></span>
+			</div>
+			<div id="main-seach-bar">
+				<input   tabindex="1" id="main-search-location"type="text" placeholder="location"
+				><button tabindex="2" class="main-fill-in-location">Near&nbsp;Me</button
+				><input  tabindex="3" type="date" placeholder="starting on dd/mm/yyyy" pattern="[^\w]?\d+[^\w]+\d+[^\w]+\d+[^\w]?"
+				><input  tabindex="4" type="number" placeholder="bed" min=0
+				><input  tabindex="5" type="number" placeholder="bath" min=0
+				><button tabindex="6" id="main-search-trigger">Search</button>
+			</div>
+		</div>
+		<div id="main-showcase">
+			<div><span>High St.</span></div><div><span>Kits</span></div><br>
+			<div><span>Richmond</span></div><br>
+			<div><span>East Van</span></div><div><span>Whistler</span></div><br>
+		</div>
+		<div id="footer"><a href="#">About Cityecho</a> • <a href="#">Contact</a> • <a href="#">Careers</a> • <a href="#">Press</a> • <a href="#">Blog</a> • <a href="#">Help</a></div>
+		<!-- <iframe id="map-view" src="/map-view.html"></iframe> -->
+	</body>
+</html>
