@@ -1,4 +1,5 @@
-/* jshint node: true, smarttabs: true, esversion: 6 */
+#!/usr/bin/nodejs
+/* eslint-env node, es6 */
 // (re)set up test db
 
 // useful commands:
@@ -139,16 +140,18 @@ psFunc('ping')
 		id char(16) not null, 
 		owner_account_id char(16) not null,
 		creation_date datetime not null,
-		listing_title varchar(500) not null,
+		listing_title varchar(500),
 		listing_description_summary text,
-		monthly_rent decimal(7,2) not null,
-		monthly_rent_currency char(3) default "CAD" not null,
-		lat decimal(8,6) not null, #±90°
-		lng decimal(9,6) not null, #±180°
-		type_of_rental varchar(30) not null, #entire home values: condo/apartment/townhouse/house, part of home: basement suite, gls, ul, br
+		monthly_rent decimal(7,2),
+		monthly_rent_currency char(3) default "CAD",
+		lat decimal(8,6), #±90°
+		lng decimal(9,6), #±180°
+		type_of_rental varchar(30), #entire home values: condo/apartment/townhouse/house, part of home: basement suite, gls, ul, br
 		# entire_home or part_of_home is derived from the above
 		available_not_taken bool,
 		for_sale bool,
+		status_change_date date,
+		status_change_target varchar(50),
 		# TODO: Add pictures list, json.
 		
 		primary key(id),
@@ -169,11 +172,11 @@ psFunc('ping')
 	
 	create table listing_address (
 		id char(16) not null, 
-		street_address_1 varchar(500) not null,
+		street_address_1 varchar(500),
 		street_address_2 varchar(500) default "",
-		city varchar(200) not null,
-		province varchar(200) not null,
-		postal_code varchar(50) not null,
+		city varchar(200),
+		province varchar(200),
+		postal_code varchar(50),
 		
 		foreign key(id) references listing_primary_info(id)
 	);
@@ -218,14 +221,13 @@ psFunc('ping')
 	
 	create table listing_lease_terms (
 		id char(16) not null,
-		available_date date not null,
 		lease_length_months_min tinyint unsigned,
 		lease_length_months_max tinyint unsigned,
 		utility char(12), #'self-managed', 'included', or 'shared'
 		security_deposit varchar(200),
 		pet_deposit varchar(200),
 		move_in_fee decimal(7,2),
-		move_in_fee_currency char(3) default "CAD" not null,
+		move_in_fee_currency char(3) default "CAD",
 		payment_method varchar(50),
 		payment_id bigint unsigned, #TODO: make the payment table this references
 		telecom_wifi bool,
@@ -260,18 +262,18 @@ psFunc('ping')
 `))
 .then(()=>psQuery(`
 	insert into listing_primary_info
-		(id,                 owner_account_id, creation_date, listing_title,                                           listing_description_summary,              monthly_rent, lat,      lng,     type_of_rental, available_not_taken, for_sale)
+		(id,                 owner_account_id, creation_date, listing_title,                                           listing_description_summary,              monthly_rent, lat,      lng,     type_of_rental, available_not_taken, for_sale, status_change_date, status_change_target)
 	values
-		('${dbId('lst0')}', '${dbId('acc0')}', :now, 'A \\"Brand New\\" 1 Bed Apartment Near Downtown',                'it has \\'windows\\'',                      '1200.00', 49.27798, -123.12082, 'apartment', true,                null),
-		('${dbId('lst1')}', '${dbId('acc0')}', :now, 'Well Cared Townhome close to everything',                        'it has doors',                              '2100.00', 49.27855, -123.12563, 'apartment', true,                true),
-		('${dbId('lst2')}', '${dbId('acc1')}', :now, 'Newly updated 2 Bedroom suite',                                  'it has a chimney',                           '900.00', 49.27914, -123.12298, 'apartment', true,                null),
-		('${dbId('lst3')}', '${dbId('acc2')}', :now, '6 bed / 3 bath Single Family Residence',                         'it has plumbing',                           '3000.00', 49.28414, -123.12559, 'apartment', true,                null),
-		('${dbId('lst4')}', '${dbId('acc0')}', :now, '<b>2 Bed</b> in Chinatown',                                      'it has wallpaper',                          '1500.00', 49.28075, -123.11570, 'apartment', true,                null),
-		('${dbId('lst5')}', '${dbId('acc0')}', :now, 'Enjoy this Garden view suite',                                   'it has a mural',                             '600.00', 49.28347, -123.11959, 'apartment', null,                null),
-		('${dbId('lst6')}', '${dbId('acc0')}', :now, 'Test',                                                           'it has pudding on tuesdays',                 '500.00', 49.28043, -123.11773, 'apartment', true,                null),
-		('${dbId('lst7')}', '${dbId('acc0')}', :now, 'Brand \\"new\\" townhome in Kitslano',                           'it has a nice entrance',                    '3200.00', 49.28322, -123.12454, 'apartment', true,                null),
-		('${dbId('lst8')}', '${dbId('acc0')}', :now, 'New condo in Coquitlam with great amenities and new appliances', 'it has a den',                              '1900.00', 49.28576, -123.12262, 'apartment', false,               null),
-		('${dbId('lst9')}', '${dbId('acc0')}', :now, 'Fully furnished basement suite with washer and dryer',           'it has 7.1 surround sound capable theater',  '952.73', 49.27998, -123.12382, 'apartment', true,                null);
+		('${dbId('lst0')}', '${dbId('acc0')}', :now, 'A \\"Brand New\\" 1 Bed Apartment Near Downtown',                'it has \\'windows\\'',                      '1200.00', 49.27798, -123.12082, 'apartment', true,                null,     '2015-12-18',       'available'),
+		('${dbId('lst1')}', '${dbId('acc0')}', :now, 'Well Cared Townhome close to everything',                        'it has doors',                              '2100.00', 49.27855, -123.12563, 'apartment', true,                true,     '2016-02-01',       'available'),
+		('${dbId('lst2')}', '${dbId('acc1')}', :now, 'Newly updated 2 Bedroom suite',                                  'it has a chimney',                           '900.00', 49.27914, -123.12298, 'apartment', true,                null,     '2016-03-01',       'available'),
+		('${dbId('lst3')}', '${dbId('acc2')}', :now, '6 bed / 3 bath Single Family Residence',                         'it has plumbing',                           '3000.00', 49.28414, -123.12559, 'apartment', true,                null,     '2016-04-01',       'available'),
+		('${dbId('lst4')}', '${dbId('acc0')}', :now, '<b>2 Bed</b> in Chinatown',                                      'it has wallpaper',                          '1500.00', 49.28075, -123.11570, 'apartment', true,                null,     '2015-12-18',       'available'),
+		('${dbId('lst5')}', '${dbId('acc0')}', :now, 'Enjoy this Garden view suite',                                   'it has a mural',                             '600.00', 49.28347, -123.11959, 'apartment', null,                null,     '2015-12-18',       'available'),
+		('${dbId('lst6')}', '${dbId('acc0')}', :now, 'Test',                                                           'it has pudding on tuesdays',                 '500.00', 49.28043, -123.11773, 'apartment', true,                null,     '2015-12-18',       'available'),
+		('${dbId('lst7')}', '${dbId('acc0')}', :now, 'Brand \\"new\\" townhome in Kitslano',                           'it has a nice entrance',                    '3200.00', 49.28322, -123.12454, 'apartment', true,                null,     '2015-12-18',       'available'),
+		('${dbId('lst8')}', '${dbId('acc0')}', :now, 'New condo in Coquitlam with great amenities and new appliances', 'it has a den',                              '1900.00', 49.28576, -123.12262, 'apartment', false,               null,     '2015-01-01',       'available'),
+		('${dbId('lst9')}', '${dbId('acc0')}', :now, 'Fully furnished basement suite with washer and dryer',           'it has 7.1 surround sound capable theater',  '952.73', 49.27998, -123.12382, 'apartment', true,                null,     '2015-12-18',       'available');
 		
 	insert into listing_desc
 		(id,                listing_description_full,                                   square_feet, year_built, listing_condition, distances)
@@ -316,18 +318,18 @@ psFunc('ping')
 		('${dbId('lst9')}', 'fully',       'in suite', null,        null,            1,                null,           null,    null,            null,              null,               null,                        true,                   null,          null,             null,            null,              null,           null,      true,      null, null, null,    true,         null,        null,  null,    null);
 		
 	insert into listing_lease_terms
-		(id,                available_date, lease_length_months_min, lease_length_months_max, utility, security_deposit,  pet_deposit,  move_in_fee, payment_method, payment_id, telecom_wifi, telecom_cable, special_discount)
+		(id,                lease_length_months_min, lease_length_months_max, utility, security_deposit,  pet_deposit,  move_in_fee, payment_method, payment_id, telecom_wifi, telecom_cable, special_discount)
 	values
- 		('${dbId('lst0')}', '2015-12-18',   6,                       6,                'included',     'half-month rent', null,              100.00, 'Credit Card',  null,       true,         true,          'Book before January 1st get half month rent free'),
-		('${dbId('lst1')}', '2016-02-01',   12,                      12,               'self-managed', 'half-month rent', null,              null,   'EchoPay',      null,       null,         null,          null),
-		('${dbId('lst2')}', '2016-03-01',   null,                    null,             'shared',       'half-month rent', 'half-month rent', null,   'EchoPay',      null,       true,         null,          null),
-		('${dbId('lst3')}', '2016-04-01',   12,                      12,               'self-managed', 'half-month rent', 'half-month rent', null,   'EchoPay',      null,       true,         null,          '$20 off rent if paid prior to due date'),
-		('${dbId('lst4')}', '2015-12-18',   6,                       6,                'self-managed', 'half-month rent', null,              null,   'EchoPay',      null,       null,         null,          null),
-		('${dbId('lst5')}', '2015-12-18',   12,                      12,               'included',     null,              null,              null,   'EchoPay',      null,       true,         null,          null),
-		('${dbId('lst6')}', '2015-12-18',   12,                      12,               'shared',       'half-month rent', null,              null,   'EchoPay',      null,       true,         null,          null),
-		('${dbId('lst7')}', '2015-12-18',   12,                      12,               'self-managed', 'half-month rent', 'half-month rent', null,   'Credit Card',  null,       true,         true,          '$20 off rent if paid prior to due date'),
-		('${dbId('lst8')}', '2015-01-01',   6,                       36,               'self-managed', 'half-month rent', null,              150.00, 'EchoPay',      null,       true,         true,          'Rent will increase by 3% per annum'),
-		('${dbId('lst9')}', '2015-12-18',   3,                       12,               'self-managed', 'half-month rent', null,              null,   'EchoPay',      null,       null,         null,          null);
+ 		('${dbId('lst0')}', 6,                       6,                'included',     'half-month rent', null,              100.00, 'Credit Card',  null,       true,         true,          'Book before January 1st get half month rent free'),
+		('${dbId('lst1')}', 12,                      12,               'self-managed', 'half-month rent', null,              null,   'EchoPay',      null,       null,         null,          null),
+		('${dbId('lst2')}', null,                    null,             'shared',       'half-month rent', 'half-month rent', null,   'EchoPay',      null,       true,         null,          null),
+		('${dbId('lst3')}', 12,                      12,               'self-managed', 'half-month rent', 'half-month rent', null,   'EchoPay',      null,       true,         null,          '$20 off rent if paid prior to due date'),
+		('${dbId('lst4')}', 6,                       6,                'self-managed', 'half-month rent', null,              null,   'EchoPay',      null,       null,         null,          null),
+		('${dbId('lst5')}', 12,                      12,               'included',     null,              null,              null,   'EchoPay',      null,       true,         null,          null),
+		('${dbId('lst6')}', 12,                      12,               'shared',       'half-month rent', null,              null,   'EchoPay',      null,       true,         null,          null),
+		('${dbId('lst7')}', 12,                      12,               'self-managed', 'half-month rent', 'half-month rent', null,   'Credit Card',  null,       true,         true,          '$20 off rent if paid prior to due date'),
+		('${dbId('lst8')}', 6,                       36,               'self-managed', 'half-month rent', null,              150.00, 'EchoPay',      null,       true,         true,          'Rent will increase by 3% per annum'),
+		('${dbId('lst9')}', 3,                       12,               'self-managed', 'half-month rent', null,              null,   'EchoPay',      null,       null,         null,          null);
 		
 	insert into listing_house_rules
 		(id,           pets_allowed, smoking_allowed_inside, coapply, subleasing, airbnb, noise_level)

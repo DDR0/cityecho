@@ -1,3 +1,4 @@
+@charset "UTF-8";
 @font-face {
   font-family: "FreeSans";
   src: local("FreeSans"), url("/fonts/FreeSans.ttf") format('truetype');
@@ -144,5 +145,49 @@ input {
   cursor: default;
   pointer-events: none;
   user-select: none;
+}
+body {
+  padding-bottom: 2rem;
+}
+body > div:not(:first-of-type) {
+  margin-top: 1em;
+  margin-bottom: 1em;
+}
+h1 {
+  font-size: 200%;
+  margin-bottom: 1rem;
+}
+h1:not(:first-of-type) {
+  margin-top: 2rem;
+}
+h2 {
+  font-size: 150%;
+  margin-top: 1rem;
+  margin-bottom: 0.5rem;
+}
+input {
+  width: 4rem;
+}
+input[type="pikadate"] {
+  width: 9rem;
+}
+input[type="checkbox"] {
+  width: auto;
+  vertical-align: middle;
+}
+#street-address-search {
+  width: 24rem;
+}
+.feedback {
+  color: black;
+  display: none;
+}
+.feedback[ok] {
+  color: green;
+  display: initial;
+}
+.feedback[error] {
+  color: goldenrod;
+  display: initial;
 }
 /*# sourceMappingURL=add-a-place.css.map */

@@ -9,6 +9,12 @@
 		<script src="/scripts/base.js"></script>
 		<script src="/scripts/header.js"></script>
 		<title>Post a Listing - Cityecho Demo</title>
+				
+		<link rel="stylesheet" type="text/css" href="/styles/pikaday.0a654ac2f282fac11f66b4f380fe1d0468312f7e.css.css">
+		<script src="/scripts/libraries/pikaday.0a654ac2f282fac11f66b4f380fe1d0468312f7e.js"></script>
+		
+		<script type="text/javascript" src="https://maps.googleapis.com/maps/api/js?key=AIzaSyA2L9sXIChuxVO4kkrjMi1MqqCLyIR_Rno&libraries=places"></script>
+		
 		<link rel="stylesheet" type="text/css" href="/styles/add-a-place.css">
 		<script src="/scripts/add-a-place.js"></script>
 	</head>
@@ -48,6 +54,12 @@
 </div>
 		
 		<h1>Add A Place</h1>
+		Steps:
+		<ul>
+			<li>1. Fill in all the required information.</li>
+			<li>2. Enter some optional information.</li>
+			<li>3. List the place!</li>
+		</ul>
 		
 		<h2>Core Information</h2>
 		<p>These fields are all required to make a posting on CityEcho. We've tried to keep it as short as we can.</p>
@@ -63,7 +75,7 @@
 				<option nice-name:"house"       value="house"             >House               </option>
 				<option nice-name:"room"        value="bedroom"           >Bedroom             </option>
 				<option nice-name:"suite"       value="basement suite"    >Suite (basement)    </option>
-				<option nice-name:"suite"       value="ground level suite">Suite (ground level)</option>
+				<option nice-name:"suite"       value="ground level suite">Suite (ground level)</option> <!--garden level? -mlee-->
 				<option nice-name:"townhouse"   value="townhouse"         >Townhouse           </option>
 				<option nice-name:"upper level" value="upper level"       >Upper Level         </option>
 			</select>
@@ -79,7 +91,7 @@
 			<div>Bathrooms?</div>
 			<div>Define “half bathroom”.</div>
 			<input type="number" step="0.5" min="0" value="1" max="99" category="listing" field="bathrooms">
-			<label><input type="checkbox">shared</label>
+			<label><input type="checkbox"> shared</label>
 		</div>		
 		
 		<div>
@@ -94,18 +106,9 @@
 		
 		<!-- "Where" -->
 		<div>
-			<div>What is the full street address? (Like you'd write on a letter.)</div>
-			<p>
-				Example:
-				<div>
-Suite 148 185-9040 Blundell Rd.
-Richmond, BC
-Canada
-V6Y 1K3
-				</div>
-			</p>
-			<textarea id="street-address"></textarea>
-			<div id="street-address-feedback"></div>
+			<div>What is the street address of the place? We'll look up the postal code and map location of the property.</div>
+			<label>Street Address <input id="street-address-search"></label>
+			<div id="street-address-feedback" class="feedback"></div>
 		</div>
 		
 		<!-- "Why" -->
@@ -113,7 +116,7 @@ V6Y 1K3
 		
 		<div>
 			<div>Title: (be punchy)</div>
-			<input category="listing" field="listing_name">
+			<input category="listing" field="listing_title">
 		</div>
 		
 		<div>
@@ -129,6 +132,7 @@ V6Y 1K3
 			<textarea></textarea>
 		</div>
 		
+		<button id="save-listing">Save Your Listing</button>
 		
 		
 		<h1>Optional Information</h1>
@@ -347,8 +351,8 @@ V6Y 1K3
 			<div>How are the utility bills paid for?</div>
 			<select category="listing" field="utility">
 				<option value=""            >                                  </option>
-				<option value="self-managed">self-managed, the tennant will pay</option>
-				<option value="shared"      >shared, the tennants will all pay </option>
+				<option value="self-managed">self-managed, the tenant will pay</option>
+				<option value="shared"      >shared, the tenants will all pay </option>
 				<option value="included"    >included in the rent              </option>
 			</select>
 		</div>
@@ -385,7 +389,7 @@ V6Y 1K3
 		</div>
 		
 		
-		<h2>Tennant Documents</h2>
+		<h2>Tenant Documents</h2>
 		
 		<div>
 			<div>Personal references are required.</div>
@@ -484,21 +488,21 @@ V6Y 1K3
 		</div>
 		
 		<div>
-			<div>What is the maximum allowable noise level, on a scale of one to “dubstep at four in the morning”?</div>
+			<div>What is the target noise level?</div>
 			<select category="listing" field="noise_level">
-				<option value=""   >   </option>
-				<option value="sensitive">one</option>
-				<option value="silent">mostly silent</option>
-				<option value="moderate">moderate, within reason</option>
-				<option value="spirited">spirited conversation on a balcony</option>
-				<option value="loud">loud, no hearing protection required</option>
-				<option value="louder">loud, hearing protection required</option>
-				<option value="loudest">dubstep at four in the morning</option>
+				<option value=""         >                           </option>
+				<option value="silent"   >always peaceful            </option>
+				<option value="quiet"    >quiet at night             </option>
+				<option value="moderate" >noise is OK, within reason </option>
+				<option value="loud"     >it's OK to be loud         </option>
+				<option value="very loud">rock the block at 11'oclock</option>
 			</select>
 		</div>
 		
-		<h2>List the Place</h2>
-		<p>When will the place be vacant? We'll find you a tennant looking to move in then.</p>
-		<input type="date"> or <button>never</button>
+		<h2>List the Place!</h2>
+		<p>When will the place be vacant?</p>
+		Find a tenant to move in on <input type="pikadate">. (This lists the property on the search page for all to see.)
+		<br> - <b>or</b> - <br> 
+		<label><input type="checkbox"> do not find a tenant now</label>
 	</body>
 </html>

@@ -1,4 +1,4 @@
-/* jshint globalstrict:true, browser:true, devel:true */
+/* eslint-env browser */
 /* global Promise, eventPromise, DOMContentLoadedPromise, store, loggedIn, loggedInAs, parseQueryUrl*/
 
 "use strict";
@@ -117,7 +117,7 @@ DOMContentLoadedPromise.then(function() {
 	document.getElementById('header-log-out').addEventListener('click', function() {
 		var logOutElement = this;
 		logOutElement.className = "clicked";
-		fetch('/api/0.1/logout', { credentials:'same-origin' })
+		fetch('/api/0.1/logout', { method:'POST', credentials:'same-origin' })
 		.then(function(response) {
 			if(response.status < 200 || response.status >= 300) { 
 				throw new Error(response.statusText); }

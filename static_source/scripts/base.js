@@ -1,4 +1,4 @@
-/* jshint globalstrict:true, browser:true, devel:true */
+/* eslint-env browser */
 /* global window, Promise */
 
 "use strict";

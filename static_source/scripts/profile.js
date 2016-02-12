@@ -1,5 +1,5 @@
-/* jshint globalstrict:true, browser:true, devel:true */
-/* global Promise, google, eventPromise, DOMContentLoadedPromise, loggedInAs, store, parseQueryUrl*/
+/* eslint-env browser */
+/* global Promise, google, eventPromise, getJsonPromise, DOMContentLoadedPromise, loggedInAs, store, parseQueryUrl, renderFromTemplate */
 "use strict";
 
 

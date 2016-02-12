@@ -14,5 +14,18 @@
   },
   "author": "David Roberts",
   "license": "UNLICENSED",
-  "private": true
+  "private": true,
+  "eslintConfig": {
+    "rules": {
+      "no-mixed-spaces-and-tabs": [2, "smart-tabs"],
+      "linebreak-style": [2,"unix"],
+      "semi": [2,"always"],
+      "comma-dangle": 0,
+      "no-unused-vars": 0,
+      "no-undef": 2,
+      "no-console": 0
+    },
+    "env": {},
+    "extends": "eslint:recommended"
+  }
 }

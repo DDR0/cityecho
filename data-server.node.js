@@ -1,4 +1,5 @@
-/* jshint node: true, smarttabs: true, esversion: 6, proto: true */
+#!/usr/bin/nodejs
+/* eslint-env node, es6 */
 // This server exposes the database to the web.
 
 "use strict";
@@ -29,6 +30,8 @@ const log = console.log.bind(console);
 const warn = console.warn.bind(console);
 const error = console.error.bind(console);
 const dump = (tag,dat)=>dat?(log(tag,dat),dat):(dat=tag,log(dat),dat);
+
+const assertTruthy = val=>{ if(val) return val; else throw new Error('falsey'); };
 
 const crypto = require('crypto');
 const newDatabaseId = ()=>crypto.randomBytes(12).toString('base64');
@@ -97,10 +100,9 @@ const pswFunc = func=>{
 
 //Default parameters for JWT. Get a cryptographically signed authentication token for CE. TODO: Unit tests.
 //Using this over the standard 'send a random token', since this is functionally a database row for the login state stored by the user's session.
-const _assertTruthy = val=>{ if(val) return val; else throw new Error('falsey'); };
 const authToken = {
 	issue: data => new Promise(resolve=>jwt.sign(
-		{ id: _assertTruthy(data.id), role: _assertTruthy(data.role) }, //Role can probably be one of 'user' or 'admin', with a few categories perhaps denoting whether the user has a verified email or something.
+		{ id: assertTruthy(data.id), role: assertTruthy(data.role) }, //Role can probably be one of 'user' or 'admin', with a few categories perhaps denoting whether the user has a verified email or something.
 		jwtSecret, 
 		{ algorithm: 'HS256', expiresIn: '48 hours' }, 
 		resolve
@@ -300,9 +302,10 @@ const actions = Object.freeze({
 	
 	getListingsByAccount: getListingsByAccount,
 	getListingsById: getListingsById,
-	getAccountByEmail: getAccountByEmail, //unsafe, allows account enumeration
-	userIds: getUserIds, //unsafe, is account enumeration
-	setSingleValue: setSingleValue, //unsafe, no auth
+	//getAccountByEmail: getAccountByEmail, //unsafe, allows account enumeration
+	//userIds: getUserIds, //unsafe, is account enumeration
+	setSingleValue: setSingleValue,
+	createListing: createListing,
 	login: getLoginToken,
 	logout: getLogoutToken,
 	createAccount: createAccount,
@@ -375,28 +378,7 @@ function getUserIds(params) { return psrExec(`
 
 
 
-function setSingleValue(params, auth) {
-	console.log('set', params, 'with', auth);
-	checkRequiredParamsExist(params, {'field':true, 'category':true, 'id':true, 'value':'str'});
-	//if(params.id !== auth.id) { throw new Error('unauthenticated'); }
-	
-	const field = params.field;
-	const category = params.category;
-	const tableName = _fieldDatabaseTable(params.category, params.field);
-	if(!tableName) { throw new Error(`Unknown category/field: ${params.category}/${params.field}. If this is unexpected, try adding an entry to _fieldDatabaseTable.`); }
-	//tableName, category, and field are now trusted, having been verified by _fieldDatabaseTable.
-	
-	return pswExec(`
-		update ${tableName} set ${field}=:value 
-		where id=:id and owner_account_id=:owner_account_id;
-	`, {
-		id: params.id,
-		owner_account_id: auth.id||'',
-		value: params.value,
-	})
-	.then((r)=>({success:!!r.affectedRows}));
-}
-const _fieldDatabaseTable = (category, field) => ({ //proto must be null or else built-in objects would be allowed to be looked up
+const fieldDatabaseTable = (category, field) => ({ //proto must be null or else built-in objects would be allowed to be looked up
 	__proto__: null,
 	'account': {
 		__proto__: null,
@@ -411,6 +393,50 @@ const _fieldDatabaseTable = (category, field) => ({ //proto must be null or else
 	},
 }[category]||{})[field];
 
+function setSingleValue(params, auth) {
+	console.log('set', params, '\nwith', auth);
+	checkRequiredParamsExist(params, {'field':true, 'category':true, 'id':true, 'value':'str'});
+	
+	const field = params.field;
+	const category = params.category;
+	const tableName = fieldDatabaseTable(params.category, params.field);
+	if(!tableName) { throw new Error(`Unknown category/field: ${params.category}/${params.field}. If this is unexpected, try adding an entry to fieldDatabaseTable.`); }
+	//tableName, category, and field are now trusted, having been verified by fieldDatabaseTable.
+	
+	return pswExec(`
+		update ${tableName} set ${field}=:value 
+		where id=:id and owner_account_id=:owner_account_id; #Only the authed user can only edit their own stuff.
+	`, {
+		id: params.id,
+		owner_account_id: auth.id||'',
+		value: params.value,
+	})
+	.then((r)=>({success:!!r.affectedRows}));
+}
+
+function createListing(params, auth) {
+	console.log('creating new listing', params, auth);
+	assertTruthy(auth.id);
+	checkRequiredParamsExist(params, { 
+		'listing_title':true, 
+		'monthly_rent':true, 
+		'lat':true, 
+		'lng':true, 
+		'type_of_rental':true, 
+	});
+	
+	params.newId = newDatabaseId();
+	params.ownerId = auth.id;
+	params.now = new Date();
+	
+	return pswExec(`
+		insert into listing_primary_info
+			(id,     owner_account_id, creation_date, mothly_rent,  type_of_rental,  lat,  lng)
+		values
+			(:newId, :ownerId,         :now,          :mothly_rent, :type_of_rental, :lat, :lng)
+	`, params)
+	.then((r)=>({success:!!r.affectedRows}));
+}
 
 
 function getLoginToken(params) {
@@ -470,10 +496,11 @@ function createAccount(params) {
 			.then(hashedPass => 
 				pswExec(`
 					insert into accounts 
-						(id,          creation_date, name,        email,  password)
+						(id,     creation_date, name,        email,  password)
 					values 
-						('${newDatabaseId()}', :now, 'Anonymous', :email, :password)
+						(:newId, :now,          'Anonymous', :email, :password)
 				`, {
+					newId: newDatabaseId(),
 					now: new Date(),
 					email: params.email,
 					password: hashedPass,

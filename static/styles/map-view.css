@@ -1,3 +1,4 @@
+@charset "UTF-8";
 @font-face {
   font-family: "FreeSans";
   src: local("FreeSans"), url("/fonts/FreeSans.ttf") format('truetype');
