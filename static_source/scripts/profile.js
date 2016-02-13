@@ -22,8 +22,7 @@ function initializeSaveEvents(target) {
 		//TODO: Buffer this so it doesn't fire every character changed.
 		//Is '?nocache='+Math.random().toString().slice(8)+ needed?
 		input.addEventListener('input', function() {
-			console.log(input, input.value);
-			getJsonPromise('/api/0.1/setSingleValue'+
+			getJsonPromise('post', '/api/0.1/setSingleValue'+
 				'?category='+input.getAttribute('category')+
 				'&field='+input.getAttribute('field')+
 				'&value='+encodeURIComponent(input.value)+
@@ -39,8 +38,7 @@ var listingsId = parseQueryUrl(location.href).id;
 Promise
 .all([
 	DOMContentLoadedPromise,
-	getJsonPromise('/api/0.1/getListingsByAccount?id=' + listingsId),
-	getJsonPromise('/api/0.1/getListingsByAccount?id=test-test')
+	getJsonPromise('get', '/api/0.1/getListingsByAccount?id=' + listingsId)
 ])
 .then(function(promised) {
 	store.set('listings/byId/'+listingsId, promised[1]);

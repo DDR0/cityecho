@@ -214,7 +214,7 @@ function getBodyPromise(req, paramsObject) {
 			});
 
 			req.on('end', function () {
-				let postData = JSON.parse(body);
+				let postData = body?JSON.parse(body):{};
 				//console.log('post data:', postData);
 				for (let key of Object.keys(postData)) {
 					paramsObject[key] = postData[key];
@@ -431,11 +431,14 @@ function createListing(params, auth) {
 	
 	return pswExec(`
 		insert into listing_primary_info
-			(id,     owner_account_id, creation_date, mothly_rent,  type_of_rental,  lat,  lng)
+			(id,     owner_account_id, creation_date, monthly_rent,  type_of_rental,  lat,  lng)
 		values
-			(:newId, :ownerId,         :now,          :mothly_rent, :type_of_rental, :lat, :lng)
+			(:newId, :ownerId,         :now,          :monthly_rent, :type_of_rental, :lat, :lng)
 	`, params)
-	.then((r)=>({success:!!r.affectedRows}));
+	.then(r=>!!r.affectedRows)
+	.then(r=>r
+		? { success:true, id:params.newId }
+		: { success:false } );
 }
 
 

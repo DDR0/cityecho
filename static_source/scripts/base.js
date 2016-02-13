@@ -72,27 +72,41 @@ var loggedInAs = function(userId) {
 };
 
 
-
-function getJsonPromise(url) {
+/*
+function getJsonPromise(verb, url, body) {
 	return new Promise(function(resolve, reject) {
 		var request = new XMLHttpRequest();
-		request.open('GET', url, true); //could be cached?
+		request.open(verb, url, true); //could be cached?
 		request.onreadystatechange = function(e) {
 			if(request.readyState != 4) { return; }
 			
-			if(request.status !== 200) { 
-				reject('http'); 
+			if(request.status < 200 || request.status >= 300) { 
+				reject(request.status); 
 			} else {
 				var data;
 				try { data = JSON.parse(request.responseText); }
 				catch(err) {
 					console.error('invalid json', data);
-					reject('json');
+					reject('json error');
 				}
 				resolve(data);
 			}
 		};
 		request.send();
+	});
+}*/
+
+function getJsonPromise(verb, url, body) {
+	var config = {
+		method: verb, 
+		credentials: 'same-origin', 
+	};
+	if(body) { config.body = JSON.stringify(body); }
+	
+	return fetch(url, config)
+	.then(function(response) {
+		if(response.status < 200 || response.status >= 300) { throw new Error(response.status); } 
+		return response.json();
 	});
 }
 

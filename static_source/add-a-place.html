@@ -30,7 +30,7 @@
 		<!-- "What" -->
 		<div>
 			<div>First off, what type of place is this?</div>
-			<select category="listing" field="type_of_rental">
+			<select key category="listing" field="type_of_rental">
 				<option nice-name:"place" value='' selected disabled hidden ></option>
 				<option nice-name:"apartment"   value="apartment"         >Apartment           </option>
 				<option nice-name:"condo"       value="condo"             >Condo               </option>
@@ -46,7 +46,7 @@
 		
 		<div>
 			<div>How many bedrooms does it have?</div>
-			<input type="number" step="1" min="0" value="1" max="99" category="bedrooms" field="bedrooms">
+			<input type="number" step="1" min="0" value="1" max="99" category="listing" field="bedrooms">
 		</div>
 		
 		<div>
@@ -58,7 +58,7 @@
 		
 		<div>
 			<div>How much is rent?</div>
-			$<input category="listing" field="rent"> per month
+			$<input key category="listing" field="rent"> per month
 		</div>
 		
 		<div>
@@ -78,23 +78,21 @@
 		
 		<div>
 			<div>Title: (be punchy)</div>
-			<input category="listing" field="listing_title">
+			<input key category="listing" field="listing_title">
 		</div>
 		
 		<div>
 			<div>Ad Summary:</div>
 			<div>(Just a few sentences for the search-by-map pane, please.)</div>
-			<textarea></textarea>
+			<textarea category="listing" field="listing_description_summary"></textarea>
 		</div>
 		
 		<div>
 			<div>Long-Form Ad Text:</div>
 			<div>This is the text that will appear on your listing page, in paragraph format.</div>
 			<div>Put ## at the beginning of a line to make it bold, for headers and such.</div>
-			<textarea></textarea>
+			<textarea category="listing" field="listing_description_full"></textarea>
 		</div>
-		
-		<button id="save-listing">Save Your Listing</button>
 		
 		
 		<h1>Optional Information</h1>

@@ -84,7 +84,7 @@ DOMContentLoadedPromise.then(function() {
 			logFeedback,
 			fetch('/api/0.1/login', {
 				method: 'POST',
-				credentials: 'same-origin', //Allow the setting of cookies for this request. (Defaults to 'don't set anything'.)
+				credentials: 'same-origin', //Allow the sending/setting of cookies for this request. (Defaults to 'don't set anything'.)
 				body: JSON.stringify({
 					email: logEmail.value,
 					password: logPassword.value,
