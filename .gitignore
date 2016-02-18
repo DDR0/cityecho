@@ -1,3 +1,12 @@
+#Operating system and program-created temporary files. 
 .directory
-node_modules
 *?.sublime-*
+
+#Ignore node_modules, we can reinstall them with npm init.
+node_modules
+
+#Run 'make' to regenerate these.
+/static/*.html
+/static/scripts
+/static/styles/*.css
+/static/styles/*.css.map
