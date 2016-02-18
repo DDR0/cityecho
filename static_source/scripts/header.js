@@ -66,7 +66,7 @@ DOMContentLoadedPromise.then(function() {
 				store
 				.set('my/login/id', response.id)
 				.set('my/login/name', response.name)
-				.set('my/login/authedUntil', Date.now() + 1.728e8) //two days
+				.set('my/login/authedUntil', Date.now() + 2*24*60*60*1000) //two days
 				.set('my/login/email', logEmail.value);
 				document.dispatchEvent(new Event('ceGeneralUpdate'));
 			} else {
@@ -141,14 +141,4 @@ DOMContentLoadedPromise.then(function() {
 	};
 	updateLoginFields();
 	document.addEventListener('ceGeneralUpdate', updateLoginFields);
-	
-	
-	
-	var updateHeaderTitle = function() {
-		var myProfile = loggedInAs(parseQueryUrl(location.href).id);
-		document.querySelector('#main-header-bar > .header-title')
-			.textContent = myProfile ? 'My Profile' : 'All Properties by Owner';
-	};
-	updateHeaderTitle();
-	document.addEventListener('ceGeneralUpdate', updateHeaderTitle);
 });

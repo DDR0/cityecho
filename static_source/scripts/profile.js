@@ -3,6 +3,16 @@
 "use strict";
 
 
+DOMContentLoadedPromise.then(function() {
+	var updateHeaderTitle = function() {
+		var myProfile = loggedInAs(parseQueryUrl(location.href).id);
+		document.querySelector('#main-header-bar > .header-title')
+			.textContent = myProfile ? 'My Profile' : 'All Properties by Owner';
+	};
+	updateHeaderTitle();
+	document.addEventListener('ceGeneralUpdate', updateHeaderTitle);
+});
+
 
 function initializeTextareaHeightEvents(target) {
 	[].forEach.call(target.getElementsByTagName('textarea'), function(textarea) {
@@ -34,21 +44,20 @@ function initializeSaveEvents(target) {
 
 
 
-var listingsId = parseQueryUrl(location.href).id;
-Promise
-.all([
+var listingsId = parseQueryUrl().id;
+Promise.all([
 	DOMContentLoadedPromise,
 	getJsonPromise('get', '/api/0.1/getListingsByAccount?id=' + listingsId)
 ])
 .then(function(promised) {
-	store.set('listings/byId/'+listingsId, promised[1]);
+	store.set('listings/by-id/'+listingsId, promised[1]);
 	document.dispatchEvent(new Event('ceGeneralUpdate'));
 });
 
 
 
 document.addEventListener('ceGeneralUpdate', function() {
-	var rentalJson = store.get('listings/byId/'+listingsId);
+	var rentalJson = store.get('listings/by-id/'+listingsId);
 	
 	var propertyList = document.getElementById('property-header-count');
 	propertyList.textContent = 'Properties ('+rentalJson.length+')';

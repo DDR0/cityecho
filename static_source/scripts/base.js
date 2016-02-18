@@ -35,15 +35,14 @@ function debounce(wait, func, immediate) {
 
 
 function parseQueryUrl(url) {
-	if(!url) { throw new Error('undefined url'); }
-	
+	url = url || location.href;
 	var url_parts = url.split('?');
+	
 	var query_parts = Object.create(null);
 	url_parts[1] && url_parts[1]
 		.split('&')
 		.map(function(p) { return p.split('='); })
 		.forEach(function(p) { query_parts[p[0]] = decodeURIComponent(p[1]); });
-	
 	return query_parts;
 }
 
@@ -51,15 +50,32 @@ function parseQueryUrl(url) {
 
 var store = (function() {
 	var cache = {};
-	return {
+	var accessors = {
 		get: function(path) { 
 			return cache[path] || JSON.parse(localStorage[path]||'""'); 
 		},
 		set: function(path, value) { 
-			localStorage[path] = JSON.stringify(value), cache[path] = value; 
+			if(value === '') {
+				delete cache[path], delete localStorage[path];
+			} else {
+				localStorage[path] = JSON.stringify(value), cache[path] = value; 
+			}
+			return store;
+		},
+		glob: function(pathBit) {
+			return Object.keys(localStorage)
+				.filter(function(path) { return path.slice(0,pathBit.length) === pathBit; })
+				.map(function(path) { return {'path':path, 'val':accessors.get(path)}; });
+		},
+		clear: function(pathBit) {
+			pathBit = new RegExp('^'+pathBit);
+			Object.keys(localStorage)
+				.filter(function(path) { return pathBit.test(path); })
+				.forEach(function(path) { accessors.set(path, ''); });
 			return store;
 		},
 	};
+	return accessors;
 })();
 
 var loggedIn = function() {
@@ -72,29 +88,6 @@ var loggedInAs = function(userId) {
 };
 
 
-/*
-function getJsonPromise(verb, url, body) {
-	return new Promise(function(resolve, reject) {
-		var request = new XMLHttpRequest();
-		request.open(verb, url, true); //could be cached?
-		request.onreadystatechange = function(e) {
-			if(request.readyState != 4) { return; }
-			
-			if(request.status < 200 || request.status >= 300) { 
-				reject(request.status); 
-			} else {
-				var data;
-				try { data = JSON.parse(request.responseText); }
-				catch(err) {
-					console.error('invalid json', data);
-					reject('json error');
-				}
-				resolve(data);
-			}
-		};
-		request.send();
-	});
-}*/
 
 function getJsonPromise(verb, url, body) {
 	var config = {
@@ -105,10 +98,17 @@ function getJsonPromise(verb, url, body) {
 	
 	return fetch(url, config)
 	.then(function(response) {
-		if(response.status < 200 || response.status >= 300) { throw new Error(response.status); } 
+		if(response.status < 200 || response.status >= 300) {
+			try {
+				var msg = response.json().msg;
+			} catch (e) {}
+			throw new Error(msg || response.status);
+		} 
 		return response.json();
 	});
 }
+
+
 
 var _sub_html_escape_helper = document.createElement('span');
 var _sub_escape_node_attribute = function(str) {
@@ -208,7 +208,6 @@ function sub(template_id, data) {
 	return templateBits.join('');
 }
 
-
 function renderFromTemplate(target_id, data) {
 	var target = document.getElementById(target_id);
 	if(data) {
@@ -217,3 +216,22 @@ function renderFromTemplate(target_id, data) {
 	}
 	return target;
 }
+
+
+
+//Refresh session every 24 hours to keep people authenticated.
+setInterval(function() {
+	if(store.get('my/login/authedUntil') - Date.now() < 1*24*60*60*1000) { //one day, always false if not logged in
+		fetch('/api/0.1/refreshLogin', {
+			method: 'GET',
+			credentials: 'same-origin',
+		}).then(function(response) {
+			if(response.status === 200) {
+				console.info('Refreshed login token.');
+				store.set('my/login/authedUntil', Date.now() + 2*24*60*60*1000); //two days
+			} else {
+				console.info('Failed to refresh login token.');
+			}
+		});
+	}
+}, 15*60*1000);

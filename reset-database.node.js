@@ -163,7 +163,7 @@ psFunc('ping')
 		listing_description_full text,
 		square_feet mediumint unsigned,
 		square_feet_breakdown varchar(2000),
-		year_built year,
+		year_built smallint, #'year' only goes back to 1900
 		listing_condition varchar(50),
 		distances varchar(2000),
 		

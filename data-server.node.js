@@ -13,7 +13,7 @@ const developmentAffordances = !!((process.env.CE_ENV||'').indexOf('development'
 
 const sql = require('mysql2');
 const dbName = 'CityEcho';
-const sqlStatementLogging = 0; //Print out each statement as it's queued to run.
+const sqlStatementLogging = false; //Print out each statement as it's queued to run.
 const useLocalDB = !!((process.env.CE_ENV||'').indexOf('local')+1);
 
 const jwt = require('jsonwebtoken'); //Use auth.issue and  instead, defined later in the file - it has some additional asserts which make it harder to mess up auth.
@@ -42,7 +42,6 @@ info(`Using local database: ${useLocalDB}. Connecting…`);
 const conRead = sql.createConnection(
 	useLocalDB ? { 
 		database: dbName, 
-		multipleStatements: true, //Works for query() but not for execute(). OK to use in this script because we don't accept untrusted user input, so we don't have to defend against injection attacks.
 		user: 'ce-setup-script',
 		password:'cKGOaaDh69uYURp4aYsmNDbpcbxVgl',
 	} : {
@@ -97,6 +96,12 @@ const pswFunc = func=>{
 	});
 };
 
+/* Since these are at the *connection* level, we have to init a new connection for each HTTP request we want to use these with. This is because HTTP requests are async, so we could theoretically start a transaction handling request A, update a value in response to request B, and then roll back both A and B when the query for A fails. The fastest solution would probably be to only make a new connection when we need to perform a transaction.
+const pswBeginTransaction = pswFunc.bind(0,'beginTransaction');
+const pswEndTransaction = val=>pswFunc('commit').then(()=>val);
+const pswRollbackTransaction = pswFunc.bind(0,'rollback');
+*/
+
 
 //Default parameters for JWT. Get a cryptographically signed authentication token for CE. TODO: Unit tests.
 //Using this over the standard 'send a random token', since this is functionally a database row for the login state stored by the user's session.
@@ -127,26 +132,27 @@ function respondToHttpRequest(req, res) {
 		log(`Processing request for “${req.url}”…`);
 		//log('Headers are:', req.headers);
 		
-		if(req.domain !== null) {
-			warn('Incorrect API accessor domain; accessed by something other than nginx?', req.url);
-			res.writeHead(500, { 'Content-Type': 'text/plain', }),
-			res.write('incorrect API accessor'),
+		if(0 > ['GET', 'POST'].indexOf(req.method)) {
+			warn('unsupported HTTP method');
+			res.writeHead(405, { 'Content-Type': 'text/plain', }),
+			res.write('unsupported HTTP method'),
 			res.end();
 			return;
 		}
-		if(0 > ['GET', 'POST'].indexOf(req.method)) {
-			warn('unsupported HTTP method');
-			res.writeHead(500, { 'Content-Type': 'text/plain', }),
-			res.write('unsupported HTTP method'),
+		
+		if(req.domain !== null) {
+			warn('Incorrect API accessor domain; accessed by something other than nginx?', req.url);
+			res.writeHead(403, { 'Content-Type': 'text/plain', }),
+			res.write('incorrect API accessor'),
 			res.end();
 			return;
 		}
 		
 		if(req.headers.referer) {
 			const reqUrl = url.parse(req.headers.referer); //This ought to be the page that kicked off the request, and checking this /ought/ to prevent xsrf.
-			if(!['cityecho.in', 'cityecho.ca', 'localhost', '70.79.49.115'].find(n=>n===reqUrl.hostname)) { 
+			if(!['cityecho.in', 'cityecho.ca', 'localhost', '70.79.49.115', '174.6.132.180'].find(n=>n===reqUrl.hostname)) { 
 				warn(`Unknown referrer domain ${reqUrl.hostname}.`);
-				res.writeHead(500, { 'Content-Type': 'text/plain', }),
+				res.writeHead(403, { 'Content-Type': 'text/plain', }),
 				res.write('unknown domain'),
 				res.end();
 				return;
@@ -175,8 +181,14 @@ function respondToHttpRequest(req, res) {
 				res.writeHead(200, { 'Content-Type': 'text/json', 'Set-Cookie': dump(`authToken=${data._authTokenCookie}; path=/; expires=Sat, 01-Jan-2100 00:00:00 PST; ${developmentAffordances?'':'secure;'} HttpOnly;`) }); //No 'secure' during development as it prevents the cookie from getting sent to http://localhost….
 				delete data._authTokenCookie;
 			} else {
-				res.writeHead(200, { 'Content-Type': 'text/json', });
+				res.writeHead(data._http_status||200, { 'Content-Type': 'text/json', });
 			}
+			
+			//Do not send _'d properties, they're private - they're how the callback communicates 'out of band' data such as cookies or the http status code.
+			for (let prop of Object.keys(data)) if (prop[0] === '_') {
+				delete data[prop];
+			}
+			
 			res.write(JSON.stringify(data));
 			res.end();
 			
@@ -190,7 +202,6 @@ function respondToHttpRequest(req, res) {
 	} catch (e) {
 		error('response preparation failed:', e, e.stack);
 		res.writeHead(500, { 'Content-Type': 'text/plain', }), res.end();
-		//if(developmentAffordances) { throw e; } //Otherwise, NodeJS swallows the line number + call stack.
 	}
 }
 
@@ -301,7 +312,7 @@ const actions = Object.freeze({
 	version: ()=>Promise.resolve([0,1,0]),
 	
 	getListingsByAccount: getListingsByAccount,
-	getListingsById: getListingsById,
+	getListingById: getListingById,
 	//getAccountByEmail: getAccountByEmail, //unsafe, allows account enumeration
 	//userIds: getUserIds, //unsafe, is account enumeration
 	setSingleValue: setSingleValue,
@@ -309,6 +320,7 @@ const actions = Object.freeze({
 	login: getLoginToken,
 	logout: getLogoutToken,
 	createAccount: createAccount,
+	refreshLogin: getNewLoginToken,
 });
 if('toString' in actions) {
 	throw new Error('Can\'t start server: The “actions” map contains some built-in properties, such as toString, which could probably be used to exfilterate data. Please make sure that window.actions has no prototype.');
@@ -348,14 +360,49 @@ function getListingsByAccount(params) { return psrExec(`
 
 
 
-function getListingsById(params) { return psrExec(`
-	select 
-		id, owner_account_id, listing_title, listing_description_summary, monthly_rent, monthly_rent_currency, lat, lng, type_of_rental, for_sale, if(available_not_taken, 'occupied', 'vacant') as status
-	from
-		listing_primary_info
-	where 
-		id = :id;
-`, params); }
+// function getListingById(params) { 
+// 	return psrExec(`
+// 		select 
+// 			owner_account_id, listing_title, listing_description_summary, monthly_rent, monthly_rent_currency, lat, lng, type_of_rental, for_sale, if(available_not_taken, 'occupied', 'vacant') as status
+// 		from
+// 			listing_primary_info
+// 		where 
+// 			id = :id;
+// 	`, params)
+// 	.then(r=>r[0]||{});
+//  }
+
+
+
+function getListingById(params) { 
+	return psrExec(`
+		select 
+			a.owner_account_id, a.listing_title, a.listing_description_summary, a.monthly_rent, a.monthly_rent_currency, a.lat, a.lng, a.type_of_rental, a.for_sale, if(a.available_not_taken, 'occupied', 'vacant') as status,
+			b.listing_description_full, b.square_feet, b.square_feet_breakdown, b.year_built, b.listing_condition,
+			c.street_address_1, c.street_address_2, c.city, c.province, c.postal_code,
+			d.furnishings, d.laundry, d.parking_garage, d.parking_covered, d.parking_driveway, d.parking_street, d.storage, d.heating_radiant, d.heating_baseboard, d.heating_geothermal, d.heating_forced_air_electric, d.heating_forced_air_gas, d.heating_other, d.air_conditioning, d.flooring_carpet, d.flooring_hardwood, d.flooring_other, d.bedrooms, d.bathrooms, d.shared_bathroom, d.bathtub, d.fireplace, d.dishwasher, d.gym, d.pool, d.hot_tub, d.private_yard, d.shared_yard, d.patio, d.balcony, d.wheelchair_accessible, d.others,
+			e.lease_length_months_min, e.lease_length_months_max, e.utility, e.security_deposit, e.pet_deposit, e.move_in_fee, e.move_in_fee_currency, e.payment_method, e.payment_id, e.telecom_wifi, e.telecom_cable, e.special_discount,
+			f.pets_allowed, f.smoking_allowed_inside, f.coapply, f.subleasing, f.airbnb, f.noise_level,
+			g.personal_references, g.id_copy, g.letter_of_employment, g.pay_stub, g.credit_report
+		from
+			listing_primary_info a,
+			listing_desc b,
+			listing_address c,
+			listing_amenities d,
+			listing_lease_terms e,
+			listing_house_rules f,
+			listing_application_documents g
+		where 
+			a.id = :id and 
+			b.id = :id and 
+			c.id = :id and 
+			d.id = :id and 
+			e.id = :id and 
+			f.id = :id and 
+			g.id = :id;
+	`, params)
+	.then(r=>r[0]||{});
+ }
 
 
 
@@ -387,25 +434,115 @@ const fieldDatabaseTable = (category, field) => ({ //proto must be null or else 
 	},
 	'listing': {
 		__proto__: null,
+		'creation_date':               'listing_primary_info',
+		'listing_title':               'listing_primary_info',
 		'listing_description_summary': 'listing_primary_info',
-		'listing_title': 'listing_primary_info',
-		'monthly_rent': 'listing_primary_info',
+		'monthly_rent':                'listing_primary_info',
+		'monthly_rent_currency':       'listing_primary_info',
+		'lat':                         'listing_primary_info',
+		'lng':                         'listing_primary_info',
+		'type_of_rental':              'listing_primary_info',
+		'available_not_taken':         'listing_primary_info',
+		'for_sale':                    'listing_primary_info',
+		'status_change_date':          'listing_primary_info',
+		'status_change_target':        'listing_primary_info',
+		'listing_description_full':    'listing_desc',
+		'square_feet':                 'listing_desc',
+		'square_feet_breakdown':       'listing_desc',
+		'year_built':                  'listing_desc',
+		'listing_condition':           'listing_desc',
+		'distances':                   'listing_desc',
+		'street_address_1':            'listing_address',
+		'street_address_2':            'listing_address',
+		'city':                        'listing_address',
+		'province':                    'listing_address',
+		'postal_code':                 'listing_address',
+		'furnishings':                 'listing_amenities',
+		'laundry':                     'listing_amenities',
+		'parking_garage':              'listing_amenities',
+		'parking_covered':             'listing_amenities',
+		'parking_driveway':            'listing_amenities',
+		'parking_street':              'listing_amenities',
+		'storage':                     'listing_amenities',
+		'heating_radiant':             'listing_amenities',
+		'heating_baseboard':           'listing_amenities',
+		'heating_geothermal':          'listing_amenities',
+		'heating_forced_air_electric': 'listing_amenities',
+		'heating_forced_air_gas':      'listing_amenities',
+		'heating_other':               'listing_amenities',
+		'air_conditioning':            'listing_amenities',
+		'flooring_carpet':             'listing_amenities',
+		'flooring_hardwood':           'listing_amenities',
+		'flooring_other':              'listing_amenities',
+		'bedrooms':                    'listing_amenities',
+		'bathrooms':                   'listing_amenities',
+		'shared_bathroom':             'listing_amenities',
+		'bathtub':                     'listing_amenities',
+		'fireplace':                   'listing_amenities',
+		'dishwasher':                  'listing_amenities',
+		'gym':                         'listing_amenities',
+		'pool':                        'listing_amenities',
+		'hot_tub':                     'listing_amenities',
+		'private_yard':                'listing_amenities',
+		'shared_yard':                 'listing_amenities',
+		'patio':                       'listing_amenities',
+		'balcony':                     'listing_amenities',
+		'wheelchair_accessible':       'listing_amenities',
+		'others':                      'listing_amenities',
+		'lease_length_months_min':     'listing_lease_terms',
+		'lease_length_months_max':     'listing_lease_terms',
+		'utility':                     'listing_lease_terms',
+		'security_deposit':            'listing_lease_terms',
+		'pet_deposit':                 'listing_lease_terms',
+		'move_in_fee':                 'listing_lease_terms',
+		'move_in_fee_currency':        'listing_lease_terms',
+		'payment_method':              'listing_lease_terms',
+		'payment_id':                  'listing_lease_terms',
+		'telecom_wifi':                'listing_lease_terms',
+		'telecom_cable':               'listing_lease_terms',
+		'special_discount':            'listing_lease_terms',
+		'pets_allowed':                'listing_house_rules',
+		'smoking_allowed_inside':      'listing_house_rules',
+		'coapply':                     'listing_house_rules',
+		'subleasing':                  'listing_house_rules',
+		'airbnb':                      'listing_house_rules',
+		'noise_level':                 'listing_house_rules',
+		'personal_references':         'listing_application_documents',
+		'id_copy':                     'listing_application_documents',
+		'letter_of_employment':        'listing_application_documents',
+		'pay_stub':                    'listing_application_documents',
+		'credit_report':               'listing_application_documents',
 	},
 }[category]||{})[field];
 
 function setSingleValue(params, auth) {
-	console.log('set', params, '\nwith', auth);
-	checkRequiredParamsExist(params, {'field':true, 'category':true, 'id':true, 'value':'str'});
+	console.log('setting', params, '\nwith', auth);
+	assertTruthy(auth.id);
+	checkRequiredParamsExist(params, {'field':true, 'category':true, 'id':true, 'value':true});
 	
+	if(params.category === 'listing') {
+		return _setSingleListingValue(params, auth);
+	} else {
+		throw new Error(`Category "${params.category}" is unknown.`);
+	}
+}
+
+function _setSingleListingValue(params, auth) {
 	const field = params.field;
-	const category = params.category;
 	const tableName = fieldDatabaseTable(params.category, params.field);
 	if(!tableName) { throw new Error(`Unknown category/field: ${params.category}/${params.field}. If this is unexpected, try adding an entry to fieldDatabaseTable.`); }
 	//tableName, category, and field are now trusted, having been verified by fieldDatabaseTable.
 	
 	return pswExec(`
-		update ${tableName} set ${field}=:value 
-		where id=:id and owner_account_id=:owner_account_id; #Only the authed user can only edit their own stuff.
+		update 
+			${tableName} listing_table
+			inner join listing_primary_info
+				on listing_table.id = listing_primary_info.id
+		set
+			listing_table.${field} = :value 
+		where
+			listing_table.id = :id #Only the authed user can only edit their own stuff.
+			and listing_primary_info.owner_account_id = :owner_account_id;
 	`, {
 		id: params.id,
 		owner_account_id: auth.id||'',
@@ -429,16 +566,38 @@ function createListing(params, auth) {
 	params.ownerId = auth.id;
 	params.now = new Date();
 	
+	var initialRowsCreated = false;
 	return pswExec(`
 		insert into listing_primary_info
 			(id,     owner_account_id, creation_date, monthly_rent,  type_of_rental,  lat,  lng)
 		values
-			(:newId, :ownerId,         :now,          :monthly_rent, :type_of_rental, :lat, :lng)
+			(:newId, :ownerId,         :now,          :monthly_rent, :type_of_rental, :lat, :lng);
 	`, params)
-	.then(r=>!!r.affectedRows)
-	.then(r=>r
-		? { success:true, id:params.newId }
-		: { success:false } );
+	.then(r=>initialRowsCreated = !!r.affectedRows)
+	.then(Promise.all([
+		pswExec(`
+			insert into listing_application_documents (id) values (:newId);
+		`, params),
+		pswExec(`
+			insert into listing_house_rules (id) values (:newId);
+		`, params),
+		pswExec(`
+			insert into listing_lease_terms (id) values (:newId);
+		`, params),
+		pswExec(`
+			insert into listing_amenities (id) values (:newId);
+		`, params),
+		pswExec(`
+			insert into listing_address (id) values (:newId);
+		`, params),
+		pswExec(`
+			insert into listing_desc (id) values (:newId);
+		`, params),
+	]) )
+	.then(res => {
+		if(!res || !initialRowsCreated) { throw new Error('Could not create property.'); }
+	})
+	.then(()=>({ id:params.newId, _http_status:201 }));
 }
 
 
@@ -489,7 +648,7 @@ function createAccount(params) {
 	return psrExec(
 		`select id, password, name from accounts where email=:email;`,
 		params
-	).then(accounts=>{
+	).then(accounts => {
 		//If the account exists, email a password reset link instead of an email confirmation email.
 		//Password reset links should include the new password, as specified on the form.
 		if(accounts.length) { 
@@ -504,11 +663,22 @@ function createAccount(params) {
 						(:newId, :now,          'Anonymous', :email, :password)
 				`, {
 					newId: newDatabaseId(),
-					now: new Date(),
 					email: params.email,
 					password: hashedPass,
 				} ) )
-			.then(()=>getLoginToken(params));
+			.then(()=>getLoginToken(params))
+			.then(loginToken => {
+				loginToken._http_status = loginToken._http_status || 201;
+				return loginToken;
+			});
 		}
 	});
+}
+
+function getNewLoginToken(params, auth) {
+	console.log('refreshing login token for', auth);
+	assertTruthy(auth.id);
+	
+	return authToken.issue({id:auth.id, role:'user'})
+	.then(cred=>({ _authTokenCookie: cred }));
 }

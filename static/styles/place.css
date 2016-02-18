@@ -165,17 +165,17 @@ h2 {
   margin-top: 1rem;
   margin-bottom: 0.5rem;
 }
-input {
+#place-data input {
   width: 4rem;
 }
-input[type="pikadate"] {
+#place-data input[type="pikadate"] {
   width: 9rem;
 }
-input[type="checkbox"] {
+#place-data input[type="checkbox"] {
   width: auto;
   vertical-align: middle;
 }
-#street-address-search {
+#place-data #street-address-search {
   width: 24rem;
 }
 .feedback {
@@ -190,4 +190,8 @@ input[type="checkbox"] {
   color: goldenrod;
   display: initial;
 }
-/*# sourceMappingURL=add-a-place.css.map */
+[key],
+#street-address-search {
+  border: 1px solid brown;
+}
+/*# sourceMappingURL=place.css.map */

@@ -1,0 +1,227 @@
+/* eslint-env browser */
+/* global Promise, google, Pikaday, eventPromise, DOMContentLoadedPromise, loggedInAs, store, parseQueryUrl, getJsonPromise */
+"use strict";
+
+
+
+var currentPlaceId = function() {
+	return parseQueryUrl().id || 'new';
+};
+
+
+
+DOMContentLoadedPromise.then(function() {
+	var updateHeaderTitle = function() {
+		var isOwned = store.get('property/'+currentPlaceId()+'/by-field/owner_account_id') === store.get('my/login/id');
+		var titlebar = document.querySelector('#main-header-bar > .header-title');
+		if(currentPlaceId() === 'new') {
+			titlebar.textContent = 'Add New Place';
+		} else if(isOwned) {
+			titlebar.textContent = store.get('property/'+currentPlaceId()+'/by-field/listing_title');
+		} else {
+			titlebar.textContent = store.get('property/'+currentPlaceId()+'/by-field/listing_title');
+		}
+	};
+	updateHeaderTitle();
+	document.addEventListener('ceCreatedListing', updateHeaderTitle);
+	document.addEventListener('ceChangedPlaceName', updateHeaderTitle);
+});
+
+
+
+//Load server-stored values.
+if(currentPlaceId() !== 'new') {
+	Promise.all([
+		DOMContentLoadedPromise,
+		getJsonPromise('get', '/api/0.1/getListingById?id=' + currentPlaceId())
+	])
+	.then(function(values) {
+		console.log(values[1]);
+		var listingData = values[1];
+		
+		Object.keys(listingData).forEach(function(key) {
+			var input = document.querySelector('[field="'+key+'"]');
+			if(!input) { return; }
+			
+			if(input.getAttribute('status') === 'unsaved' || input.getAttribute('status') === 'pending') { return; }
+			
+			store.set('property/'+currentPlaceId()+'/by-field/'+key, listingData[key]);
+			input.value = listingData[key];
+			input.setAttribute('status', 'saved');
+		});
+		
+		store.set('property/'+currentPlaceId()+'/by-field/owner_account_id', listingData['owner_account_id']);
+		
+		document.dispatchEvent(new Event('ceCreatedListing'));
+	});
+}
+
+
+
+//Set up the date picker.
+DOMContentLoadedPromise.then(function() {
+	var dateInputs = document.querySelectorAll('input[type=pikadate]');
+	[].forEach.call(dateInputs, function(dateInput) {
+		dateInput.pikaday = new Pikaday({ 
+			field: dateInput, 
+			minDate: new Date(), 
+			numberOfMonths: 2, //TODO: Make this always fit to window.
+		});
+	});
+	
+	
+	var listingTitleInput = document.querySelector('[field="listing_title"]');
+	listingTitleInput.addEventListener('keydown', requestAnimationFrame.bind(window, function() { //Wait one frame for the key input to actually propagate to the input.
+		store.set('property/'+currentPlaceId()+'/by-field/listing_title', listingTitleInput.value);
+		document.dispatchEvent(new Event('ceChangedPlaceName'));
+	}));
+		
+	
+	
+	//Load cached values.
+	store.glob('property/'+currentPlaceId()+'/by-field/').forEach(function(entry) {
+		var field = entry.path.split('/').pop(); //Take care, we can't do this to ids because they contain / characters.
+		var input = document.querySelector('[field="'+field+'"]');
+		if(input) { 
+			input.value = entry.val; 
+		} else {
+			console.info('Could not find input to populate: ' + field);
+		}
+	});
+	
+	
+	
+	var streetAddressSearchInput = document.getElementById('street-address-search');
+	var autocomplete = new google.maps.places.Autocomplete(streetAddressSearchInput, { types: ['address'] });
+	autocomplete.addListener('place_changed', storeNewPlaceData);
+	function storeNewPlaceData() {
+		var placeAddress = autocomplete.getPlace();
+		var placeFeedback = document.getElementById('street-address-feedback');
+		
+		if(!placeAddress.types) {
+			store.set('property/'+currentPlaceId()+'/address', '');
+			store.set('property/'+currentPlaceId()+'/position', '');
+			placeFeedback.setAttribute('error', '');
+			placeFeedback.innerHTML = 'Unknown address.';
+			throw new Error('unknown place'); //TODO: Add fallback for manual entry.
+		}
+		
+		if(0 > placeAddress.types[0].indexOf('street_address')) {
+			store.set('property/'+currentPlaceId()+'/address', '');
+			store.set('property/'+currentPlaceId()+'/position', '');
+			placeFeedback.setAttribute('error', '');
+			placeFeedback.innerHTML = 'The address does not seem to be a specific property.';
+			throw new Error('bad place type');
+		}
+		
+		var comp = getPlaceComponent.bind(0, placeAddress);
+		store.set('property/'+currentPlaceId()+'/address', {
+			street_number: comp('street_number').long_name,
+			street_name: comp('route').short_name,
+			city: comp('locality').long_name,
+			province: comp('administrative_area_level_1').short_name,
+			country: comp('country').long_name,
+			postal_code: comp('postal_code').long_name,
+			string: streetAddressSearchInput.value,
+		});
+		store.set('property/'+currentPlaceId()+'/position', placeAddress.geometry.location.toJSON());
+		
+		placeFeedback.removeAttribute('error');
+		
+		checkShouldCreateProperty();
+	}
+	
+	
+	
+	var requiredSimpleInputs = [];
+	[].forEach.call(
+		document.querySelectorAll('[key]'),
+		function(input) {
+			input.addEventListener('change', saveDirectField.bind(0, input, false));
+			input.addEventListener('change', checkShouldCreateProperty);
+			requiredSimpleInputs.push(input);
+		}
+	);
+	function checkShouldCreateProperty() {
+		if(parseQueryUrl().id) { return; }
+		
+		var simpleInputsFilled = requiredSimpleInputs.reduce(function(a,b) { return a && !!b.value; }, true);
+		if(simpleInputsFilled && store.get('property/new/position')) {
+			getJsonPromise('post', '/api/0.1/createListing', { 
+				'listing_title': document.querySelector('[field="listing_title"]').value, 
+				'monthly_rent': document.querySelector('[field="monthly_rent"]').value,
+				'lat': store.get('property/new/position').lat,
+				'lng': store.get('property/new/position').lng,
+				'type_of_rental': document.querySelector('[field="type_of_rental"]').value,
+			})
+			.catch(function(e) {
+				console.log('something went wrong saving the new property');
+				throw e;
+			})
+			.then(function(r) {
+				transitionToEditModeFromCreateMode(r.id);
+			});
+		}
+	}
+	function transitionToEditModeFromCreateMode(newId) {
+		console.log('your new id is', newId);
+		
+		//Good-bye, existing query parameters. Push the "new" page url.
+		history.replaceState({}, 
+			document.title.replace(/^^\ +?/, 'Edit'),
+			location.href.split('?')[0] + '?id=' + newId);
+		
+		//Copy over all the data from the 'new' property to the newly-created property.
+		var existingDataPrefix = 'property/new/';
+		var existingData = store.glob(existingDataPrefix);
+		store.clear(existingDataPrefix);
+		document.dispatchEvent(new Event('listingCreated'));
+	}
+	
+	
+
+	//autocomplete, save the forms
+	//Each form has 4 status states: untouched (null), unsaved, pending, and saved.
+	[].forEach.call(
+		document.querySelectorAll('input[field], textarea[field], select[field]'),
+		function(input) {
+			if(input.getAttribute('category') !== 'listing') { throw new Error('On the individual listing page, all inputs must save to listing. ' + input.getAttribute('field')); } //Redundant, but seems like we might generalize some day and need the category.
+			
+			if(input.getAttribute('key') !== null) { return; } //Required inputs are handled by a separate mechanism.
+			
+			input.addEventListener('change', saveDirectField.bind(0, input, false));
+			document.addEventListener('listingCreated', saveDirectField.bind(0, input, true));
+		}
+	);
+	
+	function saveDirectField(input, onlyIfUnsaved) {
+		store.set('property/'+currentPlaceId()+'/by-field/'+input.getAttribute('field'), input.value);
+		if(currentPlaceId() === 'new') {
+			input.setAttribute('status', 'unsaved');
+		} else {
+			if(onlyIfUnsaved && input.getAttribute('status') !== 'unsaved') { return; }
+			
+			var statusVersion = 1 + +input.getAttribute('status-version'); //In the case of a double-submit, only mark the field as saved after the last submitted save request has returned.
+			input.setAttribute('status-version', statusVersion);
+			
+			input.setAttribute('status', 'pending');
+			getJsonPromise('post', '/api/0.1/setSingleValue', {
+				category: 'listing',
+				field: input.getAttribute('field'),
+				value: (+input.value) || input.value, //converts "10" to 10 but "10a" to "10a", which is different than parseFloat.
+				id: currentPlaceId(),
+			}).then(function() {
+				if(statusVersion === +input.getAttribute('status-version')) {
+					input.setAttribute('status', 'saved'); 
+				}
+			});
+		}
+	}
+});
+
+
+
+//Search a place's address_components for a matching primary type, and return the address_component.
+function getPlaceComponent(googlePlace, type) {
+	return googlePlace.address_components.filter(function(addr_obj) { return addr_obj.types[0] === type; }).pop(); 
+}

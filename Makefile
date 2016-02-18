@@ -32,5 +32,6 @@ watch:
 	
 clean:
 	rm -f static/styles/*.css
+	rm -f static/styles/*.css.map
 	rm -f static/*.html
 	rm -rf static/scripts
