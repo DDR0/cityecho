@@ -54,18 +54,25 @@ var store = (function() {
 		get: function(path) { 
 			return cache[path] || JSON.parse(localStorage[path]||'""'); 
 		},
-		set: function(path, value) { 
+		set: function(path, value) {
+			var cachedValue = cache[path];
 			if(value === '') {
 				delete cache[path], delete localStorage[path];
 			} else {
-				localStorage[path] = JSON.stringify(value), cache[path] = value; 
+				localStorage[path] = JSON.stringify(value)||'', cache[path] = value; 
+			}
+			if(cachedValue !== cache[path]) {
+				var evt = new Event('ceUpdateStore');
+				Object.defineProperty(evt, 'path', {value: path}); //Path is a built-in with only a setter.
+				Object.defineProperty(evt, 'value', {value: value});
+				document.dispatchEvent(evt);
 			}
 			return store;
 		},
 		glob: function(pathBit) {
 			return Object.keys(localStorage)
 				.filter(function(path) { return path.slice(0,pathBit.length) === pathBit; })
-				.map(function(path) { return {'path':path, 'val':accessors.get(path)}; });
+				.map(function(path) { return {'path':path, 'value':accessors.get(path)}; });
 		},
 		clear: function(pathBit) {
 			pathBit = new RegExp('^'+pathBit);

@@ -12,19 +12,23 @@ var currentPlaceId = function() {
 
 DOMContentLoadedPromise.then(function() {
 	var updateHeaderTitle = function() {
-		var isOwned = store.get('property/'+currentPlaceId()+'/by-field/owner_account_id') === store.get('my/login/id');
+		console.log('test', currentPlaceId(), store.get('property/'+currentPlaceId()+'/field/listing_title'));
+		var isOwned = store.get('property/'+currentPlaceId()+'/field/owner_account_id') === store.get('my/login/id');
 		var titlebar = document.querySelector('#main-header-bar > .header-title');
 		if(currentPlaceId() === 'new') {
 			titlebar.textContent = 'Add New Place';
 		} else if(isOwned) {
-			titlebar.textContent = store.get('property/'+currentPlaceId()+'/by-field/listing_title');
+			titlebar.textContent = store.get('property/'+currentPlaceId()+'/field/listing_title');
 		} else {
-			titlebar.textContent = store.get('property/'+currentPlaceId()+'/by-field/listing_title');
+			titlebar.textContent = store.get('property/'+currentPlaceId()+'/field/listing_title');
 		}
 	};
 	updateHeaderTitle();
-	document.addEventListener('ceCreatedListing', updateHeaderTitle);
-	document.addEventListener('ceChangedPlaceName', updateHeaderTitle);
+	//document.addEventListener('ceCreatedListing', updateHeaderTitle);
+	document.addEventListener('ceUpdateStore', function(e) {
+		if(!/\/field\/listing_title/.test(e.path)) return;
+		updateHeaderTitle();
+	});
 });
 
 
@@ -45,12 +49,12 @@ if(currentPlaceId() !== 'new') {
 			
 			if(input.getAttribute('status') === 'unsaved' || input.getAttribute('status') === 'pending') { return; }
 			
-			store.set('property/'+currentPlaceId()+'/by-field/'+key, listingData[key]);
+			store.set('property/'+currentPlaceId()+'/field/'+key, listingData[key]);
 			input.value = listingData[key];
 			input.setAttribute('status', 'saved');
 		});
 		
-		store.set('property/'+currentPlaceId()+'/by-field/owner_account_id', listingData['owner_account_id']);
+		store.set('property/'+currentPlaceId()+'/field/owner_account_id', listingData['owner_account_id']);
 		
 		document.dispatchEvent(new Event('ceCreatedListing'));
 	});
@@ -72,18 +76,18 @@ DOMContentLoadedPromise.then(function() {
 	
 	var listingTitleInput = document.querySelector('[field="listing_title"]');
 	listingTitleInput.addEventListener('keydown', requestAnimationFrame.bind(window, function() { //Wait one frame for the key input to actually propagate to the input.
-		store.set('property/'+currentPlaceId()+'/by-field/listing_title', listingTitleInput.value);
+		store.set('property/'+currentPlaceId()+'/field/listing_title', listingTitleInput.value);
 		document.dispatchEvent(new Event('ceChangedPlaceName'));
 	}));
 		
 	
 	
 	//Load cached values.
-	store.glob('property/'+currentPlaceId()+'/by-field/').forEach(function(entry) {
+	store.glob('property/'+currentPlaceId()+'/field/').forEach(function(entry) {
 		var field = entry.path.split('/').pop(); //Take care, we can't do this to ids because they contain / characters.
 		var input = document.querySelector('[field="'+field+'"]');
 		if(input) { 
-			input.value = entry.val; 
+			input.value = entry.value; 
 		} else {
 			console.info('Could not find input to populate: ' + field);
 		}
@@ -173,7 +177,11 @@ DOMContentLoadedPromise.then(function() {
 		
 		//Copy over all the data from the 'new' property to the newly-created property.
 		var existingDataPrefix = 'property/new/';
-		var existingData = store.glob(existingDataPrefix);
+		var existingData = store.glob(existingDataPrefix).forEach(function(entry) {
+			store.set(
+				entry.path.replace(existingDataPrefix, 'property/'+newId+'/'), 
+				entry.value );
+		});
 		store.clear(existingDataPrefix);
 		document.dispatchEvent(new Event('listingCreated'));
 	}
@@ -195,7 +203,7 @@ DOMContentLoadedPromise.then(function() {
 	);
 	
 	function saveDirectField(input, onlyIfUnsaved) {
-		store.set('property/'+currentPlaceId()+'/by-field/'+input.getAttribute('field'), input.value);
+		store.set('property/'+currentPlaceId()+'/field/'+input.getAttribute('field'), input.value);
 		if(currentPlaceId() === 'new') {
 			input.setAttribute('status', 'unsaved');
 		} else {
