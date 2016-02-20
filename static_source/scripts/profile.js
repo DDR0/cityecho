@@ -44,25 +44,56 @@ function initializeSaveEvents(target) {
 
 
 
-var listingsId = parseQueryUrl().id;
+var accountId = parseQueryUrl().id;
 Promise.all([
 	DOMContentLoadedPromise,
-	getJsonPromise('get', '/api/0.1/getListingsByAccount?id=' + listingsId)
+	getJsonPromise('get', '/api/0.1/getListingsByAccount?id=' + accountId)
 ])
 .then(function(promised) {
-	store.set('listings/by-id/'+listingsId, promised[1]);
+	store.set('listings/by-id/'+accountId, promised[1]);
 	document.dispatchEvent(new Event('ceGeneralUpdate'));
 });
 
 
 
-document.addEventListener('ceGeneralUpdate', function() {
-	var rentalJson = store.get('listings/by-id/'+listingsId);
+DOMContentLoadedPromise.then(function() {
+	var mainTabs = document.querySelectorAll('.main-tab');
+	[].forEach.call(mainTabs, function(tab) {
+		tab.addEventListener('click', function() {
+			[].forEach.call(mainTabs, function(tab) {
+				tab.removeAttribute('selected'); });
+			tab.setAttribute('selected', '');
+		});
+	});
+});
+
+
+
+document.addEventListener('ceGeneralUpdate', updatePropertyDisplay);
+document.addEventListener('DOMContentLoaded', updatePropertyDisplay);
+function updatePropertyDisplay() {
+	var rentalJson = store.get('listings/by-id/'+accountId);
 	
-	var propertyList = document.getElementById('property-header-count');
+	var propertyList = document.getElementById('property-tab');
 	propertyList.textContent = 'Properties ('+rentalJson.length+')';
 	
 	var rentalPane = renderFromTemplate('rental-listing-pane', rentalJson);
 	initializeTextareaHeightEvents(rentalPane);
 	initializeSaveEvents(rentalPane);
-});
+}
+
+
+
+
+document.addEventListener('ceGeneralUpdate', updatePersonalDisplay);
+document.addEventListener('DOMContentLoaded', updatePersonalDisplay);
+function updatePersonalDisplay() {
+	var accountInfo = {
+		name: store.get('my/login/name'),
+		email: store.get('my/login/email'),
+	};
+	
+	var rentalPane = renderFromTemplate('personal-info', accountInfo);
+	initializeTextareaHeightEvents(rentalPane);
+	initializeSaveEvents(rentalPane);
+}

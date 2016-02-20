@@ -11,14 +11,11 @@
 		
 		<div id="profile">
 			<!--add class 'expands' for the auto-expando js to hook in to, if wanted-->
-			<div id="property-listings" class='section-header'> 
-				
+			<a id="property-tab" class="main-tab">Properties</a>
+			<a id="account-tab" class="main-tab" selected>My Profile</a>
+			<!-- <span id="property-header-prompt" class="hint">view</span> -->
 			
-				<div>
-					<h2 id="property-header-count"></h2>
-					<!-- <span id="property-header-prompt" class="hint">view</span> -->
-				</div>
-				
+			<div id="property-listings" class='tab-content'> 
 				<div>
 					<a href="/place?create-new" class="direct-link">+ add a place</a>
 				</div>
@@ -36,11 +33,15 @@
 						</div>
 					</div>
 				</script>
-				
 			</div>
+			
+			
+			
+			
+			
 
-			<!--TODO: Move to new tab.
-			<div class='section-header'>
+			<!--TODO: Move to new tab. oo-->
+			<div class='tab-content'>
 				<h2>Personal Information</h2>
 				
 				<div id="personal-info"></div>
@@ -49,12 +50,6 @@
 					<div class="personal-listing"><span>Email (Private):</span>«{"field":"email", "category":"account", "inputType":"text"}»</div>
 				</script>
 			</div>
-
-			<div class="section-header hidden">
-				<h2>Search History</h2>
-				<span>click to view</span>
-			</div>
-			-->
 		</div>
 	</body>
 </html>

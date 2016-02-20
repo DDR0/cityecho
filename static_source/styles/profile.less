@@ -9,7 +9,28 @@ body {
 	//border: 1px solid red;
 }
 
-//#property-header-count { margin-left: 1rem; }
+//#property-tab { margin-left: 1rem; }
+
+.main-tab {
+	.no-select;
+	border: 1px solid black;
+	border-bottom-color: transparent;
+	margin-top: 1rem;
+	display: inline-block;
+	width: 10rem;
+	cursor: pointer;
+	user-select: none;
+	padding: 2px;
+	&[selected] {
+		background: #eee;
+	}
+	&:hover {
+		background: #ddd;
+	}
+	&:active {
+		background: #ccc;
+	}
+}
 
 .expands {
 	overflow: hidden;
@@ -22,7 +43,25 @@ body {
 	}
 }
 
-.section-header {
+.tab-content { 
+	display: none;
+}
+
+
+.main-tab:nth-of-type(1)[selected] ~ .tab-content:nth-of-type(1) ,
+.main-tab:nth-of-type(2)[selected] ~ .tab-content:nth-of-type(2) ,
+.main-tab:nth-of-type(3)[selected] ~ .tab-content:nth-of-type(3) ,
+.main-tab:nth-of-type(4)[selected] ~ .tab-content:nth-of-type(4) ,
+.main-tab:nth-of-type(5)[selected] ~ .tab-content:nth-of-type(5) ,
+.main-tab:nth-of-type(6)[selected] ~ .tab-content:nth-of-type(6) ,
+.main-tab:nth-of-type(7)[selected] ~ .tab-content:nth-of-type(7) ,
+.main-tab:nth-of-type(8)[selected] ~ .tab-content:nth-of-type(8) ,
+.main-tab:nth-of-type(9)[selected] ~ .tab-content:nth-of-type(9) {
+	display: block;
+}
+
+
+.tab-content {
 	height: 8ex;
 }
 
@@ -132,7 +171,11 @@ input {
 	font-family: inherit;
 }
 
+.tab-content > h2 {
+	font-size: 150%;
+}
+
 .personal-listing > *:first-child {
 	display: inline-block;
-	width: 10rem;
+	width: 12rem;
 }
