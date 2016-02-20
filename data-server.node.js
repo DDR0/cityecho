@@ -34,7 +34,10 @@ const dump = (tag,dat)=>dat?(log(tag,dat),dat):(dat=tag,log(dat),dat);
 const assertTruthy = val=>{ if(val) return val; else throw new Error('falsey'); };
 
 const crypto = require('crypto');
-const newDatabaseId = ()=>crypto.randomBytes(12).toString('base64');
+const newDatabaseId = ()=>Array.from(
+	new Uint32Array(new Uint8Array(crypto.randomBytes(4*3)).buffer), 
+	s=>('00000'+s.toString(36)).slice(-6)
+).join('-');
 
 
 //Separate DB read/write connections, makes it easier for me to avoid accidentally updating something.
@@ -618,7 +621,7 @@ function getLoginToken(params) {
 			return Promise.all([
 				Promise.resolve(accounts[0]),
 				scrypt.verifyKdf(accounts[0].password, params.password),
-			]).then(i=>{
+			]).then(i=>{ //Future syntax: ([account, correctPassword])=>{
 				const account = i[0];
 				const correctPassword = i[1];
 				if(correctPassword) { 

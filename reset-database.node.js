@@ -14,7 +14,11 @@ const sqlStatementLogging = false; //Print out each statement as it's queued to 
 
 //Generate a hard-to-guess user ID. In this setup script, an ID may be passed to generate the same ID twice in a run.
 const crypto = require('crypto');
-const dbId = refKey=>_dbIds[refKey]||(_dbIds[refKey]=crypto.randomBytes(12).toString('base64'));
+const dbId = refKey=>_dbIds[refKey]||(_dbIds[refKey] =
+	Array.from(
+		new Uint32Array(new Uint8Array(crypto.randomBytes(4*3)).buffer), 
+		s=>('00000'+s.toString(36)).slice(-6)
+	).join('-') );
 const _dbIds = {}; //Cache; filled in by dbId.
 
 const sql = require('mysql2');
@@ -107,7 +111,7 @@ psFunc('ping')
 //Use one call/query because it is much easier to trace errors back to their source this way.
 .then(()=>psExec(`
 	create table accounts (
-		id char(16) not null, 
+		id char(20) not null, 
 		creation_date datetime not null,
 		email varchar(511),
 		password binary(96), #//note: always shows up as 'scrypt' in emma
@@ -137,8 +141,8 @@ psFunc('ping')
 
 .then(()=>psQuery(`
 	create table listing_primary_info (
-		id char(16) not null, 
-		owner_account_id char(16) not null,
+		id char(20) not null, 
+		owner_account_id char(20) not null,
 		creation_date datetime not null,
 		listing_title varchar(500),
 		listing_description_summary text,
@@ -159,7 +163,7 @@ psFunc('ping')
 	);
 	
 	create table listing_desc (
-		id char(16) not null, 
+		id char(20) not null, 
 		listing_description_full text,
 		square_feet mediumint unsigned,
 		square_feet_breakdown varchar(2000),
@@ -171,7 +175,7 @@ psFunc('ping')
 	);
 	
 	create table listing_address (
-		id char(16) not null, 
+		id char(20) not null, 
 		street_address_1 varchar(500),
 		street_address_2 varchar(500) default "",
 		city varchar(200),
@@ -182,7 +186,7 @@ psFunc('ping')
 	);
 	
 	create table listing_amenities (
-		id char(16) not null, 
+		id char(20) not null, 
 		furnishings varchar(20),
 		laundry varchar(20), # in suite/shared/coin-op/off site
 		parking_garage   tinyint unsigned,
@@ -220,7 +224,7 @@ psFunc('ping')
 	);
 	
 	create table listing_lease_terms (
-		id char(16) not null,
+		id char(20) not null,
 		lease_length_months_min tinyint unsigned,
 		lease_length_months_max tinyint unsigned,
 		utility char(12), #'self-managed', 'included', or 'shared'
@@ -238,7 +242,7 @@ psFunc('ping')
 	);
 	
 	create table listing_house_rules (
-		id char(16) not null,
+		id char(20) not null,
 		pets_allowed char(5), #yes/no/maybe
 		smoking_allowed_inside bool,
 		coapply char(7), #primary/split/no (for payment)
@@ -250,7 +254,7 @@ psFunc('ping')
 	);
 	
 	create table listing_application_documents (
-		id char(16) not null,
+		id char(20) not null,
 		personal_references bool,
 		id_copy bool,
 		letter_of_employment bool,
@@ -363,8 +367,8 @@ psFunc('ping')
 
 .then(()=>psExec(`
 	create table searches (
-		id char(16) not null, 
-		owner_account_id char(16) not null,
+		id char(20) not null, 
+		owner_account_id char(20) not null,
 		creation_date datetime not null,
 		name varchar(255),
 		primary key(id),
