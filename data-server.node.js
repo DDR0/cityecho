@@ -3,7 +3,8 @@
 // This server exposes the database to the web.
 
 "use strict";
-console.log(`Started CityEcho API 0.1 with NodeJS ${process.version}.`);
+const developmentMode = !!((process.env.CE_ENV||'').indexOf('local')+1);
+console.log(`Started CityEcho API 0.1 with NodeJS ${process.version} in ${developmentMode?'development mode':'production mode'}.`);
 
 const url = require('url');
 
@@ -14,7 +15,7 @@ const developmentAffordances = !!((process.env.CE_ENV||'').indexOf('development'
 const sql = require('mysql2');
 const dbName = 'CityEcho';
 const sqlStatementLogging = false; //Print out each statement as it's queued to run.
-const useLocalDB = !!((process.env.CE_ENV||'').indexOf('local')+1);
+const useLocalDB = developmentMode;
 
 const jwt = require('jsonwebtoken'); //Use auth.issue and  instead, defined later in the file - it has some additional asserts which make it harder to mess up auth.
 const jwtSecret = '6T;57U3Q4EOhLr#+:W)0oQX|SSK_N]'; //Changing this invalidates all tokens, thus logging everybody out.
@@ -220,11 +221,7 @@ function getBodyPromise(req, paramsObject) {
 			req.on('data', data => {
 				body += data;
 				bodyLength += data.length;
-				//console.log('data chunk:', data);
-				if (bodyLength > 1e6) { //If the body is larger than ~1mb, abort.
-					req.connection.destroy();
-					reject('body too long');
-				}
+				//Nginx limits this, so we don't have to worry about infinite file sizes. See its client_max_body_size for the limit.
 			});
 
 			req.on('end', function () {

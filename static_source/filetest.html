@@ -1,0 +1,19 @@
+<!doctype html>
+<html>
+	<head>
+		CE_INCLUDE_HEAD_FIELDS
+		<title>File Test - Cityecho Demo</title>
+		<script src="/scripts/filetest.js"></script>
+	</head>
+	<body>
+		<!-- head fields js throws distracting errors without the head field html -->
+		<div style="display:none">
+			CE_INCLUDE_HEADER
+		</div>
+		
+		<label>Files: <input id="in" type="file" multiple></label><br>
+		<span id="message"></span><br>
+		<label>Contents:<br><img id="out"></img></label>
+	</body>
+</html>
+
