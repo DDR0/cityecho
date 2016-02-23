@@ -15,7 +15,7 @@ export DEBIAN_FRONTEND=noninteractive
 apt-get --assume-yes --quiet --option Dpkg::Options::="--force-confdef" \
 	--option Dpkg::Options::="--force-confold" update
 apt-get --assume-yes --quiet --option Dpkg::Options::="--force-confdef" \
-	--option Dpkg::Options::="--force-confold" upgrade
+	--option Dpkg::Options::="--force-confold" dist-upgrade
 apt-get --assume-yes --quiet --option Dpkg::Options::="--force-confdef" \
 	--option Dpkg::Options::="--force-confold" install \
 	fail2ban needrestart nginx mysql-client sudo vim rsync #ufw is not needed, amazon has security groups
@@ -23,7 +23,7 @@ echo
 
 
 
-#Don't use ufw; use Amazon's security groups instead.
+#Use Amazon's security groups instead of ufw.
 #echo "configuring ufw" #this should mirror the server's aws security group
 #ufw default deny
 ##ufw allow 21  #ftp/ftps
@@ -61,6 +61,12 @@ echo
 
 echo "setting up permissions"
 usermod --append --groups www-data admin
+echo
+
+
+echo "configuring aws"
+mkdir .aws
+echo CE_INCLUDE_AWS_CONFIG_B64 | base64 -d > .aws/config
 echo
 
 
