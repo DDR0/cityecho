@@ -10,3 +10,4 @@ node_modules
 /static/scripts
 /static/styles/*.css
 /static/styles/*.css.map
+.image_cache/*

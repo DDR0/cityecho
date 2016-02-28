@@ -38,7 +38,24 @@ const crypto = require('crypto');
 const newDatabaseId = ()=>Array.from(
 	new Uint32Array(new Uint8Array(crypto.randomBytes(4*3)).buffer), 
 	s=>('00000'+s.toString(36)).slice(-6)
-).join('-');
+).join('');
+
+const fs = require('fs');
+const spawn = require('child_process').spawn;
+
+
+
+//Read in AWS configuration keys to use as env vars later for the AWS API. The AWS API looks in /var/www/.aws/ instead of /home/admin/.aws/ for config when running as a daemon.
+let awsConfig = {};
+if (!developmentMode) {
+	const awsConfigLines = fs.readFileSync('/home/admin/.aws/config', 'utf8').split('\n');
+	awsConfigLines.find(line => 
+		awsConfig.AWS_SECRET_ACCESS_KEY = (/aws_secret_access_key = (.+)/.exec(line)||[])[1]);
+	awsConfigLines.find(line => 
+		awsConfig.AWS_ACCESS_KEY_ID = (/aws_access_key_id = (.+)/.exec(line)||[])[1]);
+}
+console.log('aws config', awsConfig);
+
 
 
 //Separate DB read/write connections, makes it easier for me to avoid accidentally updating something.
@@ -109,11 +126,17 @@ const pswRollbackTransaction = pswFunc.bind(0,'rollback');
 
 //Default parameters for JWT. Get a cryptographically signed authentication token for CE. TODO: Unit tests.
 //Using this over the standard 'send a random token', since this is functionally a database row for the login state stored by the user's session.
-const authToken = {
-	issue: data => new Promise(resolve=>jwt.sign(
+const signedToken = {
+	encode: data => new Promise(resolve=>jwt.sign(
+		data,
+		jwtSecret, 
+		{ algorithm: 'HS256' },
+		resolve
+	)),
+	login: data => new Promise(resolve=>jwt.sign( //Provide some asserts for id/role, since they're rather important.
 		{ id: assertTruthy(data.id), role: assertTruthy(data.role) }, //Role can probably be one of 'user' or 'admin', with a few categories perhaps denoting whether the user has a verified email or something.
 		jwtSecret, 
-		{ algorithm: 'HS256', expiresIn: '48 hours' }, 
+		{ algorithm: 'HS256', expiresIn: '48 hours' }, //Expire in two days. If this gets left somewhere unintentional, it won't remain volatile forever.
 		resolve
 	)),
 	decode: token => new Promise((resolve, reject) => jwt.verify(
@@ -122,7 +145,6 @@ const authToken = {
 		(err, data)=>err?reject(err):resolve(data)
 	)),
 };
-
 
 
 //Set up the http interface for nginx.
@@ -135,14 +157,6 @@ function respondToHttpRequest(req, res) {
 		
 		log(`Processing request for “${req.url}”…`);
 		//log('Headers are:', req.headers);
-		
-		if(0 > ['GET', 'POST'].indexOf(req.method)) {
-			warn('unsupported HTTP method');
-			res.writeHead(405, { 'Content-Type': 'text/plain', }),
-			res.write('unsupported HTTP method'),
-			res.end();
-			return;
-		}
 		
 		if(req.domain !== null) {
 			warn('Incorrect API accessor domain; accessed by something other than nginx?', req.url);
@@ -165,18 +179,28 @@ function respondToHttpRequest(req, res) {
 		
 		const _userToken = parseCookies(req.headers.cookie).authToken;
 		const authPromise = _userToken ?
-			authToken.decode(_userToken).catch((e)=>(info('authToken error', e),{})) :
+			signedToken.decode(_userToken).catch((e)=>(info('authToken error', e),{})) :
 			Promise.resolve({});
 		
 		
 		const parsedUrl = parseQueryUrl(req.url);
-		const responsePromise = parsedUrl.action in actions ? 
-			actions[parsedUrl.action] : 
-			rejectApiCall.bind(null, parsedUrl.action);
+		if(!(parsedUrl.action in actions)) { 
+			console.log('Unknown API method', parsedUrl.action);
+			throw new Error('Unknown API method.'); 
+		}
+		const actionData = actions[parsedUrl.action];
 		
+		if(0 > Object.keys(actionData).indexOf(req.method)) {
+			warn(`unsupported HTTP method ${parsedUrl.action} for ${req.method}`);
+			res.writeHead(405, { 'Content-Type': 'text/plain', }),
+			res.write('unsupported HTTP method'),
+			res.end();
+			return;
+		}
+			
 		authPromise
 		.then(getBodyPromise(req, parsedUrl.params))
-		.then(auth=>responsePromise(parsedUrl.params, auth))
+		.then(auth=>actionData[req.method].action(parsedUrl.params, auth))
 		.then(data=>{
 			if(!data) { throw new Error('No data produced from API action. (Must be at least an empty map.)'); }
 			sqlStatementLogging && info('response successful:', data);
@@ -210,10 +234,10 @@ function respondToHttpRequest(req, res) {
 }
 
 
-//Return a promise which resolves only when the paramsObject has been filled with the post data. The promise itself is an identity function.
+//Return a promise which resolves only when the paramsObject has been populated with the post data. The promise itself is an identity function because we need the auth data for the next step.
 function getBodyPromise(req, paramsObject) {
 	const bodyDataPromise = new Promise((resolve, reject) => {
-		if(req.method !== 'POST') { resolve(); } //TODO: Figure out why late binding here breaks stuff.
+		if(req.method !== 'POST') { resolve(); }
 		else {
 			let body = '';
 			let bodyLength = 0;
@@ -223,10 +247,13 @@ function getBodyPromise(req, paramsObject) {
 				bodyLength += data.length;
 				//Nginx limits this, so we don't have to worry about infinite file sizes. See its client_max_body_size for the limit.
 			});
-
+			
 			req.on('end', function () {
-				let postData = body?JSON.parse(body):{};
-				//console.log('post data:', postData);
+				let postData = {};
+				if (body) try { 
+					postData = JSON.parse(body); 
+				} catch(e) { reject(e); } //We must catch this, as a json error is currently outside the catch this function is called from and will not be caught by the promise constructor like it would be in a promise then.
+				
 				for (let key of Object.keys(postData)) {
 					paramsObject[key] = postData[key];
 				}
@@ -237,7 +264,7 @@ function getBodyPromise(req, paramsObject) {
 	
 	//Wait for the body to arrive, and be read into params, before passing along the auth data and generating the response.
 	return authData => new Promise((resolve, reject) => {
-		return bodyDataPromise.then(()=>resolve(authData));
+		return bodyDataPromise.then(()=>resolve(authData)).catch(reject);
 	});
 }
 
@@ -306,21 +333,47 @@ function checkRequiredParamsExist(paramsObj, typedef) {
 }
 
 
+
 const actions = Object.freeze({
 	__proto__: null, //This is quite important; we don't want to allow a url to call toString() or anything.
-	open_listings: getOpenListings,
-	version: ()=>Promise.resolve([0,1,0]),
 	
-	getListingsByAccount: getListingsByAccount,
-	getListingById: getListingById,
-	//getAccountByEmail: getAccountByEmail, //unsafe, allows account enumeration
-	//userIds: getUserIds, //unsafe, is account enumeration
-	setSingleValue: setSingleValue,
-	createListing: createListing,
-	login: getLoginToken,
-	logout: getLogoutToken,
-	createAccount: createAccount,
-	refreshLogin: getNewLoginToken,
+	open_listings: {
+		GET: {authed:false, action:getOpenListings},
+	},
+	version: {
+		GET: {authed:false, action:()=>Promise.resolve([0,1,0])},
+	},
+	
+	getListingsByAccount: {
+		GET: {authed:false, action:getListingsByAccount},
+	},
+	getListingById: {
+		GET: {authed:false, action:getListingById},
+	},
+	
+	setSingleValue: {
+		POST: {authed:true, action:setSingleValue},
+	},
+	createListing: {
+		POST: {authed:true, action:createListing},
+	},
+	
+	login: {
+		POST: {authed:true, action:getLoginToken},
+	},
+	logout: {
+		POST: {authed:true, action:getLogoutToken},
+	},
+	createAccount: {
+		POST: {authed:true, action:createAccount},
+	},
+	refreshLogin: {
+		POST: {authed:true, action:getNewLoginToken},
+	},
+	
+	addPropertyPicture: {
+		POST: {authed:true, action:addPropertyPicture},
+	},
 });
 if('toString' in actions) {
 	throw new Error('Can\'t start server: The “actions” map contains some built-in properties, such as toString, which could probably be used to exfilterate data. Please make sure that window.actions has no prototype.');
@@ -622,7 +675,7 @@ function getLoginToken(params) {
 				const account = i[0];
 				const correctPassword = i[1];
 				if(correctPassword) { 
-					return authToken.issue({id:account.id, role:'user'})
+					return signedToken.login({id:account.id, role:'user'})
 						.then(cred=>({
 							success: true, 
 							_authTokenCookie: cred,
@@ -679,6 +732,51 @@ function getNewLoginToken(params, auth) {
 	console.log('refreshing login token for', auth);
 	assertTruthy(auth.id);
 	
-	return authToken.issue({id:auth.id, role:'user'})
+	return signedToken.login({id:auth.id, role:'user'})
 	.then(cred=>({ _authTokenCookie: cred }));
+}
+
+
+
+
+function addPropertyPicture(params, auth) {
+	console.log('adding picture');
+	assertTruthy(auth.id);
+	checkRequiredParamsExist(params, {'id':true, 'image':true});
+	
+	let image = params.image;
+	const imageHeader = 'data:image/jpeg;base64,';
+	if(image.slice(0, imageHeader.length) !== imageHeader) {
+		console.info(`${imageHeader} and ${image.slice(0, imageHeader.length)} don't match.`);
+		throw new Error('Invalid image header.');
+	}
+	
+	image = new Buffer(image.slice(imageHeader.length), 'base64');
+	var id = newDatabaseId(); //This gets jwt'd so that we can't do something like id='../../secret.txt' on the front-end.
+	
+	return new Promise(resolve=>{
+		try { fs.mkdir(`.image_cache/${auth.id}`, resolve); } catch (e) { resolve(); }
+	})
+	.then(new Promise(resolve=>fs.writeFile(
+		`.image_cache/${auth.id}/${id}.jpeg`, image, resolve )))
+	.then(()=>{ if(!developmentMode) {
+		return new Promise((resolve, reject) => {
+			let stdout = '', stderr = '';
+			const mv = spawn(
+				'aws',
+				['s3', 'mv', `.image_cache/${auth.id}/${id}.jpeg`, `s3://cityecho-pictures/${auth.id}/${id}.jpeg`], 
+				{env:awsConfig} );
+			mv.stdout.on('data', data => stdout += data);
+			mv.stderr.on('data', data => stderr += data);
+			mv.on('close', code => {
+				if(code) { 
+					console.log(`code: ${code}`, `out: ${stdout}`, `err: ${stderr}`, `cwd: ${process.cwd()}`);
+					reject(code); }
+				else { resolve(stdout); }
+			});
+		});	
+	} })
+	.then(()=>signedToken.encode({id}))
+	.then(id=>({id}));
+	//aws s3 cp package.json s3://cityecho-pictures/package.json
 }

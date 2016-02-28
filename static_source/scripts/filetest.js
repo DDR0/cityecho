@@ -19,7 +19,7 @@ DOMContentLoadedPromise.then(function() {
 				});
 			})
 		)
-		.then(function sizeToFileLimit(images) { //This is a bit slow, and should be made async.
+		.then(function resizeForUpload(images) { //This is a bit slow, and should be made async.
 			return new Promise(function(resolve, reject) {
 				if(!images.length) { reject("no_images"); }
 				var dataUrls = [];
@@ -31,7 +31,7 @@ DOMContentLoadedPromise.then(function() {
 					var dataUrl = ctx.canvas.toDataURL('image/jpeg', 0.9);
 					
 					//Shrink the image if it's too large.
-					var maxFilesize = 1e6 - 1e3; //limit images to 2mb, less 1 kb for request overhead.
+					var maxFilesize = 0.5e6 - 1e3; //limit images to n mb, less 1 kb for request overhead.
 					
 					var fullFileSize = dataUrl.length; //Base64 only uses 1-byte characters, so the length is the size in this case.
 					var errorMargin = 0.00;
@@ -39,6 +39,9 @@ DOMContentLoadedPromise.then(function() {
 						if(fullFileSize <= maxFilesize) { return requestAnimationFrame(finalize); }
 						
 						var scale = Math.sqrt(maxFilesize) / Math.sqrt(fullFileSize) - errorMargin; //Give an absolute 1% margin for error, in case the smaller image does not encode as efficiently. sqrt is because we're reducing the _square area_, but we calculated a _linear length_.
+						
+						//downscale canvas here smoothly; default interpolation makes things look bad
+						
 						ctx.canvas.width = image.width * scale, 
 						ctx.canvas.height = image.height * scale;
 						ctx.drawImage(image, 0,0, ctx.canvas.width,ctx.canvas.height); //This is kind of ugly and bandy. The solution is to draw the image successively smaller, so the low sampling rate is applied many times.
@@ -66,8 +69,8 @@ DOMContentLoadedPromise.then(function() {
 		.then(function uploadImages(images) { 
 			console.log('<div>- posting '+images.length+' images</div>');
 			return (function uploadImage(index) {
-				return getJsonPromise('post', '/api/0.1/addPicture', { 
-					'listing_id': 'whatever', 
+				return getJsonPromise('post', '/api/0.1/addPropertyPicture', { 
+					'id': 'w66tqj-6jkz38-5lsoiu', 
 					'image': images[index],
 				})
 				.then(function(res) {

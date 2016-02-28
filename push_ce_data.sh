@@ -20,4 +20,4 @@ rsync --info=progress2 --copy-links --update --delete --recursive static/ ce1:~/
 echo "all done"
 echo
 echo "api logs, on the server, are at: sudo journalctl --follow -u ce-api"
-echo "http logs are at: tail -f /var/log/nginx/access.log"
+echo "nginx logs are at: tail -f /var/log/nginx/access.log"

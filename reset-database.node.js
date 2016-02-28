@@ -18,7 +18,7 @@ const dbId = refKey=>_dbIds[refKey]||(_dbIds[refKey] =
 	Array.from(
 		new Uint32Array(new Uint8Array(crypto.randomBytes(4*3)).buffer), 
 		s=>('00000'+s.toString(36)).slice(-6)
-	).join('-') );
+	).join('') );
 const _dbIds = {}; //Cache; filled in by dbId. This lets us insert data dependant on an ID without having to query for it. Very importantly, this method isn't used by the API server.
 
 const sql = require('mysql2');

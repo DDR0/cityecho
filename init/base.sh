@@ -52,6 +52,9 @@ chown admin:admin cityecho
 ln -s /var/www/ce_static/ cityecho/static
 chown --no-dereference www-data:www-data cityecho/static
 
+mkdir cityecho/.image_cache #This is used as a temporary storage for pictures, before being uploaded to S3. (On the local machine, no upload occurs so the images stay in this folder.)
+chown www-data:www-data cityecho/.image_cache
+
 ln -s /var/www/ssl-certificate-acme-challenge-response.txt . #The first arg must be fully qualified, creates a link to self otherwise.
 chown --no-dereference www-data:www-data ssl-certificate-acme-challenge-response.txt
 chmod g+w ssl-certificate-acme-challenge-response.txt #Let admin write to the static file directory.
