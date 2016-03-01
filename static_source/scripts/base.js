@@ -48,6 +48,14 @@ function parseQueryUrl(url) {
 
 
 
+//Get the JSON payload value of a JWT.
+function detokenize(token) { 
+	try { return JSON.parse(atob(token.split('.')[1])); }
+	catch(e) { return undefined; }
+}
+
+
+
 var store = (function() {
 	var cache = {};
 	var accessors = {
@@ -226,11 +234,12 @@ function renderFromTemplate(target_id, data) {
 
 
 
-//Refresh session every 24 hours to keep people authenticated.
-setInterval(function() {
+//Refresh session every 24 hours to keep people authenticated. (The session can be refreshed at any time up to 48 hours after initiation.)
+refreshLogin(), setInterval(refreshLogin, 15*60*1000); //15 minutes
+function refreshLogin() {
 	if(store.get('my/login/authedUntil') - Date.now() < 1*24*60*60*1000) { //one day, always false if not logged in
 		fetch('/api/0.1/refreshLogin', {
-			method: 'GET',
+			method: 'POST',
 			credentials: 'same-origin',
 		}).then(function(response) {
 			if(response.status === 200) {
@@ -241,4 +250,4 @@ setInterval(function() {
 			}
 		});
 	}
-}, 15*60*1000);
+}

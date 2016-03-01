@@ -117,7 +117,13 @@ const pswFunc = func=>{
 	});
 };
 
-/* Since these are at the *connection* level, we have to init a new connection for each HTTP request we want to use these with. This is because HTTP requests are async, so we could theoretically start a transaction handling request A, update a value in response to request B, and then roll back both A and B when the query for A fails. The fastest solution would probably be to only make a new connection when we need to perform a transaction.
+/* Since these are at the *connection* level, we have to init a new connection for each HTTP request 
+	we want to use these with. This is because HTTP requests are async, so we could theoretically 
+	start a transaction handling request A, update a value in response to request B, and then roll 
+	back both A and B when the query for A fails. The fastest solution would probably be to only make 
+	a new connection when we need to perform a transaction.
+	Most of our queries are short and simple, so don't need a separate connection all to themselves.
+	
 const pswBeginTransaction = pswFunc.bind(0,'beginTransaction');
 const pswEndTransaction = val=>pswFunc('commit').then(()=>val);
 const pswRollbackTransaction = pswFunc.bind(0,'rollback');
@@ -177,12 +183,6 @@ function respondToHttpRequest(req, res) {
 			}
 		}
 		
-		const _userToken = parseCookies(req.headers.cookie).authToken;
-		const authPromise = _userToken ?
-			signedToken.decode(_userToken).catch((e)=>(info('authToken error', e),{})) :
-			Promise.resolve({});
-		
-		
 		const parsedUrl = parseQueryUrl(req.url);
 		if(!(parsedUrl.action in actions)) { 
 			console.log('Unknown API method', parsedUrl.action);
@@ -191,12 +191,19 @@ function respondToHttpRequest(req, res) {
 		const actionData = actions[parsedUrl.action];
 		
 		if(0 > Object.keys(actionData).indexOf(req.method)) {
-			warn(`unsupported HTTP method ${parsedUrl.action} for ${req.method}`);
+			warn(`unsupported HTTP method ${req.method} for ${parsedUrl.action}`);
 			res.writeHead(405, { 'Content-Type': 'text/plain', }),
 			res.write('unsupported HTTP method'),
 			res.end();
 			return;
 		}
+		
+		const _userToken = parseCookies(req.headers.cookie).authToken;
+		const authPromise = actionData[req.method].authed ? //_userToken
+			_userToken ? 
+				signedToken.decode(_userToken).catch(()=>Promise.reject(new Error('logged out'))) :
+				Promise.reject(new Error('logged out')) :
+			Promise.resolve({});
 			
 		authPromise
 		.then(getBodyPromise(req, parsedUrl.params))
@@ -205,8 +212,11 @@ function respondToHttpRequest(req, res) {
 			if(!data) { throw new Error('No data produced from API action. (Must be at least an empty map.)'); }
 			sqlStatementLogging && info('response successful:', data);
 			
-			if(data._authTokenCookie) {
-				res.writeHead(200, { 'Content-Type': 'text/json', 'Set-Cookie': dump(`authToken=${data._authTokenCookie}; path=/; expires=Sat, 01-Jan-2100 00:00:00 PST; ${developmentAffordances?'':'secure;'} HttpOnly;`) }); //No 'secure' during development as it prevents the cookie from getting sent to http://localhost….
+			if(data._authTokenCookie !== undefined) {
+				res.writeHead(200, { 
+					'Content-Type': 'text/json', 
+					'Set-Cookie': `authToken=${data._authTokenCookie}; path=/; expires=Sat, 01-Jan-2100 00:00:00 PST; ${developmentAffordances?'':'secure;'} HttpOnly;`, //No 'secure' during development as it prevents the cookie from getting sent to http://localhost….
+				}); 
 				delete data._authTokenCookie;
 			} else {
 				res.writeHead(data._http_status||200, { 'Content-Type': 'text/json', });
@@ -223,8 +233,14 @@ function respondToHttpRequest(req, res) {
 			info(`Sent ${Object.keys(data).length} elements in response to “${req.url}”.`);
 		})
 		.catch(reason=>{
-			error('response generation failed:', reason.code || 'no_code', reason, reason.stack);
-			res.writeHead(500, { 'Content-Type': 'text/plain', }), res.end();
+			if(reason.message === 'logged out') {
+				res.writeHead(403, { 'Content-Type': 'text/json', });
+				res.write('{reason: "logged out"}');
+				res.end();
+			} else {
+				error('response generation failed:', reason.code || 'no_code', reason, reason.stack);
+				res.writeHead(500, { 'Content-Type': 'text/plain', }), res.end();
+			}
 		});
 		
 	} catch (e) {
@@ -359,13 +375,13 @@ const actions = Object.freeze({
 	},
 	
 	login: {
-		POST: {authed:true, action:getLoginToken},
+		POST: {authed:false, action:getLoginToken},
 	},
 	logout: {
-		POST: {authed:true, action:getLogoutToken},
+		POST: {authed:false, action:getLogoutToken},
 	},
 	createAccount: {
-		POST: {authed:true, action:createAccount},
+		POST: {authed:false, action:createAccount},
 	},
 	refreshLogin: {
 		POST: {authed:true, action:getNewLoginToken},
@@ -570,7 +586,6 @@ const fieldDatabaseTable = (category, field) => ({ //proto must be null or else 
 
 function setSingleValue(params, auth) {
 	console.log('setting', params, '\nwith', auth);
-	assertTruthy(auth.id);
 	checkRequiredParamsExist(params, {'field':true, 'category':true, 'id':true, 'value':true});
 	
 	if(params.category === 'listing') {
@@ -606,7 +621,6 @@ function _setSingleListingValue(params, auth) {
 
 function createListing(params, auth) {
 	console.log('creating new listing', params, auth);
-	assertTruthy(auth.id);
 	checkRequiredParamsExist(params, { 
 		'listing_title':true, 
 		'monthly_rent':true, 
@@ -730,7 +744,6 @@ function createAccount(params) {
 
 function getNewLoginToken(params, auth) {
 	console.log('refreshing login token for', auth);
-	assertTruthy(auth.id);
 	
 	return signedToken.login({id:auth.id, role:'user'})
 	.then(cred=>({ _authTokenCookie: cred }));
@@ -741,7 +754,6 @@ function getNewLoginToken(params, auth) {
 
 function addPropertyPicture(params, auth) {
 	console.log('adding picture');
-	assertTruthy(auth.id);
 	checkRequiredParamsExist(params, {'id':true, 'image':true});
 	
 	let image = params.image;
@@ -764,7 +776,7 @@ function addPropertyPicture(params, auth) {
 			let stdout = '', stderr = '';
 			const mv = spawn(
 				'aws',
-				['s3', 'mv', `.image_cache/${auth.id}/${id}.jpeg`, `s3://cityecho-pictures/${auth.id}/${id}.jpeg`], 
+				['s3', 'mv', '--acl', 'public-read', `.image_cache/${auth.id}/${id}.jpeg`, `s3://cityecho-pictures/${auth.id}/${id}.jpeg`], 
 				{env:awsConfig} );
 			mv.stdout.on('data', data => stdout += data);
 			mv.stderr.on('data', data => stderr += data);
@@ -777,6 +789,6 @@ function addPropertyPicture(params, auth) {
 		});	
 	} })
 	.then(()=>signedToken.encode({id}))
-	.then(id=>({id}));
+	.then(idToken=>({idToken}));
 	//aws s3 cp package.json s3://cityecho-pictures/package.json
 }
