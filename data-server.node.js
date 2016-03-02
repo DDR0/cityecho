@@ -398,12 +398,8 @@ if('toString' in actions) {
 
 
 //SERVER CALLS
-//These take params passed by the URL, and return promises of data from the database.
-function rejectApiCall(action, params) {
-	return Promise.reject(new Error(`Unknown api method “${action}”.`));
-}
-
-
+//These take params (taken from the URL and body), and return promises of data from the database. Register with window.actions.
+//f(user-supplied-params, auth-token||{}) -> promise-of-data
 
 function getOpenListings(params) { return psrExec(`
 	select 
@@ -412,7 +408,7 @@ function getOpenListings(params) { return psrExec(`
 	from
 		listing_primary_info
 	where 
-		available_not_taken = true #//Don't share taken apartments.
+		available_not_taken = true #Don't share taken apartments.
 `); }
 
 
@@ -789,6 +785,5 @@ function addPropertyPicture(params, auth) {
 		});	
 	} })
 	.then(()=>signedToken.encode({id}))
-	.then(idToken=>({idToken}));
-	//aws s3 cp package.json s3://cityecho-pictures/package.json
+	.then(idToken=>({idToken})); //This leads to the url, on the front-end, of 'https://s3-us-west-2.amazonaws.com/cityecho-pictures/' + store.get('my/login/id') + '/' + detokenize(idToken).id + '.jpeg';
 }

@@ -3,35 +3,41 @@
 .SECONDARY:
 .DEFAULT_GOAL := all
 
-LESS = $(wildcard static_source/styles/*.less)
-CSS = $(patsubst static_source/%.less,static/%.css,$(LESS))
-static/styles/%.css: static_source/styles/%.less static_source/styles/base.less static_source/styles/header.less
-	lessc --source-map $< $@
+ALL_LESS = $(wildcard static_source/styles/*.less)
+INTERNAL_LESS = $(wildcard static_source/styles/_*.less)
+LESS_SRC = $(filter-out $(INTERNAL_LESS),$(ALL_LESS))
+CSS_DEST = $(patsubst static_source/%.less,static/%.css,$(LESS_SRC))
+static/styles/%.css: static_source/styles/%.less static_source/styles/_*.less
+	lessc $< $@
+css: $(CSS_DEST)
 
-HTML_SRC = $(wildcard static_source/*.html)
+ALL_HTML = $(wildcard static_source/*.html)
+INTERNAL_HTML = $(wildcard static_source/_*.html)
+HTML_SRC = $(filter-out $(INTERNAL_HTML),$(ALL_HTML))
 HTML_DEST = $(patsubst static_source/%,static/%,$(HTML_SRC))
-static/%.html: static_source/%.html static_source/head_fields.frag.html static_source/header.frag.html
+static/%.html: static_source/%.html static_source/_*.html
 	./compile_html.sh $< > $@
+html: $(HTML_DEST)
 
-#This stops CSS and HTML from running unless you specify 'make all' explicitly.
+#This stops CSS_DEST and HTML from running unless you specify 'make all' explicitly.
 JS = static/scripts
 static/scripts: static_source/scripts
 	ln -s ../$< $@
+js: $(JS)
 
 
-#$(info ${CSS} ${HTML_DEST} ${JS})	
-all: $(CSS) $(HTML_DEST) $(JS)
+#$(info ${CSS_DEST} ${HTML_DEST} ${JS})	
+all: css js html
 
 
 #Watch existing files, running make when needed.
 watch:
-	make
-	ls $(LESS) | entr make &
-	ls $(HTML_SRC) | entr make &
+	make -j4
+	ls $(ALL_LESS) | entr make css -j4 &
+	ls $(ALL_HTML) | entr make html -j4 &
 	sleep infinity
 	
 clean:
 	rm -f static/styles/*.css
-	rm -f static/styles/*.css.map
 	rm -f static/*.html
 	rm -rf static/scripts

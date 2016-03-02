@@ -1,12 +1,15 @@
 <div id="main-header-bar">
-	<a id="main-menu" href="/"><img src="/images/temp-icon-black.svg" width="30pt" height="30pt"><span>Cityecho</span></a>
+	<a id="main-menu" href="/">
+		<span>Cityecho</span>
+		<img src="/images/temp-icon-black.svg" width="30pt" height="30pt">
+	</a>
 	<span class="vr"></span>
-	<span class="header-title">My Profile</span>
+	<span class="header-title"> <!--filled in by js later--> </span>
 	<span id="header-login-panel" class="logged-out">
 		<span class="vr"></span>
 		<a href="/place?create-new" class="direct-link">Add Your Place</a>
 		<span class="logged-out">
-			<a id="header-sign-up">Sign up</a>
+			<a id="header-sign-up" class="if-logged-out">Sign up</a>
 			<div class="header-auth-form">
 				<label>Email: <input type="text"></label>
 				<label>Password: <input type="password"></label>
@@ -14,7 +17,7 @@
 				<span class="feedback-text"></span>
 			</div>
 		</span>
-		<span class="logged-out">
+		<span class="if-logged-out">
 			<a id="header-log-in">Log in</a>
 			<div class="header-auth-form">
 				<label>Email: <input type="text"></label>
@@ -23,10 +26,10 @@
 				<span class="feedback-text"></span>
 			</div>
 		</span>
-		<span class="logged-in">
+		<span class="if-logged-in">
 			<a id="header-account-name" class="direct-link"></a>
 		</span>
-		<span class="logged-in">
+		<span class="if-logged-in">
 			<a id="header-log-out" class="direct-link">Sign Out</a>
 		</span>
 	</span>

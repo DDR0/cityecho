@@ -133,7 +133,8 @@ DOMContentLoadedPromise.then(function() {
 	
 	
 	var updateLoginFields = function() {
-		document.getElementById('header-login-panel').className = loggedIn() ? 'logged-in' : 'logged-out';
+		//document.getElementById('header-login-panel').className = loggedIn() ? 'logged-in' : 'logged-out';
+		document.body.setAttribute('logged-in', loggedIn());
 		document.getElementById('header-account-name').textContent = 'Welcome, ' + store.get('my/login/name') + '!';
 		document.getElementById('header-account-name').setAttribute('href', '/profile?id=' + store.get('my/login/id'));
 		logEmail.value = store.get('my/login/email');

@@ -1,4 +1,4 @@
-@zi-dialog-box: 1000;
+@import "_zorders";
 
 @header-height: 40pt;
 #main-header-bar {
@@ -92,9 +92,9 @@
 	}
 }
 
-#header-login-panel.logged-in > .logged-out {
+body[logged-in="true"] .if-logged-out {
 	display: none;
 }
-#header-login-panel.logged-out > .logged-in {
+body:not([logged-in="true"]) .if-logged-in {
 	display: none;
 }

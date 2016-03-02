@@ -7,7 +7,7 @@ DOMContentLoadedPromise.then(function() {
 	var updateHeaderTitle = function() {
 		var myProfile = loggedInAs(parseQueryUrl(location.href).id);
 		document.querySelector('#main-header-bar > .header-title')
-			.textContent = myProfile ? 'My Profile' : 'All Properties by Owner';
+			.innerHTML = '<input type="text" placeholder="Where do you want to live?">';
 	};
 	updateHeaderTitle();
 	document.addEventListener('ceGeneralUpdate', updateHeaderTitle);
