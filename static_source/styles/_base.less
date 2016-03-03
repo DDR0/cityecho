@@ -57,3 +57,10 @@ input {
 .direct-link:hover {
 	text-decoration: underline;
 }
+
+body[logged-in="true"] .if-logged-out {
+	display: none;
+}
+body:not([logged-in="true"]) .if-logged-in {
+	display: none;
+}

@@ -1,4 +1,5 @@
 @import "_zorders";
+@import "_colours";
 
 @header-height: 40pt;
 #main-header-bar {
@@ -7,94 +8,89 @@
 	line-height: @header-height;
 	border-bottom: 1px solid lightgrey;
 	font-family: "FreeSansBold", sans-serif;
-}
-#main-header-bar .vr {
-	border-right: 1px solid lightgrey;
-	width: 1px;
-	height: 42pt;
-	transform: translateY(16pt);
-	margin-top: -42pt;
-	display: inline-block;
-}
+	.colors(@text-light, @background-dark);
 
-#main-menu {
-	font-family: "FreeSansBold", sans-serif;
-	font-weight: bold;
-	padding-right: 14pt;
-	padding-left: 14pt;
-	img {
+	.vr {
+		border-right: 1px solid lightgrey;
+		width: 1px;
+		height: 42pt;
+		transform: translateY(16pt);
+		margin-top: -42pt;
+		display: inline-block;
+	}
+
+	#main-menu {
+		font-family: "FreeSansBold", sans-serif;
+		font-weight: bold;
+		padding-right: 14pt;
+		padding-left: 14pt;
+		img {
+			vertical-align: middle;
+		}
+	}
+	#main-menu span {
 		vertical-align: middle;
+		margin-left: 4pt;
+		font-weight: bold;
+		font-size: 125%;
 	}
-}
-#main-menu span {
-	vertical-align: middle;
-	margin-left: 4pt;
-	font-weight: bold;
-	font-size: 125%;
-}
 
-#header-search, .header-title {
-	padding-right: 14pt;
-	padding-left: 14pt;
-}
-
-#header-login-panel {
-	float: right;
-	padding-right: 14pt;
-	a {
-		margin-left: 14pt;
+	#header-search, .header-title {
+		padding-right: 14pt;
+		padding-left: 14pt;
 	}
-}
 
-.header-auth-form {
-	display: none;
-	position: absolute;
-	background: white;
-	padding: 1rem;
-	border: 1px solid black;
-	border-radius: 2px;
-	right: 0px;
-	line-height: initial;
-	z-index: @zi-dialog-box;
-	> label {
+	#header-login-panel {
+		float: right;
+		padding-right: 14pt;
+		a {
+			margin-left: 14pt;
+		}
+	}
+
+	.header-auth-form {
+		display: none;
+		position: absolute;
+		background: white;
+		padding: 1rem;
+		border: 1px solid @text-dark;
+		right: 0px;
+		line-height: initial;
+		z-index: @zi-dialog-box;
+		> label {
+			display: block;
+		}
+		input, button {
+			float: right;
+		}
+	}
+
+	#header-sign-up.open + .header-auth-form {
+		// color: blue;
 		display: block;
 	}
-	input, button {
-		float: right;
+
+	#header-log-in.open + .header-auth-form {
+		display: block;
+		// label { color: blue; }
 	}
-}
 
-#header-sign-up.open + .header-auth-form {
-	color: blue;
-	display: block;
-}
-
-#header-log-in.open + .header-auth-form {
-	display: block;
-	label { color: blue; }
-}
-
-#header-sign-up, #header-log-in, #header-log-out{
-	cursor: pointer;
-}
-
-.header-auth-form {
-	.feedback-text {
-		float: right;
-		padding-right: 7px;
-		font-size: small;
+	#header-sign-up, #header-log-in, #header-log-out{
+		cursor: pointer;
 	}
-	.feedback-text.positive {
-		color: green;
-	}
-	.feedback-text.negative {
-		color: goldenrod;
-	}
-}
 
-body[logged-in="true"] .if-logged-out {
-	display: none;
-}
-body:not([logged-in="true"]) .if-logged-in {
-	display: none;
+	.header-auth-form {
+		.colors(@text-dark, @background-light);
+		.feedback-text {
+			float: right;
+			padding-right: 7px;
+			font-size: small;
+		}
+		.feedback-text.positive {
+			// color: green;
+		}
+		.feedback-text.negative {
+			// color: goldenrod;
+		}
+	}
 }

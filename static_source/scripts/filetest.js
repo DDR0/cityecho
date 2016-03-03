@@ -3,6 +3,9 @@
 "use strict";
 
 DOMContentLoadedPromise.then(function() {
+	initFileInput(document.getElementById('files'), {});
+	function initFileInput(targetElement, opts) {}
+	
 	document.getElementById('in').addEventListener('change', function(e) {
 		var fileInput = this;
 		if(!fileInput.files.length) { return; }

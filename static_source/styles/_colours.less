@@ -1,0 +1,14 @@
+.colors(@foreground; @background) {
+	color: @foreground;
+	a, input                    { opacity: 1; color: @foreground; }
+	::-webkit-input-placeholder { opacity: 1; color: @foreground; }
+	:-ms-input-placeholder      { opacity: 1; color: @foreground; }
+	::-moz-placeholder          { opacity: 1; color: @foreground; }
+	:placeholder-shown          { opacity: 1; color: @foreground; }
+	background-color: @background;
+}
+
+@text-light: #fff;
+@background-dark: #555;
+@text-dark: #555;
+@background-light: #fff;
