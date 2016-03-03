@@ -22,11 +22,13 @@ DOMContentLoadedPromise.then(function() {
 	log.addEventListener('click', function() {
 		log.className = this.className ? '' : 'open';
 		sign.className = '';
+		store.get('my/login/email') ? logPassword.focus() : logEmail.focus();
 	});
 	
 	sign.addEventListener('click', function() {
 		sign.className = this.className ? '' : 'open'; 
 		log.className = '';
+		signEmail.focus();
 	});
 	
 	
