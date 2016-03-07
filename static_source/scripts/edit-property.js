@@ -43,6 +43,9 @@ if(currentPlaceId() !== 'new') {
 		console.log(values[1]);
 		var listingData = values[1];
 		
+		document.body.setAttribute('edit-mode', 
+			loggedInAs(listingData.owner_account_id));
+		
 		Object.keys(listingData).forEach(function(key) {
 			var input = document.querySelector('[field="'+key+'"]');
 			if(!input) { return; }
@@ -52,6 +55,8 @@ if(currentPlaceId() !== 'new') {
 			store.set('property/'+currentPlaceId()+'/field/'+key, listingData[key]);
 			input.value = listingData[key];
 			input.setAttribute('status', 'saved');
+			
+			//input.setAttribute('null-record', listingData[key] === null); //This lets us hide CSS if the view is 'read'.
 		});
 		
 		store.set('property/'+currentPlaceId()+'/field/owner_account_id', listingData['owner_account_id']);
