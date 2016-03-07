@@ -11,25 +11,42 @@ CE_INCLUDE_HEADER
 		
 		<div id="profile">
 			<!--add class 'expands' for the auto-expando js to hook in to, if wanted-->
-			<a id="property-tab" class="main-tab">Properties</a>
-			<a id="account-tab" class="main-tab" selected>My Profile</a>
+			<a id="property-tab" class="main-tab" selected>Properties</a>
+			<a id="account-tab" class="main-tab">My Profile</a>
 			<!-- <span id="property-header-prompt" class="hint">view</span> -->
 			
-			<div id="property-listings" class='tab-content'> 
-				<div>
-					<a href="/edit-property?create-new" class="direct-link">+ add a place</a>
-				</div>
+			<div id="property-listings" class="tab-content"> 
+				<label class="property-filter-preset">
+					<input type="radio" name="property-filter" value="all" checked> 
+					<span>All Properties</span>       
+				</label>
+				<label class="property-filter-preset">
+					<input type="radio" name="property-filter" value="available">   
+					<span>Available Properties</span> 
+				</label>
+				<label class="property-filter-preset">
+					<input type="radio" name="property-filter" value="occupied">    
+					<span>Occupied Properties</span>  
+				</label>
+				<label class="property-filter-preset">
+					<input type="radio" name="property-filter" value="unlisted">    
+					<span>Unlisted Properties</span>  
+				</label>
+				<a href="/edit-property?create-new" class="orange-button">Add Properties</a>
 				
 				<div id='rental-listing-pane'></div>
 				<script id='rental-listing-pane-template' type="text/template">
-					<div class="rental-square">
-						<div class="content">
-							<div class="title">«{"textType":"textarea", "notLogged":"div", "category":"listing", "field":"listing_title" }»</div>
-							<div class="line"></div>
-							<a class="edit-link" href="/place?id=«{"context":"uri component", "field":"id"}»"></a>
-							<div class="line"></div>
-							<div class="rent">«{"inputType":"text", "category":"listing", "field":"monthly_rent", "step":"0.01"}»/mo</div>
-							<div class="occupation">«{"textType":"button", "notLogged":"span", "category":"listing", "field":"status" }»</div>
+					<div class="rental-square-bounding-box"> <!--This is a hack because you can't really style a displayed-as-tr with any degree of success. We need a box around our styled-as-table rows, because the table layout gives us exactly the resizing behaviour we want.-->
+						<div class="rental-square">
+							<img src="/images/place-picture-9.jpg">
+							<div class="fields">
+								<div class="title">«{"textType":"textarea", "notLogged":"div", "category":"listing", "field":"listing_title" }»</div>
+								<div class="line"></div>
+								<a class="edit-link" href="/place?id=«{"context":"uri component", "field":"id"}»"></a>
+								<div class="line"></div>
+								<div class="rent">Monthly Rent: $«{"inputType":"text", "category":"listing", "field":"monthly_rent", "step":"0.01"}»</div>
+								<div class="occupation">Status: «{"textType":"button", "notLogged":"span", "category":"listing", "field":"status" }»</div>
+							</div>
 						</div>
 					</div>
 				</script>
@@ -41,15 +58,19 @@ CE_INCLUDE_HEADER
 			
 
 			<!--TODO: Move to new tab. oo-->
-			<div class='tab-content'>
+			<div id="account-details" class='tab-content'>
 				<h2>Personal Information</h2>
 				
 				<div id="personal-info"></div>
 				<script id="personal-info-template" type="text/template">
-					<div class="personal-listing"><span>Display Name (Public):</span>«{"field":"name", "category":"account", "inputType":"text"}»</div>
-					<div class="personal-listing"><span>Email (Private):</span>«{"field":"email", "category":"account", "inputType":"text"}»</div>
+					<div class="personal-listing"><span>Name:</span>«{"field":"name", "category":"account", "inputType":"text"}»</div>
+					<div class="personal-listing"><span>Email:</span>«{"field":"email", "category":"account", "inputType":"text"}»</div>
 				</script>
 			</div>
 		</div>
+		
+		<footer>
+			©2016 CityEcho
+		</footer>
 	</body>
 </html>

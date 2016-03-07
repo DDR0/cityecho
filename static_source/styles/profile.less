@@ -5,30 +5,49 @@
 
 body {
 	overflow-y: scroll;
+	background-image: url("/images/white-noise-128x128.png");
 	//background-color: #eee;
 	//border: 1px solid red;
 }
+
+footer {
+	height: 6rem;
+	color: @text-light;
+	background-color: @background-dark;
+}
+
+
+
 
 //#property-tab { margin-left: 1rem; }
 
 .main-tab {
 	.no-select;
-	border: 1px solid black;
-	border-bottom-color: transparent;
-	margin-top: 1rem;
+	padding: 0.15rem;
+	padding-top: 0.50rem;
+	padding-bottom: 0.25rem;
+	margin-left: 1rem;
+	&:first-child { margin-left: 8.5rem; }
+	margin-right: 1rem;
 	display: inline-block;
-	width: 10rem;
 	cursor: pointer;
 	user-select: none;
-	padding: 2px;
+	
+	//Selected/inactive tabs
+	color: @border-grey;
+	border-bottom: 5px solid transparent;
 	&[selected] {
-		background: #eee;
+		color: @text-light;
+		border-bottom-color: @text-light;
+		cursor: default;
 	}
 	&:hover {
-		background: #ddd;
+		color: @text-light;
+		border-bottom-color: @text-light;
 	}
 	&:active {
-		background: #ccc;
+		color: @text-light;
+		border-bottom-color: @text-light;
 	}
 }
 
@@ -61,9 +80,17 @@ body {
 }
 
 
-.tab-content {
-	height: 8ex;
-}
+
+
+
+
+
+
+/////////////
+// PROFILE //
+/////////////
+
+
 
 #profile {
   font-family: "FreeSansBold", sans-serif;
@@ -72,6 +99,9 @@ body {
   margin-left: auto;
   margin-right: auto;
   //max-width: 500px;
+  min-height: ~'calc(100vh - 100px)'; //Align with bottom.
+  
+  box-shadow: inset 0px 34px 0px 0px @background-dark;
 }
 
 h2 {
@@ -85,73 +115,96 @@ h2 {
 
 @listing-money-display-width: 5rem;
 #rental-listing-pane {
-	//display: table-row;
-	//line-height: 0;
-	//display: inline-block;
-	//background-color: #eee;
-	//border: 1px solid #ddd;
+	display: block;
+	position: relative;
+	background-color: #fdfdfd;
+	width: 60%;
+	left: 30%;
+	margin-top: 2rem;
+	margin-bottom: 2rem;
+	max-width: 800px;
+	min-width: 400px;
+}
+
+.rental-square-bounding-box {
+	display: table;
+	border: 1px solid lighten(@border-grey, 25%);
+	border-radius: 1px;
+	padding: 1% 2%;
+	margin-top: 2%;
 }
 
 .rental-square {
-	float:left;
+	display: table-row;
 	position: relative;
-	width: 16rem;
-	padding-bottom: 16rem; /* = width for a 1:1 aspect ratio */
-	margin: 1rem;
-	border: 1px solid #ddd;
-	background-size: cover;
-	background-position: 50% 50%;
-	background-image: url("/images/place-picture-9.jpg");
-	overflow: hidden;
-	&:nth-child(2n) {
-		background-image: url("/images/place-picture-4.jpg");
+	box-sizing: border-box;
+	width: 100%;
+	padding: 1%;
+	margin-top: 1rem;
+	margin-bottom: 1rem;
+	border: 1px solid @border-grey;
+	
+	> * {
+		display: table-cell;
+		vertical-align: middle;
 	}
-	@cropColour: rgba(255, 255, 255, 1);
-	.content {
-		position:absolute;
-		height:100%;
-		width:100%;
-		//background-color: rgba(255, 255, 255, 0.350);
+	
+	img {
+		@image-width: 120px;
+		height: @image-width;
+		width: 3/2*@image-width;
 	}
-	.title {
-		overflow: hidden;
-		height: 17.5%; //about two lines of text
-		background-color: @cropColour; //Firefox doesn't draw two layers of opacity of the same opacity value correctly.
-		> textarea {
-			min-height: 100%;
-			font-size: 100% 
+	
+	.fields {
+		//width: ~'calc(100% - 2% - @{image-width})'; //2% for margin. Doesn't work, scales wrong.
+		width: 100%; //expand to take up as much room as the picture leaves us
+		padding-left: 10px; //controls the spacing between text and image; added to border-spacing.
+		> * {
+			margin-top: 0.75rem;
+			margin-bottom: 0.75rem;
 		}
-	}
-	.line {
-		height: 0;
-		width: 100%;
-		border-bottom: 1px solid white;
-		margin-bottom: -1px;
-	}
-	.edit-link {
-		width:100%;
-		height: calc(80% - 17.5%);
-		padding-top: 3.25rem; //roughly center the text
-		display: block;
-		text-align: center;
-		font-size: 300%;
-		background-color: rgba(255, 255, 255, 0);
-		&:hover { 
-			background-color: rgba(255, 255, 255, 0.351); 
-		}
-	}
-	.rent {
-		height: 10%;
-		padding-top: 2%;
-		background-color: @cropColour;
-		> input { width: 6rem; }
-	}
-	.occupation {
-		height: 11%; //Add an extra percent of height, because firefox is short one pixel of background cover.
-		background-color: @cropColour;
-		padding-left: 5px;
 	}
 }
+
+
+
+.property-filter-preset {
+	.no-select;
+	position: fixed;
+	margin-left: ~'calc(20% - 120px)';
+	
+	//Quick filters
+	padding: 10px;
+	@top: 50px;
+	@step: 45px;
+	&:nth-child(1) { margin-top: @top + @step*0; }
+	&:nth-child(2) { margin-top: @top + @step*1; }
+	&:nth-child(3) { margin-top: @top + @step*2; }
+	&:nth-child(4) { margin-top: @top + @step*3; }
+	color: @border-grey;
+	> input {
+		display: none;
+		&:checked + * { color: black; }
+	}	
+}
+
+.orange-button {
+	.no-select;
+	position: fixed;
+	margin-left: ~'calc(20% - 120px)';
+	margin-top: 300px;
+	border-radius: 8px;
+	color: @text-light;
+	font-weight: bold; //TODO: remove this, use a bold font?
+	background-color: #f69a1f;
+	box-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.5);
+	border: solid 1px #f8d780;
+	padding: 0.6rem 1.5rem 0.5rem 1.5rem;
+}
+
+
+
+
 
 textarea {
 	width: 100%; //-1px to allow for border effect
@@ -175,7 +228,24 @@ input {
 	font-size: 150%;
 }
 
+
+
+
+
+
+
+
+/////////////////////
+// ACCOUNT DETAILS //
+/////////////////////
+
+
+
+#account-details {
+	padding-top: 1rem;
+}
+
 .personal-listing > *:first-child {
 	display: inline-block;
-	width: 12rem;
+	width: 4rem;
 }
