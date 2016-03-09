@@ -3,6 +3,8 @@
 // This server exposes the database to the web.
 
 "use strict";
+//Consider using Bluebird for vastly improved promises. https://github.com/petkaantonov/bluebird
+
 const developmentMode = !!((process.env.CE_ENV||'').indexOf('local')+1);
 console.log(`Started CityEcho API 0.1 with NodeJS ${process.version} in ${developmentMode?'development mode':'production mode'}.`);
 
@@ -60,37 +62,96 @@ console.log('aws config', awsConfig);
 
 //Separate DB read/write connections, makes it easier for me to avoid accidentally updating something.
 info(`Using local database: ${useLocalDB}. Connecting…`);
-const conRead = sql.createConnection(
-	useLocalDB ? { 
-		database: dbName, 
-		user: 'ce-setup-script',
-		password:'cKGOaaDh69uYURp4aYsmNDbpcbxVgl',
-	} : {
-		host: 'ce.cxv7uvqo0pde.us-west-2.rds.amazonaws.com',
-		database: dbName, 
-		user: 'super',
-		password:'JwsvITBoH3JClaILDlzIomw8MqhfSE',
-	}
-);
-const conWrite = sql.createConnection(
-	useLocalDB ? { 
-		database: dbName, 
-		user: 'ce-api-writer',
-		password:'hiKB-vx2SDAuN7K--s_Sl6P4QW5m7A',
-	} : { 
-		host: 'ce.cxv7uvqo0pde.us-west-2.rds.amazonaws.com',
-		database: dbName, 
-		user: 'super',
-		password:'JwsvITBoH3JClaILDlzIomw8MqhfSE',
-	}
-);
-info('Connected to DB.');
 
+var conRead, conWrite;
+
+establishDBConnection();
+function establishDBConnection() {
+	establishDBReadConnection();
+	establishDBWriteConnection();
+}
+
+var haveDBReadConnection = false;
+var _dbReadConnectionRetryTimout = 0;
+function establishDBReadConnection() {
+	conRead = sql.createConnection(
+		useLocalDB ? { 
+			database: dbName, 
+			user: 'ce-setup-script',
+			password:'cKGOaaDh69uYURp4aYsmNDbpcbxVgl',
+		} : {
+			host: 'ce.cxv7uvqo0pde.us-west-2.rds.amazonaws.com',
+			database: dbName, 
+			user: 'super',
+			password:'JwsvITBoH3JClaILDlzIomw8MqhfSE',
+		}
+	);
+	
+	conRead.config.namedPlaceholders = true;
+	
+	conRead.connect(function(err) {
+		if (err) { 
+			console.error(`DB Connection Error (reconnecting in ${_dbReadConnectionRetryTimout}ms)`); 
+			_dbReadConnectionRetryTimout = (_dbReadConnectionRetryTimout||125)*2;
+			setTimeout(establishDBReadConnection, Math.min(_dbReadConnectionRetryTimout, 10000));
+			return;
+		}
+		console.log(`Connected to DB. (reader ${conRead.threadId}/${conRead.sequenceId})`); //threadId seems to be populated after this call, so it's null here.
+		haveDBReadConnection = true;
+		_dbReadConnectionRetryTimout = 0;
+	});
+	
+	conRead.on('error', function(err) {
+		if(err.code === 'PROTOCOL_CONNECTION_LOST') { //Thrown by the database when the connection was lost.
+			haveDBReadConnection = false;
+			establishDBReadConnection();
+		}
+		console.error('db read error:', err);
+	});
+}
+
+var haveDBWriteConnection = false;
+var _dbWriteConnectionRetryTimout = 0;
+function establishDBWriteConnection() {
+	conWrite = sql.createConnection(
+		useLocalDB ? { 
+			database: dbName, 
+			user: 'ce-api-writer',
+			password:'hiKB-vx2SDAuN7K--s_Sl6P4QW5m7A',
+		} : { 
+			host: 'ce.cxv7uvqo0pde.us-west-2.rds.amazonaws.com',
+			database: dbName, 
+			user: 'super',
+			password:'JwsvITBoH3JClaILDlzIomw8MqhfSE',
+		}
+	);
+	
+	conWrite.config.namedPlaceholders = true;
+
+	conWrite.connect(function(err) {
+		if (err) { 
+			console.error(`DB Connection Error (reconnecting in ${_dbWriteConnectionRetryTimout}ms)`); 
+			_dbWriteConnectionRetryTimout = (_dbWriteConnectionRetryTimout||125)*2;
+			setTimeout(establishDBWriteConnection, Math.min(_dbWriteConnectionRetryTimout, 10000));
+			return;
+		}
+		console.log(`Connected to DB. (writer ${conWrite.threadId}/${conWrite.sequenceId})`);
+		haveDBWriteConnection = true;
+		_dbWriteConnectionRetryTimout = 0;
+	});
+	
+	conWrite.on('error', function(err) {
+		if(err.code === 'PROTOCOL_CONNECTION_LOST') { //Thrown by the database when the connection was lost.
+			haveDBWriteConnection = false;
+			establishDBWriteConnection();
+		}
+		console.error('db write error:', err);
+	});
+}
 
 // Promise Sql (Read/Write) Execution: Given a query and optional params, return a promise for an executed sql query.
 // This works around the issue of having to manually check query success in each callback. Probably,
 //   during normal use, this wouldn't be an issue because you'd perform one query to get the results you need.
-conRead.config.namedPlaceholders = true;
 const psrExec = (query, params)=>{
 	return new Promise((resolve, reject)=>{
 		sqlStatementLogging && info('sql psrExec executing:', query, 'with', params||{});
@@ -103,7 +164,6 @@ const psrFunc = func=>{
 		conRead[func]((e,val)=>e ? reject(e) : resolve(val) );
 	});
 };
-conWrite.config.namedPlaceholders = true;
 const pswExec = (query, params)=>{
 	return new Promise((resolve, reject)=>{
 		sqlStatementLogging && info('sql pswExec executing:', query, 'with', params||{});
@@ -164,6 +224,14 @@ function respondToHttpRequest(req, res) {
 		log(`Processing request for “${req.url}”…`);
 		//log('Headers are:', req.headers);
 		
+		if(!haveDBReadConnection || !haveDBWriteConnection) { 
+			console.log(`Database connection error. (read is ${haveDBReadConnection?'up':'down'}, write is ${haveDBWriteConnection?'up':'down'})`); 
+			res.writeHead(500, { 'Content-Type': 'text/plain', }),
+			res.write('database connection error'),
+			res.end();
+			return;
+		}
+		
 		if(req.domain !== null) {
 			warn('Incorrect API accessor domain; accessed by something other than nginx?', req.url);
 			res.writeHead(403, { 'Content-Type': 'text/plain', }),
@@ -199,15 +267,15 @@ function respondToHttpRequest(req, res) {
 		}
 		
 		const _userToken = parseCookies(req.headers.cookie).authToken;
-		const authPromise = actionData[req.method].authed ? //_userToken
+		const getAuthTokenData = actionData[req.method].authed ? //_userToken
 			_userToken ? 
 				signedToken.decode(_userToken).catch(()=>Promise.reject(new Error('logged out'))) :
 				Promise.reject(new Error('logged out')) :
 			Promise.resolve({});
 			
-		authPromise
-		.then(getBodyPromise(req, parsedUrl.params))
-		.then(auth=>actionData[req.method].action(parsedUrl.params, auth))
+		getAuthTokenData
+		.then(getRequestBodyContent(req, parsedUrl.params))
+		.then(auth=>actionData[req.method].action(parsedUrl.params, auth)) //Note: params isn't filled from body if we bind() here.
 		.then(data=>{
 			if(!data) { throw new Error('No data produced from API action. (Must be at least an empty map.)'); }
 			sqlStatementLogging && info('response successful:', data);
@@ -238,7 +306,7 @@ function respondToHttpRequest(req, res) {
 				res.write('{reason: "logged out"}');
 				res.end();
 			} else {
-				error('response generation failed:', reason.code || 'no_code', reason, reason.stack);
+				error(`response generation failed for ${parsedUrl.action}:\n${reason.stack}`);
 				res.writeHead(500, { 'Content-Type': 'text/plain', }), res.end();
 			}
 		});
@@ -251,7 +319,7 @@ function respondToHttpRequest(req, res) {
 
 
 //Return a promise which resolves only when the paramsObject has been populated with the post data. The promise itself is an identity function because we need the auth data for the next step.
-function getBodyPromise(req, paramsObject) {
+function getRequestBodyContent(req, paramsObject) {
 	const bodyDataPromise = new Promise((resolve, reject) => {
 		if(req.method !== 'POST') { resolve(); }
 		else {
@@ -468,25 +536,6 @@ function getListingById(params) {
 	`, params)
 	.then(r=>r[0]||{});
  }
-
-
-
-
-//This allows for an enumeration attack. However, until we have login, it'll have to do.
-function getAccountByEmail(params) { 
-	return psrExec(`
-		select id, name, email 
-		from accounts 
-		where email = :email
-	`, params)
-	.then(r=>r[0]||{}); 
-}
-
-
-
-function getUserIds(params) { return psrExec(`
-	select * from accounts;	
-`); }
 
 
 
