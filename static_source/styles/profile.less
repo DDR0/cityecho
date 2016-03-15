@@ -181,18 +181,26 @@ h2 {
 	&:nth-child(2) { margin-top: @top + @step*1; }
 	&:nth-child(3) { margin-top: @top + @step*2; }
 	&:nth-child(4) { margin-top: @top + @step*3; }
-	color: @border-grey;
-	> input {
-		display: none;
-		&:checked + * { color: black; }
+	
+	span { 
+		color: @border-grey;
+		cursor: pointer; 
+	}
+	input:checked + span { 
+		color: black; 
+		cursor: default;
 	}	
+	
+	input { display: none; }
 }
 
 .orange-button {
 	.no-select;
+	
 	position: fixed;
 	margin-left: ~'calc(20% - 120px)';
 	margin-top: 300px;
+	
 	border-radius: 8px;
 	color: @text-light;
 	font-weight: bold; //TODO: remove this, use a bold font?
@@ -200,6 +208,46 @@ h2 {
 	box-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.5);
 	border: solid 1px #f8d780;
 	padding: 0.6rem 1.5rem 0.5rem 1.5rem;
+	cursor: pointer;
+	
+	&:active {
+		box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.5);
+		transform: translateY(1px);
+	}
+}
+
+.red-button {
+	.no-select;
+	
+	border-radius: 2px;
+	color: @text-light;
+	font-weight: bold; //TODO: remove this, use a bold font?
+	background-color: #fa3e45;
+	border: solid 1px #979797;
+	box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.5);
+	padding: 0.3rem 0.75rem 0.25rem 0.75rem;
+	cursor: pointer;
+	
+	&:active {
+		box-shadow: 0 0.5px 1px 0 rgba(0, 0, 0, 0.5);
+		transform: translateY(0.5px);
+	}
+	
+	&:focus { outline: none; }
+	&::-moz-focus-inner {border:0;}
+}
+
+.green-button {
+	.red-button;
+	background-color: #5fbc03;
+}
+
+.occupation[status="Occupied"] > button {
+	.red-button
+}
+
+.occupation[status="Vacant"] > button {
+	.green-button
 }
 
 
@@ -226,6 +274,23 @@ input {
 
 .tab-content > h2 {
 	font-size: 150%;
+}
+
+
+
+.status-calendar {
+	position: absolute;
+	background-color: white;
+	box-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.5);
+	border: solid 1px #979797;
+}
+
+.status-calendar-header {
+	padding: 0.5rem;
+}
+
+.status-calendar-delist-button {
+	float: right;
 }
 
 

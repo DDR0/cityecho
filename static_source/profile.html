@@ -3,8 +3,10 @@
 	<head>
 CE_INCLUDE_HEAD_FIELDS
 		<title>My Profile - Cityecho Demo</title>
-		<link rel="stylesheet" type="text/css" href="/styles/profile.css">
+		<script src="/scripts/libraries/pikaday.0a654ac2f282fac11f66b4f380fe1d0468312f7e.js"></script>
 		<script src="/scripts/profile.js"></script>
+		<link rel="stylesheet" type="text/css" href="/styles/profile.css">
+		<link rel="stylesheet" type="text/css" href="/styles/pikaday.0a654ac2f282fac11f66b4f380fe1d0468312f7e.css.css">
 	</head>
 	<body>
 CE_INCLUDE_HEADER
@@ -45,7 +47,7 @@ CE_INCLUDE_HEADER
 								<a class="edit-link" href="/place?id=«{"context":"uri component", "field":"id"}»"></a>
 								<div class="line"></div>
 								<div class="rent">Monthly Rent: $«{"inputType":"text", "category":"listing", "field":"monthly_rent", "step":"0.01"}»</div>
-								<div class="occupation">Status: «{"textType":"button", "notLogged":"span", "category":"listing", "field":"status" }»</div>
+								<div class="occupation" status="«{"context":"attribute", "field":"status"}»">Status: «{"textType":"button", "notLogged":"span", "category":"listing", "field":"status"}»</div>
 							</div>
 						</div>
 					</div>

@@ -1,5 +1,5 @@
 /* eslint-env browser */
-/* global Promise, google, eventPromise, getJsonPromise, DOMContentLoadedPromise, loggedInAs, store, parseQueryUrl, renderFromTemplate */
+/* global Promise, google, eventPromise, getJsonPromise, DOMContentLoadedPromise, loggedInAs, store, parseQueryUrl, renderFromTemplate, Pikaday*/
 "use strict";
 
 
@@ -27,6 +27,7 @@ function initializeTextareaHeightEvents(target) {
 	});
 }
 
+
 function initializeSaveEvents(target) {
 	[].forEach.call(target.querySelectorAll('input, textarea'), function(input) {
 		//TODO: Buffer this so it doesn't fire every character changed.
@@ -38,6 +39,53 @@ function initializeSaveEvents(target) {
 				'&value='+encodeURIComponent(input.value)+
 				'&id='+encodeURIComponent(input.getAttribute('id'))
 			);
+		});
+	});
+}
+
+
+function initializeRentalStatusButtons(target) {
+	[].forEach.call(target.getElementsByTagName('button'), function(statusButton) {
+		statusButton.addEventListener('click', function() {
+			
+			//Set up elements for datepicker.
+			var dpClose = document.createElement('div');
+			dpClose.className = "status-calendar-close";
+			document.body.appendChild(dpClose); //TO DO: Make this take up the full window, absolutely, and then make click close everything.
+			
+			var dpDelistButton = document.createElement('button');
+			dpDelistButton.textContent = "Delist";
+			dpDelistButton.className = "status-calendar-delist-button";
+			
+			var dpHeader = document.createElement('div');
+			dpHeader.textContent = "This property will be available as of:";
+			dpHeader.className = "status-calendar-header";
+			dpHeader.appendChild(dpDelistButton);
+						
+			var calendar = new Pikaday({
+				numberOfMonths: 2,
+				onSelect: function(date) {
+					console.log(date, calendar.toString());
+				}
+			});
+			
+			var dpRoot = document.createElement('div');
+			dpRoot.appendChild(dpHeader);
+			dpRoot.appendChild(calendar.el);
+			var buttonRect = statusButton.getBoundingClientRect();
+			dpRoot.setAttribute('class', 'status-calendar');
+			document.body.appendChild(dpRoot);
+			var dpRect = dpRoot.getBoundingClientRect();
+			var dpLeft = Math.max(0, Math.floor(Math.min(document.body.clientWidth - dpRect.width, buttonRect.left))) + document.body.scrollLeft; //keep calendars in window to avoid unneeded scrolling
+			var dpTop = Math.max(0, Math.floor(Math.min(window.innerHeight - dpRect.height, buttonRect.bottom))) + document.body.scrollTop;
+			dpRoot.setAttribute('style',
+				 'left: '+dpLeft+'px; '
+				+'top: '+dpTop+'px; '
+			);
+			
+			dpClose.addEventListener('click', function() {
+				
+			});
 		});
 	});
 }
@@ -80,6 +128,7 @@ function updatePropertyDisplay() {
 	var rentalPane = renderFromTemplate('rental-listing-pane', rentalJson);
 	initializeTextareaHeightEvents(rentalPane);
 	initializeSaveEvents(rentalPane);
+	initializeRentalStatusButtons(rentalPane);
 }
 
 

@@ -3,10 +3,26 @@
 // This server exposes the database to the web.
 
 "use strict";
-//Consider using Bluebird for vastly improved promises. https://github.com/petkaantonov/bluebird
+
+const bunyan = require('bunyan');
+const log = bunyan.createLogger({
+	name: 'ce-api',
+	serializers: {
+		err: bunyan.stdSerializers.err,
+		req: bunyan.stdSerializers.req,
+	}
+});
 
 const developmentMode = !!((process.env.CE_ENV||'').indexOf('local')+1);
-console.log(`Started CityEcho API 0.1 with NodeJS ${process.version} in ${developmentMode?'development mode':'production mode'}.`);
+log.info({nodeVersion:process.version, developmentMode}, 'cityecho api started');
+
+const Promise = require('bluebird');
+//developmentMode && Promise.longStackTraces();
+developmentMode && Promise.config({
+	warnings: true,
+	longStackTraces: true,
+	monitoring: true,
+});
 
 const url = require('url');
 
@@ -28,10 +44,6 @@ const scryptParams = scrypt.paramsSync(scryptParamExecutionTime);
 
 const ERR_COULD_NOT_CONNECT_TO_DATABASE = -1; //Todo: Switch to reconnection-based failure handler instead of just bailing.
 
-const info = console.info.bind(console);
-const log = console.log.bind(console);
-const warn = console.warn.bind(console);
-const error = console.error.bind(console);
 const dump = (tag,dat)=>dat?(log(tag,dat),dat):(dat=tag,log(dat),dat);
 
 const assertTruthy = val=>{ if(val) return val; else throw new Error('falsey'); };
@@ -56,12 +68,12 @@ if (!developmentMode) {
 	awsConfigLines.find(line => 
 		awsConfig.AWS_ACCESS_KEY_ID = (/aws_access_key_id = (.+)/.exec(line)||[])[1]);
 }
-console.log('aws config', awsConfig);
+log.info({awsConfig}, 'aws config');
 
 
 
 //Separate DB read/write connections, makes it easier for me to avoid accidentally updating something.
-info(`Using local database: ${useLocalDB}. Connecting…`);
+log.info({useLocalDB}, 'connecting to DB');
 
 var conRead, conWrite;
 
@@ -91,12 +103,12 @@ function establishDBReadConnection() {
 	
 	conRead.connect(function(err) {
 		if (err) { 
-			console.error(`DB Connection Error (reconnecting in ${_dbReadConnectionRetryTimout}ms)`); 
+			log.info({retryMs:_dbReadConnectionRetryTimout, type:'reader'}, 'reconnectiog to DB'); 
 			_dbReadConnectionRetryTimout = (_dbReadConnectionRetryTimout||125)*2;
 			setTimeout(establishDBReadConnection, Math.min(_dbReadConnectionRetryTimout, 10000));
 			return;
 		}
-		console.log(`Connected to DB. (reader ${conRead.threadId}/${conRead.sequenceId})`); //threadId seems to be populated after this call, so it's null here.
+		log.info({type:'reader', threadId:conRead.threadId, sequenceId:conRead.sequenceId}, 'connected to DB'); //threadId seems to be populated after this call, so it's null here.
 		haveDBReadConnection = true;
 		_dbReadConnectionRetryTimout = 0;
 	});
@@ -106,7 +118,7 @@ function establishDBReadConnection() {
 			haveDBReadConnection = false;
 			establishDBReadConnection();
 		}
-		console.error('db read error:', err);
+		log.info({err, type:'reader'}, 'db connection error');
 	});
 }
 
@@ -130,12 +142,12 @@ function establishDBWriteConnection() {
 
 	conWrite.connect(function(err) {
 		if (err) { 
-			console.error(`DB Connection Error (reconnecting in ${_dbWriteConnectionRetryTimout}ms)`); 
+			log.info({retryMs:_dbWriteConnectionRetryTimout, type:'writer'}, 'reconnectiog to DB'); 
 			_dbWriteConnectionRetryTimout = (_dbWriteConnectionRetryTimout||125)*2;
 			setTimeout(establishDBWriteConnection, Math.min(_dbWriteConnectionRetryTimout, 10000));
 			return;
 		}
-		console.log(`Connected to DB. (writer ${conWrite.threadId}/${conWrite.sequenceId})`);
+		log.info({type:'writer', threadId:conWrite.threadId, sequenceId:conWrite.sequenceId}, 'connected to DB');
 		haveDBWriteConnection = true;
 		_dbWriteConnectionRetryTimout = 0;
 	});
@@ -145,7 +157,7 @@ function establishDBWriteConnection() {
 			haveDBWriteConnection = false;
 			establishDBWriteConnection();
 		}
-		console.error('db write error:', err);
+		log.info({err, type:'writer'}, 'db connection error');
 	});
 }
 
@@ -154,25 +166,25 @@ function establishDBWriteConnection() {
 //   during normal use, this wouldn't be an issue because you'd perform one query to get the results you need.
 const psrExec = (query, params)=>{
 	return new Promise((resolve, reject)=>{
-		sqlStatementLogging && info('sql psrExec executing:', query, 'with', params||{});
+		sqlStatementLogging && log.info({query, params:params||{}, type:'read'}, 'sql query');
 		conRead.execute(query, params, (e,val)=>e ? reject(e) : resolve(val) );
 	});
 };
 const psrFunc = func=>{
 	return new Promise((resolve, reject)=>{
-		sqlStatementLogging && info(`sql psrFunc ${func}`);
+		sqlStatementLogging && log.info({func, type:'read'}, `sql funcion`);
 		conRead[func]((e,val)=>e ? reject(e) : resolve(val) );
 	});
 };
 const pswExec = (query, params)=>{
 	return new Promise((resolve, reject)=>{
-		sqlStatementLogging && info('sql pswExec executing:', query, 'with', params||{});
+		sqlStatementLogging && log.info({query, params:params||{}, type:'write'}, 'sql query');
 		conWrite.execute(query, params, (e,val)=>e ? reject(e) : resolve(val) );
 	});
 };
 const pswFunc = func=>{
 	return new Promise((resolve, reject)=>{
-		sqlStatementLogging && info(`sql pswFunc ${func}`);
+		sqlStatementLogging && log.info({func, type:'write'}, `sql funcion`);
 		conWrite[func]((e,val)=>e ? reject(e) : resolve(val) );
 	});
 };
@@ -216,16 +228,16 @@ const signedToken = {
 //Set up the http interface for nginx.
 const srv = http.createServer(respondToHttpRequest);
 srv.listen(httpPort);
-info(`Started listening on “http://localhost:${httpPort}”.`);
+log.info({url:`http://localhost:${httpPort}`}, 'API URL');
 
 function respondToHttpRequest(req, res) {
 	try {
 		
-		log(`Processing request for “${req.url}”…`);
-		//log('Headers are:', req.headers);
+		var reqId = newDatabaseId();
+		log.info({reqId, req:req}, 'processing new request');
 		
 		if(!haveDBReadConnection || !haveDBWriteConnection) { 
-			console.log(`Database connection error. (read is ${haveDBReadConnection?'up':'down'}, write is ${haveDBWriteConnection?'up':'down'})`); 
+			log.info({read:haveDBReadConnection?'up':'down', write:haveDBWriteConnection?'up':'down'}, 'DB connection error');
 			res.writeHead(500, { 'Content-Type': 'text/plain', }),
 			res.write('database connection error'),
 			res.end();
@@ -233,7 +245,7 @@ function respondToHttpRequest(req, res) {
 		}
 		
 		if(req.domain !== null) {
-			warn('Incorrect API accessor domain; accessed by something other than nginx?', req.url);
+			log.warn({reqId}, 'API accessor domain not null'); //Should be set to null by nginx.
 			res.writeHead(403, { 'Content-Type': 'text/plain', }),
 			res.write('incorrect API accessor'),
 			res.end();
@@ -243,7 +255,7 @@ function respondToHttpRequest(req, res) {
 		if(req.headers.referer) {
 			const reqUrl = url.parse(req.headers.referer); //This ought to be the page that kicked off the request, and checking this /ought/ to prevent xsrf.
 			if(!['cityecho.in', 'cityecho.ca', 'localhost', '70.79.49.115', '174.6.132.180'].find(n=>n===reqUrl.hostname)) { 
-				warn(`Unknown referrer domain ${reqUrl.hostname}.`);
+				log.warn({reqId, hostname:reqUrl.hostname}, 'unknown referrer domain');
 				res.writeHead(403, { 'Content-Type': 'text/plain', }),
 				res.write('unknown domain'),
 				res.end();
@@ -253,13 +265,16 @@ function respondToHttpRequest(req, res) {
 		
 		const parsedUrl = parseQueryUrl(req.url);
 		if(!(parsedUrl.action in actions)) { 
-			console.log('Unknown API method', parsedUrl.action);
-			throw new Error('Unknown API method.'); 
+			log.info({reqId, action:parsedUrl.action}, 'unknown API action');
+			res.writeHead(500, { 'Content-Type': 'text/plain', }),
+			res.write('unknown action'),
+			res.end();
+			return;
 		}
 		const actionData = actions[parsedUrl.action];
 		
 		if(0 > Object.keys(actionData).indexOf(req.method)) {
-			warn(`unsupported HTTP method ${req.method} for ${parsedUrl.action}`);
+			log.info({reqId, action:parsedUrl.action, method:req.method}, 'unsupported HTTP method for action');
 			res.writeHead(405, { 'Content-Type': 'text/plain', }),
 			res.write('unsupported HTTP method'),
 			res.end();
@@ -278,7 +293,7 @@ function respondToHttpRequest(req, res) {
 		.then(auth=>actionData[req.method].action(parsedUrl.params, auth)) //Note: params isn't filled from body if we bind() here.
 		.then(data=>{
 			if(!data) { throw new Error('No data produced from API action. (Must be at least an empty map.)'); }
-			sqlStatementLogging && info('response successful:', data);
+			sqlStatementLogging && log.info({data}, 'response successful');
 			
 			if(data._authTokenCookie !== undefined) {
 				res.writeHead(200, { 
@@ -298,7 +313,7 @@ function respondToHttpRequest(req, res) {
 			res.write(JSON.stringify(data));
 			res.end();
 			
-			info(`Sent ${Object.keys(data).length} elements in response to “${req.url}”.`);
+			log.info({reqId, elementCount:Object.keys(data).length, url:req.url}, 'response successful');
 		})
 		.catch(reason=>{
 			if(reason.message === 'logged out') {
@@ -306,13 +321,13 @@ function respondToHttpRequest(req, res) {
 				res.write('{reason: "logged out"}');
 				res.end();
 			} else {
-				error(`response generation failed for ${parsedUrl.action}:\n${reason.stack}`);
+				req.error({reqId, action:parsedUrl.action, err:reason}, 'response promise failed'); //see reason.stack for error stack?
 				res.writeHead(500, { 'Content-Type': 'text/plain', }), res.end();
 			}
 		});
 		
-	} catch (e) {
-		error('response preparation failed:', e, e.stack);
+	} catch (err) {
+		req.error({reqId, err}, 'response preperation failed');
 		res.writeHead(500, { 'Content-Type': 'text/plain', }), res.end();
 	}
 }
@@ -370,11 +385,11 @@ function parseQueryUrl(url) {
 		.forEach(p => query_parts[p[0]] = decodeURIComponent(p[1]) );
 	
 	if(path_parts[0] !== '' || path_parts[1] !== 'api' || path_parts[2] !== '0.1') {
-		console.error('bad api url path; bad accessor?', url);
+		log.info({url}, 'bad api url path; bad accessor?');
 		throw new Error('bad api url');
 	}
 	if(url_parts.length > 3 || path_parts.length !== 4) {
-		console.error('bad api url; must have 1 or 2 parts', url);
+		log.info({url}, 'bad api url; must have 1 or 2 parts');
 		throw new Error('malformed api url');
 	}
 	
@@ -630,7 +645,7 @@ const fieldDatabaseTable = (category, field) => ({ //proto must be null or else 
 }[category]||{})[field];
 
 function setSingleValue(params, auth) {
-	console.log('setting', params, '\nwith', auth);
+	log.info({params, auth}, 'setting single value');
 	checkRequiredParamsExist(params, {'field':true, 'category':true, 'id':true, 'value':true});
 	
 	if(params.category === 'listing') {
@@ -665,7 +680,7 @@ function _setSingleListingValue(params, auth) {
 }
 
 function createListing(params, auth) {
-	console.log('creating new listing', params, auth);
+	log.info({params, auth}, 'creating new listing');
 	checkRequiredParamsExist(params, { 
 		'listing_title':true, 
 		'monthly_rent':true, 
@@ -788,7 +803,7 @@ function createAccount(params) {
 }
 
 function getNewLoginToken(params, auth) {
-	console.log('refreshing login token for', auth);
+	log.info({auth}, 'refreshing login token');
 	
 	return signedToken.login({id:auth.id, role:'user'})
 	.then(cred=>({ _authTokenCookie: cred }));
@@ -798,13 +813,13 @@ function getNewLoginToken(params, auth) {
 
 
 function addPropertyPicture(params, auth) {
-	console.log('adding picture');
+	log.info('adding picture');
 	checkRequiredParamsExist(params, {'id':true, 'image':true});
 	
 	let image = params.image;
 	const imageHeader = 'data:image/jpeg;base64,';
 	if(image.slice(0, imageHeader.length) !== imageHeader) {
-		console.info(`${imageHeader} and ${image.slice(0, imageHeader.length)} don't match.`);
+		log.warn({imageHeader:image.slice(0, imageHeader.length)}, 'unexpected image dataurl header');
 		throw new Error('Invalid image header.');
 	}
 	
@@ -822,14 +837,15 @@ function addPropertyPicture(params, auth) {
 			const mv = spawn(
 				'aws',
 				['s3', 'mv', '--acl', 'public-read', `.image_cache/${auth.id}/${id}.jpeg`, `s3://cityecho-pictures/${auth.id}/${id}.jpeg`], 
-				{env:awsConfig} );
+				{env: awsConfig} 
+			);
 			mv.stdout.on('data', data => stdout += data);
 			mv.stderr.on('data', data => stderr += data);
 			mv.on('close', code => {
 				if(code) { 
-					console.log(`code: ${code}`, `out: ${stdout}`, `err: ${stderr}`, `cwd: ${process.cwd()}`);
-					reject(code); }
-				else { resolve(stdout); }
+					log.error({code, stdout, stderr, cwd:process.cwd, cmd:mv.spawnargs}, 's3 upload failed');
+					reject(code); 
+				} else { resolve(stdout); }
 			});
 		});	
 	} })

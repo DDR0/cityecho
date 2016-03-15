@@ -1,25 +1,36 @@
 {
   "name": "cityecho",
   "version": "0.0.1",
-  "description": "CityEcho website",
+  "description": "The CityEcho API",
   "dependencies": {
-    "jsonwebtoken": "^5.5.4",
-    "log4js": "^0.6.29",
-    "mysql2": "^0.15.8",
-    "scrypt": "^5.4.1"
+    "jsonwebtoken": "~5.5.4",
+    "mysql2": "~0.15.8",
+    "scrypt": "~5.4.1",
+    "bunyan": "~1.7.1",
+    "bluebird": "~3.3.4"
   },
-  "devDependencies": {},
+  "devDependencies": {
+  },
   "scripts": {
     "test": "make"
   },
-  "author": "David Roberts",
-  "license": "UNLICENSED",
+  "author": "CityEcho",
+  "license": "commercial",
   "private": true,
   "eslintConfig": {
     "rules": {
-      "no-mixed-spaces-and-tabs": [2, "smart-tabs"],
-      "linebreak-style": [2,"unix"],
-      "semi": [2,"always"],
+      "no-mixed-spaces-and-tabs": [
+        2,
+        "smart-tabs"
+      ],
+      "linebreak-style": [
+        2,
+        "unix"
+      ],
+      "semi": [
+        2,
+        "always"
+      ],
       "comma-dangle": 0,
       "no-unused-vars": 0,
       "no-undef": 2,
