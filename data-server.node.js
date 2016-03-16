@@ -1,68 +1,43 @@
 #!/usr/bin/nodejs
 /* eslint-env node, es6 */
-// This server exposes the database to the web.
+//This server exposes the database to the web.
 
 "use strict";
 
-const bunyan = require('bunyan');
-const log = bunyan.createLogger({
-	name: 'ce-api',
-	serializers: {
-		err: bunyan.stdSerializers.err,
-		req: bunyan.stdSerializers.req,
-	}
-});
-
-const developmentMode = !!((process.env.CE_ENV||'').indexOf('local')+1);
-log.info({nodeVersion:process.version, developmentMode}, 'cityecho api started');
-
-const Promise = require('bluebird');
-//developmentMode && Promise.longStackTraces();
-developmentMode && Promise.config({
-	warnings: true,
-	longStackTraces: true,
-	monitoring: true,
-});
-
+const conf = require('./data-server-config.js');
+const log = require('bunyan').createLogger(conf.bunyan);
 const url = require('url');
-
 const http = require('http');
-const httpPort = 8003; //Listen on localhost for Nginx.
-const developmentAffordances = !!((process.env.CE_ENV||'').indexOf('development')+1);
-
 const sql = require('mysql2');
-const dbName = 'CityEcho';
-const sqlStatementLogging = false; //Print out each statement as it's queued to run.
-const useLocalDB = developmentMode;
-
-const jwt = require('jsonwebtoken'); //Use auth.issue and  instead, defined later in the file - it has some additional asserts which make it harder to mess up auth.
-const jwtSecret = '6T;57U3Q4EOhLr#+:W)0oQX|SSK_N]'; //Changing this invalidates all tokens, thus logging everybody out.
-
+const Promise = require('bluebird'); Promise.config(conf.bluebird);
+const jwt = require('jsonwebtoken'); //Use signedToken.encode/decode instead of jwt directly. They have some additional asserts which make it harder to mess up auth.
 const scrypt = require('scrypt');
-const scryptParamExecutionTime = 0.1;
-const scryptParams = scrypt.paramsSync(scryptParamExecutionTime);
+const fs = require('fs');
+const spawn = require('child_process').spawn;
 
-const ERR_COULD_NOT_CONNECT_TO_DATABASE = -1; //Todo: Switch to reconnection-based failure handler instead of just bailing.
+log.info({nodeVersion:process.version, developmentMode:conf.developmentMode}, 'cityecho api started');
 
-const dump = (tag,dat)=>dat?(log(tag,dat),dat):(dat=tag,log(dat),dat);
+const dump = (tag,dat)=>dat?
+	(log.debug(tag,dat),dat):
+	(dat=tag,log.debug(dat),dat);
 
 const assertTruthy = val=>{ if(val) return val; else throw new Error('falsey'); };
 
-const crypto = require('crypto');
-const newDatabaseId = ()=>Array.from(
-	new Uint32Array(new Uint8Array(crypto.randomBytes(4*3)).buffer), 
-	s=>('00000'+s.toString(36)).slice(-6)
-).join('');
+{
+	const crypto = require('crypto');
+	var newDatabaseId = ()=>Array.from(
+		new Uint32Array(new Uint8Array(crypto.randomBytes(4*3)).buffer), 
+		s=>('00000'+s.toString(36)).slice(-6)
+	).join('');
+}
 
-const fs = require('fs');
-const spawn = require('child_process').spawn;
 
 
 
 //Read in AWS configuration keys to use as env vars later for the AWS API. The AWS API looks in /var/www/.aws/ instead of /home/admin/.aws/ for config when running as a daemon.
 let awsConfig = {};
-if (!developmentMode) {
-	const awsConfigLines = fs.readFileSync('/home/admin/.aws/config', 'utf8').split('\n');
+if (!conf.developmentMode) {
+	const awsConfigLines = fs.readFileSync(conf.awsConfigPath, 'utf8').split('\n');
 	awsConfigLines.find(line => 
 		awsConfig.AWS_SECRET_ACCESS_KEY = (/aws_secret_access_key = (.+)/.exec(line)||[])[1]);
 	awsConfigLines.find(line => 
@@ -73,7 +48,7 @@ log.info({awsConfig}, 'aws config');
 
 
 //Separate DB read/write connections, makes it easier for me to avoid accidentally updating something.
-log.info({useLocalDB}, 'connecting to DB');
+log.info({localInstance:conf.db.localInstance}, 'connecting to DB');
 
 var conRead, conWrite;
 
@@ -87,15 +62,15 @@ var haveDBReadConnection = false;
 var _dbReadConnectionRetryTimout = 0;
 function establishDBReadConnection() {
 	conRead = sql.createConnection(
-		useLocalDB ? { 
-			database: dbName, 
-			user: 'ce-setup-script',
-			password:'cKGOaaDh69uYURp4aYsmNDbpcbxVgl',
+		conf.db.localInstance ? { 
+			database: conf.db.name, 
+			user: conf.db.localReader.user,
+			password: conf.db.localReader.password,
 		} : {
-			host: 'ce.cxv7uvqo0pde.us-west-2.rds.amazonaws.com',
-			database: dbName, 
-			user: 'super',
-			password:'JwsvITBoH3JClaILDlzIomw8MqhfSE',
+			host: conf.db.remote.host,
+			database: conf.db.name, 
+			user: conf.db.remote.user,
+			password: conf.db.remote.password,
 		}
 	);
 	
@@ -126,15 +101,15 @@ var haveDBWriteConnection = false;
 var _dbWriteConnectionRetryTimout = 0;
 function establishDBWriteConnection() {
 	conWrite = sql.createConnection(
-		useLocalDB ? { 
-			database: dbName, 
-			user: 'ce-api-writer',
-			password:'hiKB-vx2SDAuN7K--s_Sl6P4QW5m7A',
-		} : { 
-			host: 'ce.cxv7uvqo0pde.us-west-2.rds.amazonaws.com',
-			database: dbName, 
-			user: 'super',
-			password:'JwsvITBoH3JClaILDlzIomw8MqhfSE',
+		conf.db.localInstance ? { 
+			database: conf.db.name, 
+			user: conf.db.localWriter.user,
+			password: conf.db.localWriter.password,
+		} : {
+			host: conf.db.remote.host,
+			database: conf.db.name, 
+			user: conf.db.remote.user,
+			password: conf.db.remote.password,
 		}
 	);
 	
@@ -166,25 +141,25 @@ function establishDBWriteConnection() {
 //   during normal use, this wouldn't be an issue because you'd perform one query to get the results you need.
 const psrExec = (query, params)=>{
 	return new Promise((resolve, reject)=>{
-		sqlStatementLogging && log.info({query, params:params||{}, type:'read'}, 'sql query');
+		conf.db.logQueries && log.info({query, params:params||{}, type:'read'}, 'sql query');
 		conRead.execute(query, params, (e,val)=>e ? reject(e) : resolve(val) );
 	});
 };
 const psrFunc = func=>{
 	return new Promise((resolve, reject)=>{
-		sqlStatementLogging && log.info({func, type:'read'}, `sql funcion`);
+		conf.db.logQueries && log.info({func, type:'read'}, `sql funcion`);
 		conRead[func]((e,val)=>e ? reject(e) : resolve(val) );
 	});
 };
 const pswExec = (query, params)=>{
 	return new Promise((resolve, reject)=>{
-		sqlStatementLogging && log.info({query, params:params||{}, type:'write'}, 'sql query');
+		conf.db.logQueries && log.info({query, params:params||{}, type:'write'}, 'sql query');
 		conWrite.execute(query, params, (e,val)=>e ? reject(e) : resolve(val) );
 	});
 };
 const pswFunc = func=>{
 	return new Promise((resolve, reject)=>{
-		sqlStatementLogging && log.info({func, type:'write'}, `sql funcion`);
+		conf.db.logQueries && log.info({func, type:'write'}, `sql funcion`);
 		conWrite[func]((e,val)=>e ? reject(e) : resolve(val) );
 	});
 };
@@ -207,18 +182,18 @@ const pswRollbackTransaction = pswFunc.bind(0,'rollback');
 const signedToken = {
 	encode: data => new Promise(resolve=>jwt.sign(
 		data,
-		jwtSecret, 
+		conf.jwtSecret, 
 		{ algorithm: 'HS256' },
 		resolve
 	)),
 	login: data => new Promise(resolve=>jwt.sign( //Provide some asserts for id/role, since they're rather important.
 		{ id: assertTruthy(data.id), role: assertTruthy(data.role) }, //Role can probably be one of 'user' or 'admin', with a few categories perhaps denoting whether the user has a verified email or something.
-		jwtSecret, 
+		conf.jwtSecret, 
 		{ algorithm: 'HS256', expiresIn: '48 hours' }, //Expire in two days. If this gets left somewhere unintentional, it won't remain volatile forever.
 		resolve
 	)),
 	decode: token => new Promise((resolve, reject) => jwt.verify(
-		token, jwtSecret, 
+		token, conf.jwtSecret, 
 		{ algorithms: ['HS256'] }, 
 		(err, data)=>err?reject(err):resolve(data)
 	)),
@@ -227,8 +202,8 @@ const signedToken = {
 
 //Set up the http interface for nginx.
 const srv = http.createServer(respondToHttpRequest);
-srv.listen(httpPort);
-log.info({url:`http://localhost:${httpPort}`}, 'API URL');
+srv.listen(conf.httpPort);
+log.info({url:`http://localhost:${conf.httpPort}`}, 'API URL');
 
 function respondToHttpRequest(req, res) {
 	try {
@@ -293,12 +268,12 @@ function respondToHttpRequest(req, res) {
 		.then(auth=>actionData[req.method].action(parsedUrl.params, auth)) //Note: params isn't filled from body if we bind() here.
 		.then(data=>{
 			if(!data) { throw new Error('No data produced from API action. (Must be at least an empty map.)'); }
-			sqlStatementLogging && log.info({data}, 'response successful');
+			conf.db.logQueries && log.info({data}, 'response successful');
 			
 			if(data._authTokenCookie !== undefined) {
 				res.writeHead(200, { 
 					'Content-Type': 'text/json', 
-					'Set-Cookie': `authToken=${data._authTokenCookie}; path=/; expires=Sat, 01-Jan-2100 00:00:00 PST; ${developmentAffordances?'':'secure;'} HttpOnly;`, //No 'secure' during development as it prevents the cookie from getting sent to http://localhost….
+					'Set-Cookie': `authToken=${data._authTokenCookie}; path=/; expires=Sat, 01-Jan-2100 00:00:00 PST; ${conf.conf.developmentMode?'':'secure;'} HttpOnly;`, //No 'secure' during development as it prevents the cookie from getting sent to http://localhost….
 				}); 
 				delete data._authTokenCookie;
 			} else {
@@ -321,7 +296,7 @@ function respondToHttpRequest(req, res) {
 				res.write('{reason: "logged out"}');
 				res.end();
 			} else {
-				req.error({reqId, action:parsedUrl.action, err:reason}, 'response promise failed'); //see reason.stack for error stack?
+				log.error({reqId, action:parsedUrl.action, err:reason}, 'response promise failed'); //see reason.stack for error stack?
 				res.writeHead(500, { 'Content-Type': 'text/plain', }), res.end();
 			}
 		});
@@ -740,7 +715,7 @@ function getLoginToken(params) {
 			return new Promise((resolve)=>
 				setTimeout( //This will still allow timing the response to tell you whether an account email exists or not, but it's a start.
 					resolve.bind(this, ({ success: false })), 
-					scryptParamExecutionTime)); 
+					conf.scrypt.executionTime)); 
 		} else {
 			return Promise.all([
 				Promise.resolve(accounts[0]),
@@ -781,7 +756,7 @@ function createAccount(params) {
 		if(accounts.length) { 
 			throw new Error(`Password resets unimplimented. (email: ${params.email})`);
 		} else {
-			return scrypt.kdf(params.password, scryptParams)
+			return scrypt.kdf(params.password, conf.scrypt.paramsObj)
 			.then(hashedPass => 
 				pswExec(`
 					insert into accounts 
@@ -831,7 +806,7 @@ function addPropertyPicture(params, auth) {
 	})
 	.then(new Promise(resolve=>fs.writeFile(
 		`.image_cache/${auth.id}/${id}.jpeg`, image, resolve )))
-	.then(()=>{ if(!developmentMode) {
+	.then(()=>{ if(!conf.developmentMode) {
 		return new Promise((resolve, reject) => {
 			let stdout = '', stderr = '';
 			const mv = spawn(
