@@ -5,7 +5,7 @@
 "use strict";
 
 const conf = require('./data-server-config.js');
-const log = require('bunyan').createLogger(conf.bunyan);
+const log = require('bunyan').createLogger(conf.bunyan); log.level('debug');
 const url = require('url');
 const http = require('http');
 const sql = require('mysql2');
@@ -206,54 +206,47 @@ srv.listen(conf.httpPort);
 log.info({url:`http://localhost:${conf.httpPort}`}, 'API URL');
 
 function respondToHttpRequest(req, res) {
-	try {
+	function shortResponse(cfg) {
+		res.writeHead(
+			assertTruthy(cfg.status), 
+			{'Content-Type':'text/json'}
+		),
+		res.write(assertTruthy(cfg.msg)),
+		res.end();
+	}
 		
+	try {		
 		var reqId = newDatabaseId();
 		log.info({reqId, req:req}, 'processing new request');
 		
 		if(!haveDBReadConnection || !haveDBWriteConnection) { 
 			log.info({read:haveDBReadConnection?'up':'down', write:haveDBWriteConnection?'up':'down'}, 'DB connection error');
-			res.writeHead(500, { 'Content-Type': 'text/plain', }),
-			res.write('database connection error'),
-			res.end();
-			return;
+			return shortResponse({status:500, msg:'{reason: "database connection error"}'});
 		}
 		
 		if(req.domain !== null) {
 			log.warn({reqId}, 'API accessor domain not null'); //Should be set to null by nginx.
-			res.writeHead(403, { 'Content-Type': 'text/plain', }),
-			res.write('incorrect API accessor'),
-			res.end();
-			return;
+			return shortResponse({status:403, msg:'{reason: "incorrect API accessor"}'});
 		}
 		
 		if(req.headers.referer) {
 			const reqUrl = url.parse(req.headers.referer); //This ought to be the page that kicked off the request, and checking this /ought/ to prevent xsrf.
-			if(!['cityecho.in', 'cityecho.ca', 'localhost', '70.79.49.115', '174.6.132.180'].find(n=>n===reqUrl.hostname)) { 
+			if(!conf.accessorDomainWhitelist.find(n=>n===reqUrl.hostname)) { 
 				log.warn({reqId, hostname:reqUrl.hostname}, 'unknown referrer domain');
-				res.writeHead(403, { 'Content-Type': 'text/plain', }),
-				res.write('unknown domain'),
-				res.end();
-				return;
+				return shortResponse({status:403, msg:'{reason: "unknown domain"}'});
 			}
 		}
 		
 		const parsedUrl = parseQueryUrl(req.url);
 		if(!(parsedUrl.action in actions)) { 
 			log.info({reqId, action:parsedUrl.action}, 'unknown API action');
-			res.writeHead(500, { 'Content-Type': 'text/plain', }),
-			res.write('unknown action'),
-			res.end();
-			return;
+			return shortResponse({status:500, msg:'{reason: "unknown action"}'});
 		}
 		const actionData = actions[parsedUrl.action];
 		
 		if(0 > Object.keys(actionData).indexOf(req.method)) {
 			log.info({reqId, action:parsedUrl.action, method:req.method}, 'unsupported HTTP method for action');
-			res.writeHead(405, { 'Content-Type': 'text/plain', }),
-			res.write('unsupported HTTP method'),
-			res.end();
-			return;
+			return shortResponse({status:405, msg:'{reason: "unsupported HTTP method"}'});
 		}
 		
 		const _userToken = parseCookies(req.headers.cookie).authToken;
@@ -292,18 +285,16 @@ function respondToHttpRequest(req, res) {
 		})
 		.catch(reason=>{
 			if(reason.message === 'logged out') {
-				res.writeHead(403, { 'Content-Type': 'text/json', });
-				res.write('{reason: "logged out"}');
-				res.end();
+				shortResponse({status:403, msg:'{reason: "logged out"}'});
 			} else {
 				log.error({reqId, action:parsedUrl.action, err:reason}, 'response promise failed'); //see reason.stack for error stack?
-				res.writeHead(500, { 'Content-Type': 'text/plain', }), res.end();
+				shortResponse({status:500, msg:'{}'});
 			}
 		});
 		
 	} catch (err) {
-		req.error({reqId, err}, 'response preperation failed');
-		res.writeHead(500, { 'Content-Type': 'text/plain', }), res.end();
+		log.error({reqId, err}, 'response preperation failed');
+		shortResponse({status:500, msg:'{}'});
 	}
 }
 
@@ -311,29 +302,28 @@ function respondToHttpRequest(req, res) {
 //Return a promise which resolves only when the paramsObject has been populated with the post data. The promise itself is an identity function because we need the auth data for the next step.
 function getRequestBodyContent(req, paramsObject) {
 	const bodyDataPromise = new Promise((resolve, reject) => {
-		if(req.method !== 'POST') { resolve(); }
-		else {
-			let body = '';
-			let bodyLength = 0;
+		if(req.method !== 'POST') { return resolve(); }
+		
+		let body = '';
+		let bodyLength = 0;
+		
+		req.on('data', data => {
+			body += data;
+			bodyLength += data.length;
+			//Nginx limits this, so we don't have to worry about infinite file sizes. See its client_max_body_size for the limit.
+		});
+		
+		req.on('end', function () {
+			let postData = {};
+			if (body) try { 
+				postData = JSON.parse(body); 
+			} catch(e) { reject(e); } //We must catch this, as a json error is currently outside the catch this function is called from and will not be caught by the promise constructor like it would be in a promise then.
 			
-			req.on('data', data => {
-				body += data;
-				bodyLength += data.length;
-				//Nginx limits this, so we don't have to worry about infinite file sizes. See its client_max_body_size for the limit.
-			});
-			
-			req.on('end', function () {
-				let postData = {};
-				if (body) try { 
-					postData = JSON.parse(body); 
-				} catch(e) { reject(e); } //We must catch this, as a json error is currently outside the catch this function is called from and will not be caught by the promise constructor like it would be in a promise then.
-				
-				for (let key of Object.keys(postData)) {
-					paramsObject[key] = postData[key];
-				}
-				resolve();
-			});
-		}
+			for (let key of Object.keys(postData)) {
+				paramsObject[key] = postData[key];
+			}
+			resolve();
+		});
 	});
 	
 	//Wait for the body to arrive, and be read into params, before passing along the auth data and generating the response.
@@ -344,33 +334,31 @@ function getRequestBodyContent(req, paramsObject) {
 
 
 
-
-//CUSTOM SERVER LOGIC
-
-//TODO: Use require('url') here.
-function parseQueryUrl(url) {
-	if(!url) { throw new Error('undefined url'); }
+{
+	const querystring = require('querystring');
 	
-	const url_parts = url.split('?');
-	const path_parts = url_parts[0].split('/');
-	const query_parts = Object.create(null);
-	url_parts[1] && url_parts[1]
-		.split('&')
-		.map(p => p.split('=') )
-		.forEach(p => query_parts[p[0]] = decodeURIComponent(p[1]) );
-	
-	if(path_parts[0] !== '' || path_parts[1] !== 'api' || path_parts[2] !== '0.1') {
-		log.info({url}, 'bad api url path; bad accessor?');
-		throw new Error('bad api url');
-	}
-	if(url_parts.length > 3 || path_parts.length !== 4) {
-		log.info({url}, 'bad api url; must have 1 or 2 parts');
-		throw new Error('malformed api url');
-	}
-	
-	return {
-		action: path_parts[3],
-		params: query_parts,
+	var parseQueryUrl = function(urlStr) {
+		if(!urlStr) { throw new Error('undefined url'); }
+		
+		const urlObj = url.parse(urlStr);
+		
+		const path_parts = urlObj.pathname.split('/');
+		if(path_parts[0] !== '' || path_parts[1] !== 'api' || path_parts[2] !== '0.1') {
+			throw new Error('bad api url'); //bad accessor?
+		}
+		if(path_parts.length !== 4) {
+			throw new Error('malformed api url'); //must have 1 or 2 parts
+		}
+		
+		const query_parts = querystring.parse(urlObj.query);
+		Object.keys(query_parts).forEach(value => {
+			if(Array.isArray(query_parts[value])) { throw new Error('duplicate query string parameters'); }
+		});
+		
+		return {
+			action: path_parts[3],
+			params: query_parts,
+		};
 	};
 }
 

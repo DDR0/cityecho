@@ -7,7 +7,7 @@ set -o pipefail
 #Transfer over the API files.
 echo "sending nodejs api files"
 rsync --info=progress2 --update \
-	data-server.node.js data-server.node.js.sh reset-database.node.js \
+	data-server.node.js data-server-config.js data-server.node.js.sh reset-database.node.js \
 	ce1:~/cityecho/
 echo
 echo "(re)starting api"
