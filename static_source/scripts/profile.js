@@ -125,7 +125,7 @@ function updatePropertyDisplay() {
 	var propertyList = document.getElementById('property-tab');
 	propertyList.textContent = 'Properties ('+rentalJson.length+')';
 	
-	var rentalPane = renderFromTemplate('rental-listing-pane', rentalJson);
+	var rentalPane = renderFromTemplate('rental-listing-pane', 'rental-listing-pane-template-editable', rentalJson);
 	initializeTextareaHeightEvents(rentalPane);
 	initializeSaveEvents(rentalPane);
 	initializeRentalStatusButtons(rentalPane);
@@ -142,7 +142,7 @@ function updatePersonalDisplay() {
 		email: store.get('my/login/email'),
 	};
 	
-	var rentalPane = renderFromTemplate('personal-info', accountInfo);
+	var rentalPane = renderFromTemplate('personal-info', 'personal-info-template', accountInfo);
 	initializeTextareaHeightEvents(rentalPane);
 	initializeSaveEvents(rentalPane);
 }

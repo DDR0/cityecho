@@ -125,113 +125,67 @@ function getJsonPromise(verb, url, body) {
 
 
 
-var _sub_html_escape_helper = document.createElement('span');
-var _sub_escape_node_attribute = function(str) {
-	_sub_html_escape_helper.setAttribute('escaper', str);
-	return _sub_html_escape_helper.getAttribute('escaper');
-};
-var _sub_escape_node_content = function(str) {
-	_sub_html_escape_helper.textContent = str;
-	return _sub_html_escape_helper.innerHTML;
-};
-function sub(template_id, data) {
-	var template;
-	try {
-		template = document.getElementById(template_id).textContent;
-	} catch(e) {
-		console.error(e);
-		throw new Error('unknown element #'+template_id);
-	}
-	var output = '';
+var renderTemplateCache = {};
+function renderFromTemplate(targetId, templateId, data) {
+	var target = document.getElementById(targetId);
+	target.innerHTML = '';
 	
-	//Record the first and last character positions of each substitution in the template.
-	var substitutionStarts = []; //A substitution here, being the #{foo} part of a template.
-	for (var i = 0; i < template.length; i++) {
-		if(template[i] === '«') { substitutionStarts.push(i); }
-	}
+	var template = renderTemplateCache[templateId] || (renderTemplateCache[templateId] = eval('0,'+document.getElementById(templateId).textContent)); //Add the '0,' because the object is interpreted as block otherwise. We could use JSON.parse here, but JSON is significantly less pleasant than JS object literals to work with. No comments, for one.
 	
-	var substitutionEnds = substitutionStarts.map(function(subStart, subIndex) {
-		var maxIndex = substitutionStarts[subIndex+1] || template.length;
-		for(var subEnd = subStart; subEnd < maxIndex; subEnd++) {
-			if(template[subEnd] === '»') { return subEnd; } 
-		}
-		throw new Error('Template parsing for '+template_id+' failed at character '+subStart+': ' + template.slice(subStart, subEnd));
-	});
+	if (!data.forEach) { data = [data]; }
+	data.forEach(function(datum) { 
+		if (!template.forEach) { template = [template]; }
+		template.forEach(function(elementTemplate) {
+			target.appendChild(renderElement(elementTemplate, datum, '#'+templateId+'>')); 
+		});
+	});	
 	
-	//Perform the substitution.
-	var previousSubEnd = 0;
-	var templateBits = substitutionStarts.map(function(_,i) {
-		var subStart = substitutionStarts[i];
-		var subEnd = substitutionEnds[i];
-		
-		var templateOpts;
-		try {
-			templateOpts = JSON.parse(template.slice(subStart + 1, subEnd));
-		} catch(e) {
-			console.error(template_id + ' JSON data:', template.slice(subStart + 1, subEnd));
-			throw e;
-		}
-		
-		var substitutionValue;
-		function addRequiredIdFields() {
-			substitutionValue += ' category="' + templateOpts.category + '" id="' + _sub_escape_node_attribute(data.id) + '"';
-			substitutionValue += ' field="' + templateOpts.field + '"';
-		}
-		
-		var content, tag;
-		var loggedIn = loggedInAs(data.owner_account_id);
-		if(templateOpts.inputType && loggedIn) { //Input types must be handled separately because they're structured with content as attributes, not as normal between-the-tags *content*.
-			substitutionValue = '<input value="' + _sub_escape_node_attribute(data[templateOpts.field]||'') + '"';
-			substitutionValue += ' type="' + templateOpts.inputType + '"';
-			if(templateOpts.step) { substitutionValue += ' step="' + templateOpts.step + '"'; }
-			addRequiredIdFields();
-			substitutionValue += '></input>';
-		} else if(templateOpts.textType || templateOpts.inputType) {
-			tag = loggedIn || !templateOpts.notLogged ? 
-				templateOpts.textType||'span' : templateOpts.notLogged;
-			content = (_sub_escape_node_content(data[templateOpts.field]||''));
-			substitutionValue = '<'+tag;
-			addRequiredIdFields();
-			substitutionValue += '>' + content + '</'+tag+'>'; 
-		} else if(templateOpts.context === 'attribute') { //non-editable
-			substitutionValue = _sub_escape_node_attribute(data[templateOpts.field]||'');
-		} else if(templateOpts.context === 'uri component') { //non-editable
-			try {
-				substitutionValue = encodeURIComponent(data[templateOpts.field]||'');
-			} catch (e) { 
-				console.error(e), 
-				substitutionValue = ''; 
-			}
-		} else if(templateOpts.context === 'uri') { //non-editable
-			try {
-				substitutionValue = encodeURI(data[templateOpts.field]||'');
-			} catch (e) { 
-				console.error(e), 
-				substitutionValue = ''; 
-			}
-		} else {
-			console.error(data); throw new Error('bad substitution: Unknown template type (eg, "text_type":"span" in the template json).');
-		}
-		
-		if(substitutionValue === undefined) { console.error(data); throw new Error('bad substitution: No value produced.'); }
-		var templateBit = template.slice(previousSubEnd, subStart) + substitutionValue;
-		previousSubEnd = subEnd + 1;
-		return templateBit;
-	});
-	templateBits.push(template.slice(previousSubEnd));
-	
-	return templateBits.join('');
-}
-
-function renderFromTemplate(target_id, data) {
-	var target = document.getElementById(target_id);
-	if(data) {
-		if(!data.forEach) { data = [data]; }
-		target.innerHTML = data.map(sub.bind(0,target_id+'-template')).join('');
-	}
 	return target;
+	
+	function renderElement(templateObj, datum, path) {
+		if (typeof templateObj === 'string') { 
+			return document.createTextNode(templateObj); 
+		}
+		
+		if (!templateObj.type) throw new Error('Template missing "type" for a child of '+path+'. (eg; img, div, span…)');
+		path += templateObj.type;
+		
+		var elem = document.createElement(templateObj.type);
+		
+		Object.keys(templateObj.attrs||{}).forEach(function(key) {
+			if (typeof templateObj.attrs[key] === 'string') {
+				elem.setAttribute(key, templateObj.attrs[key]);
+			} else {
+				//Set a few extra attributes so we can link the element back to our data.
+				elem.setAttribute('id', datum.id);
+				elem.setAttribute('category', templateObj.attrs[key].category);
+				elem.setAttribute('field', templateObj.attrs[key].field);
+				elem.setAttribute(key,
+					(templateObj.attrs[key].prefix||'') + //Prefix and postfix are mostly useful for hrefs.
+					datum[templateObj.attrs[key].field] +
+					(templateObj.attrs[key].postfix||'')
+				);
+			}
+		});
+		
+		if (templateObj.field || templateObj.category) {
+			if (!templateObj.field) throw new Error('Template missing "field" for element at '+path+'.');
+			if (!templateObj.category) throw new Error('Template missing "category" for element at '+path+'.');
+			if (templateObj.children) throw new Error('Template element can\'t reflect a data field and have children. '+path);
+			
+			elem.setAttribute('id', datum.id);
+			elem.setAttribute('category', templateObj.category);
+			elem.setAttribute('field', templateObj.field);
+			elem.textContent = datum[templateObj.field];
+		} else if (templateObj.children instanceof Array) {
+			templateObj.children.forEach(function(child) {
+				elem.appendChild(renderElement(child, datum, path+'>'));
+			});
+		}
+		
+		return elem;
+	}
 }
-
 
 
 //Refresh session every 24 hours to keep people authenticated. (The session can be refreshed at any time up to 48 hours after initiation.)

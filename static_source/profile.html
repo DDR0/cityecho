@@ -37,21 +37,59 @@ CE_INCLUDE_HEADER
 				<a href="/edit-property?create-new" class="orange-button">Add Properties</a>
 				
 				<div id='rental-listing-pane'></div>
-				<script id='rental-listing-pane-template' type="text/template">
-					<div class="rental-square-bounding-box"> <!--This is a hack because you can't really style a displayed-as-tr with any degree of success. We need a box around our styled-as-table rows, because the table layout gives us exactly the resizing behaviour we want.-->
-						<div class="rental-square">
-							<img src="/images/place-picture-9.jpg">
-							<div class="fields">
-								<div class="title">«{"textType":"textarea", "notLogged":"div", "category":"listing", "field":"listing_title" }»</div>
-								<div class="line"></div>
-								<a class="edit-link" href="/place?id=«{"context":"uri component", "field":"id"}»"></a>
-								<div class="line"></div>
-								<div class="rent">Monthly Rent: $«{"inputType":"text", "category":"listing", "field":"monthly_rent", "step":"0.01"}»</div>
-								<div class="occupation" status="«{"context":"attribute", "field":"status"}»">Status: «{"textType":"button", "notLogged":"span", "category":"listing", "field":"status"}»</div>
-							</div>
-						</div>
-					</div>
-				</script>
+				<script id='rental-listing-pane-template-editable' type="text/template"> {
+					type: 'div',
+					//This element is a hack because you can't really style a displayed-as-tr with any degree of success. We need a box around our styled-as-table rows, because the table layout gives us exactly the resizing behaviour we want.
+					attrs: { class:'rental-square-bounding-box' },
+					children: [{
+						type: 'div', 
+						attrs: { class:'rental-square' },
+						children: [{
+							type: 'img', 
+							attrs: { src:'/images/place-picture-9.jpg' },
+						},{
+							type: 'div',
+							attrs: { class:'fields' },
+							children: [{
+								type: 'div',
+								attrs: { class:'title' },
+								children: [{
+									type: 'textarea',
+									category: 'listing',
+									field: 'listing_title',
+								}],
+							},{
+								type: 'div', 
+								attrs: { class:'line' },
+							},{
+								type: 'a',
+								attrs: { class:'edit-link', href:{category:'listing', field:'id', prefix:'/place?id='} },
+							},{
+								type: 'div', 
+								attrs: { class:'line' },
+							},{
+								type: 'div',
+								attrs: { class:'rent' },
+								children: [
+									"Monthly Rent: $",
+								{
+									type: 'input',
+									attrs: { type:'text', value:{category:'listing', field:'monthly_rent'} }
+								}],
+							},{
+								type: 'div',
+								attrs: { class:'occupation', status:{category:'listing', field:'status'} },
+								children: [
+									"Status: ",
+								{
+									type: 'button',
+									category: 'listing', 
+									field: 'status',
+								}],
+							}],
+						}],
+					}],
+				} </script>
 			</div>
 			
 			
@@ -59,15 +97,33 @@ CE_INCLUDE_HEADER
 			
 			
 
-			<!--TODO: Move to new tab. oo-->
 			<div id="account-details" class='tab-content'>
 				<h2>Personal Information</h2>
 				
 				<div id="personal-info"></div>
-				<script id="personal-info-template" type="text/template">
-					<div class="personal-listing"><span>Name:</span>«{"field":"name", "category":"account", "inputType":"text"}»</div>
-					<div class="personal-listing"><span>Email:</span>«{"field":"email", "category":"account", "inputType":"text"}»</div>
-				</script>
+				<script id="personal-info-template" type="text/template"> [{
+					type: 'div',
+					attrs: { class:'personal-listing' },
+					children: [{
+						type: 'span',
+						children: ["Name:"]
+					},{
+						type: 'span',
+						category: 'account',
+						field: 'name',
+					}],
+				},{
+					type: 'div',
+					attrs: { class:'personal-listing' },
+					children: [{
+						type: 'span',
+						children: ["Email:"]
+					},{
+						type: 'span',
+						category: 'account',
+						field: 'email',
+					}],
+				}] </script>
 			</div>
 		</div>
 		
