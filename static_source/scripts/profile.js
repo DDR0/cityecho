@@ -33,12 +33,18 @@ function initializeSaveEvents(target) {
 		//TODO: Buffer this so it doesn't fire every character changed.
 		//Is '?nocache='+Math.random().toString().slice(8)+ needed?
 		input.addEventListener('input', function() {
+			var value = input.value;
 			getJsonPromise('post', '/api/0.1/setSingleValue'+
 				'?category='+input.getAttribute('category')+
 				'&field='+input.getAttribute('field')+
-				'&value='+encodeURIComponent(input.value)+
+				'&value='+encodeURIComponent(value)+
 				'&id='+encodeURIComponent(input.getAttribute('id'))
-			);
+			).then(function() {
+				var listingPath = 'listings/id/'+input.getAttribute('id');
+				var listing = store.get(listingPath);
+				listing[input.getAttribute('field')] = value;
+				store.set(listingPath, listing);
+			});
 		});
 	});
 }
@@ -47,6 +53,8 @@ function initializeSaveEvents(target) {
 function initializeRentalStatusButtons(target) {
 	[].forEach.call(target.getElementsByTagName('button'), function(statusButton) {
 		statusButton.addEventListener('click', function() {
+			var dpRoot = document.createElement('div');
+			dpRoot.setAttribute('class', 'status-calendar');
 			
 			//Set up elements for datepicker.
 			var dpClose = document.createElement('div');
@@ -61,19 +69,21 @@ function initializeRentalStatusButtons(target) {
 			dpHeader.textContent = "This property will be available as of:";
 			dpHeader.className = "status-calendar-header";
 			dpHeader.appendChild(dpDelistButton);
+			dpRoot.appendChild(dpHeader);
 						
 			var calendar = new Pikaday({
 				numberOfMonths: 2,
 				onSelect: function(date) {
 					console.log(date, calendar.toString());
+					setTimeout(function() {
+						dpRoot.parentNode.removeChild(dpRoot);
+						dpClose.parentNode.removeChild(dpClose);
+					}, 100);
 				}
 			});
-			
-			var dpRoot = document.createElement('div');
-			dpRoot.appendChild(dpHeader);
 			dpRoot.appendChild(calendar.el);
+			
 			var buttonRect = statusButton.getBoundingClientRect();
-			dpRoot.setAttribute('class', 'status-calendar');
 			document.body.appendChild(dpRoot);
 			var dpRect = dpRoot.getBoundingClientRect();
 			var dpLeft = Math.max(0, Math.floor(Math.min(document.body.clientWidth - dpRect.width, buttonRect.left))) + document.body.scrollLeft; //keep calendars in window to avoid unneeded scrolling
@@ -84,7 +94,8 @@ function initializeRentalStatusButtons(target) {
 			);
 			
 			dpClose.addEventListener('click', function() {
-				
+				dpRoot.parentNode.removeChild(dpRoot);
+				dpClose.parentNode.removeChild(dpClose);
 			});
 		});
 	});
@@ -98,7 +109,9 @@ Promise.all([
 	getJsonPromise('get', '/api/0.1/getListingsByAccount?id=' + accountId)
 ])
 .then(function(promised) {
-	store.set('listings/by-id/'+accountId, promised[1]);
+	var listings = promised[1];
+	store.set('listings/by-owner/'+accountId, listings.map(function(l) { return l.id; }));
+	listings.forEach(function(listing) { store.set('listings/id/'+listing.id, listing); });
 	document.dispatchEvent(new Event('ceGeneralUpdate'));
 });
 
@@ -120,12 +133,16 @@ DOMContentLoadedPromise.then(function() {
 document.addEventListener('ceGeneralUpdate', updatePropertyDisplay);
 document.addEventListener('DOMContentLoaded', updatePropertyDisplay);
 function updatePropertyDisplay() {
-	var rentalJson = store.get('listings/by-id/'+accountId);
+	var rentalIds = store.get('listings/by-owner/'+accountId);
+	
+	if(!rentalIds) { return; }
+	
+	var rentals = rentalIds.map(function(id) { return store.get('listings/id/'+id); });
 	
 	var propertyList = document.getElementById('property-tab');
-	propertyList.textContent = 'Properties ('+rentalJson.length+')';
+	propertyList.textContent = 'Properties ('+rentals.length+')';
 	
-	var rentalPane = renderFromTemplate('rental-listing-pane', 'rental-listing-pane-template-editable', rentalJson);
+	var rentalPane = renderFromTemplate('rental-listing-pane', 'rental-listing-pane-template-editable', rentals);
 	initializeTextareaHeightEvents(rentalPane);
 	initializeSaveEvents(rentalPane);
 	initializeRentalStatusButtons(rentalPane);
