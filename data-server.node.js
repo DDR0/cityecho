@@ -266,7 +266,7 @@ function respondToHttpRequest(req, res) {
 			if(data._authTokenCookie !== undefined) {
 				res.writeHead(200, { 
 					'Content-Type': 'text/json', 
-					'Set-Cookie': `authToken=${data._authTokenCookie}; path=/; expires=Sat, 01-Jan-2100 00:00:00 PST; ${conf.conf.developmentMode?'':'secure;'} HttpOnly;`, //No 'secure' during development as it prevents the cookie from getting sent to http://localhost….
+					'Set-Cookie': `authToken=${data._authTokenCookie}; path=/; expires=Sat, 01-Jan-2100 00:00:00 PST; ${conf.developmentMode?'':'secure;'} HttpOnly;`, //No 'secure' during development as it prevents the cookie from getting sent to http://localhost….
 				}); 
 				delete data._authTokenCookie;
 			} else {
