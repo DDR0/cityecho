@@ -1,0 +1,109 @@
+@import "_base";
+@import "_header";
+@import "_footer";
+
+body {
+	overflow-y: scroll;
+	color: @text-dark;
+	min-width: 875px;
+}
+
+[src*="/icons/"] {
+	// transform-origin: 0 0;
+	// transform: scale(0.5);
+	margin-bottom: -18px;
+	margin-right: 0;
+}
+
+input[type="radio"] {
+	display: none;
+}
+
+#options {
+	position: relative;
+	background-image: url("/images/white-noise-128x128.png");
+	font-size: 19.8px;
+	letter-spacing: 0.7px;
+	padding: 1px 0 0 10%; //1px to keep the background-image from only starting at the top of the first header's text. Hack hack.
+	min-height: ~'calc(100vh - 250px)';
+}
+
+
+label > * {
+	.no-select;
+	padding: 1rem;
+	background-color: white;
+	border: 1px solid @border-grey;
+}
+label:first-child > * {
+	border-radius: @button-roundness-tiny 0 0 @button-roundness-tiny;
+}
+label:not(:first-child) > * {
+	border-left-width: 0;
+}
+label:last-child > * {
+	border-radius: 0 @button-roundness-tiny @button-roundness-tiny 0;
+}
+input[type="radio"]:checked ~ * {
+	background-color: @bold-button-background;
+}
+
+button {
+	margin: 2rem 0 1.5rem 0;
+	padding: 0.75rem 3.5rem;
+	border-radius: @button-roundness-big;
+	color: @text-light;
+	font-weight: bold;
+	background-color: @bold-button-background;
+	box-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.5);
+	border: solid 1px #979797;
+	font-size: inherit;
+}
+
+#banner {
+	text-align: center;
+	padding-top: 1rem;
+	padding-bottom: 0.5rem;
+	border-bottom: 1px solid @border-grey;
+	background-color: white;
+}
+
+h1 {
+	font-size: 48px;
+	letter-spacing: 1.4px;
+	color: @header-dark;
+	+ p {
+		color: @text-darken;
+		font-size: 24px;
+	}
+}
+
+select {
+	border: 1px solid @border-grey;
+}
+
+h2 {
+	font-size: 24px;
+	letter-spacing: 0.7px;
+	color: @header-dark;
+	font-weight: bold;
+	margin-top: 3rem;
+	margin-bottom: 1rem;
+}
+
+#hint-box {
+	position: absolute;
+	top: 5vw;
+	right: ~'calc(-15rem + 30%)';
+	text-align: center;
+	width: 10.5rem;
+	background-color: white;
+	margin-top: 1rem;
+	border: 1px solid @border-grey;
+	.icon {
+		transform: translateY(-25px);
+	}
+	> div {
+		padding: 0 0.5rem 1rem 0.5rem;
+	}
+}

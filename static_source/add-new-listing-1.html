@@ -1,0 +1,111 @@
+<!doctype html>
+<html>
+	<head>
+CE_INCLUDE_HEAD_FIELDS
+		<title>Add a new listing - Cityecho Demo</title>
+		<script src="/scripts/add-new-listing-1.js"></script>
+		<link rel="stylesheet" type="text/css" href="/styles/add-new-listing-1.css">
+	</head>
+	<body>
+CE_INCLUDE_HEADER
+		<div id="banner">
+			<h1>Add a new listing</h1>
+			<p>Free to post, FOREVER!</p>
+		</div>
+		
+		<div id="options">
+			<h2>Property Type</h2>
+			<div class="button-group">
+				<label>
+					<input type="radio" name="property-type" value="apartment">
+					<span>
+						<img src="images/icons/apartment.png">
+						Apartment
+					</span>
+				</label>
+				<label>
+					<input type="radio" name="property-type" value="house">
+					<span>
+						<img src="images/icons/house.png">
+						House
+					</span>
+				</label>
+				<label>
+					<input type="radio" name="property-type" value="townhouse">
+					<span>
+						<img src="images/icons/townhouse.png">
+						Townhouse
+					</span>
+				</label>
+			</div>
+			
+			<h2>Space Type</h2>
+			<div class="button-group">
+				<label>
+					<input type="radio" name="space-type" value="entire place">
+					<span>
+						<img src="images/icons/house.png">
+						Entire Place
+					</span>
+				</label>
+				<label>
+					<input type="radio" name="space-type" value="private entrance">
+					<span>
+						<img src="images/icons/key.png">
+						Private Entrance
+					</span>
+				</label>
+				<label>
+					<input type="radio" name="space-type" value="shared entrance">
+					<span>
+						<img src="images/icons/couch.png">
+						Shared Entrance
+					</span>
+				</label>
+			</div>
+			
+			<div id="hint-box">
+				<img class="icon" src="images/icons/lightbulb.png">
+				<div>Average Rent in Vancouver</div>
+				<div>$1,850</div>
+			</div>
+			
+			<h2>City</h2>
+			<select id="city">
+				<option value="anmore"          >Anmore          </option>
+				<option value="abbotsford"      >Abbotsford      </option>
+				<option value="belcarra"        >Belcarra        </option>
+				<option value="bowen island"    >Bowen Island    </option>
+				<option value="burnaby"         >Burnaby         </option>
+				<option value="coquitlam"       >Coquitlam       </option>
+				<option value="delta"           >Delta           </option>
+				<option value="east vancouver"  >East Vancouver  </option>
+				<option value="langley"         >Langley         </option>
+				<option value="langley"         >Langley         </option>
+				<option value="lions bay"       >Lions Bay       </option>
+				<option value="maple ridge"     >Maple Ridge     </option>
+				<option value="new westminster" >New Westminster </option>
+				<option value="north vancouver" >North Vancouver </option>
+				<option value="pitt meadows"    >Pitt Meadows    </option>
+				<option value="port coquitlam"  >Port Coquitlam  </option>
+				<option value="port moody"      >Port Moody      </option>
+				<option value="richmond"        >Richmond        </option>
+				<option value="surrey"          >Surrey          </option>
+				<option value="tsawwassen"      >Tsawwassen      </option>
+				<option value="vancouver"       selected="selected">Vancouver       </option>
+				<option value="west vancouver"  >West Vancouver  </option>
+				<option value="white rock"      >White Rock      </option>
+				<option value="electoral area"  >Electoral Area  </option>
+				<option value="metro vancouver" >Metro Vancouver </option>
+			</select>
+			
+			<br>
+			
+			<button id="continue-button" href="/edit-property">Continue</button>
+		</div>
+	
+		<footer>
+			©2016 CityEcho
+		</footer>
+	</body>
+</html>
