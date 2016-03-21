@@ -10,6 +10,7 @@ var currentPlaceId = function() {
 
 
 
+//Set header title.
 DOMContentLoadedPromise.then(function() {
 	var updateHeaderTitle = function() {
 		console.log('test', currentPlaceId(), store.get('property/'+currentPlaceId()+'/field/listing_title'));
@@ -26,11 +27,22 @@ DOMContentLoadedPromise.then(function() {
 	updateHeaderTitle();
 	//document.addEventListener('ceCreatedListing', updateHeaderTitle);
 	document.addEventListener('ceUpdateStore', function(e) {
-		if(!/\/field\/listing_title/.test(e.path)) return;
+		if(!/\/field\/listing_title/.test(e.path)) { return; }
 		updateHeaderTitle();
 	});
 });
 
+
+
+//Sync listing stage selection with other stages.
+DOMContentLoadedPromise.then(function() {
+	var stepButtons = document.querySelectorAll('input[name="step"]');
+	[].forEach.call(stepButtons, function(button) {
+		button.addEventListener('change', function() {
+			document.body.setAttribute('step', button.getAttribute('value'));
+		});
+	});
+});
 
 
 //Load server-stored values.
@@ -86,6 +98,18 @@ DOMContentLoadedPromise.then(function() {
 	}));
 		
 	
+	//Load URL-parameter values into inputs. (May be set by add-new-listing-1.html.)
+	var params = parseQueryUrl();
+	var fields = document.querySelectorAll("[populated-by]");
+	[].forEach.call(fields, function(field) {
+		var urlValue = params[field.getAttribute('populated-by')];
+		if(!field.value && urlValue) { field.value = urlValue; }
+		saveDirectField(field);
+	});
+	//Clear any URL params.
+	if(Object.keys(params).length) {
+		history.replaceState({}, '', 
+			document.location.href.match(/.*?\?/).shift().slice(0,-1)); }
 	
 	//Load cached values.
 	store.glob('property/'+currentPlaceId()+'/field/').forEach(function(entry) {
@@ -198,8 +222,6 @@ DOMContentLoadedPromise.then(function() {
 	[].forEach.call(
 		document.querySelectorAll('input[field], textarea[field], select[field]'),
 		function(input) {
-			if(input.getAttribute('category') !== 'listing') { throw new Error('On the individual listing page, all inputs must save to listing. ' + input.getAttribute('field')); } //Redundant, but seems like we might generalize some day and need the category.
-			
 			if(input.getAttribute('key') !== null) { return; } //Required inputs are handled by a separate mechanism.
 			
 			input.addEventListener('change', saveDirectField.bind(0, input, false));
@@ -208,6 +230,8 @@ DOMContentLoadedPromise.then(function() {
 	);
 	
 	function saveDirectField(input, onlyIfUnsaved) {
+		if(input.getAttribute('category') !== 'listing') { throw new Error('TODO: On the individual listing page, all inputs must save to listing. ' + input.getAttribute('field')); }
+		
 		store.set('property/'+currentPlaceId()+'/field/'+input.getAttribute('field'), input.value);
 		if(currentPlaceId() === 'new') {
 			input.setAttribute('status', 'unsaved');

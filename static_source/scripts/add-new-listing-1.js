@@ -6,7 +6,7 @@ DOMContentLoadedPromise.then(function() {
 	document.querySelector('#continue-button').addEventListener('click', function() {
 		var loc = this.getAttribute('href');
 		
-		loc += '&city=' + document.querySelector('#city').value;
+		loc += '?city=' + document.querySelector('#city').value;
 		
 		var opts = document.querySelectorAll('input[type="radio"]:checked');
 		for (var i = 0; i < opts.length; i++) {

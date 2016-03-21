@@ -204,4 +204,5 @@ function refreshLogin() {
 			}
 		});
 	}
+	//TODO: Add logic here to log someone out if their token has expired.
 }

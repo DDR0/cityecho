@@ -1,12 +1,8 @@
 @import "_base";
 @import "_header";
+@import "_footer";
 
 body {
-	padding-bottom: 2rem;
-	> div:not(:first-of-type) { //Don't margin the header.
-		margin-top: 1em;
-		margin-bottom: 1em;
-	}
 }
 
 h1 {
@@ -56,9 +52,219 @@ h2 {
 }
 
 .feedback[error] {
-	
 }
 
-[key], #street-address-search {
-	border: 1px solid brown;
+input, select, textarea {
+	background-color: white;
+	border: 1px solid @border-grey;
+	margin-top: 4px;
+	padding: 6px;
+	letter-spacing: 0.5px;
 }
+
+textarea {
+	height: 141px;
+}
+
+// [key], #street-address-search {
+// 	border: 1px solid black;
+// }
+
+
+
+#step-container-0, #step-container-1, #step-container-2, #step-container-3 {
+	display: flex;
+	flex-direction: row;
+	min-height: 0; //Required for FF to shrink content.
+}
+#step-container-0 {
+	flex: 1;
+	flex-direction: column;
+	font-size: 17px;
+}
+#step-container-1 {
+	flex: 1;
+}
+#step-container-2 {
+	flex: 0 0 6rem;
+}
+#context-header {
+	color: @text-light;
+	background-color: @text-dark;
+}
+#step-bar, #remaining-steps-panel, #extras-pane {
+	width: 200px;
+}
+#remaining-steps-panel {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	text-align: center;
+}
+#remaining-steps-panel, #step-bar, #extras-pane {
+	background-color: @background-light;
+}
+#step-content {
+	flex: 1;
+	background: @background-textured;
+	padding: 2rem;
+	padding-bottom: 0; //Firefox does not add padding to element scroll height while Chromium does.
+	color: @text-grey;
+	overflow-y: auto;
+	h1, h2, h3 {
+		color: @text-dark;
+	}
+	h2 {
+		font-size: 23px;
+		margin-bottom: 2rem;
+	}
+	h3 {
+		font-size: 19px;
+	}
+	.header {
+		margin: 0 2rem 0 2rem;
+	}
+	hr, h3 {
+		margin: 2rem 0 2rem 0;
+	}
+}
+#steps-remaining {
+	color: #50E3C2;
+	font-weight: bold;
+}
+#step-bar {
+	.no-select;
+	overflow-y: auto;
+	letter-spacing: 0.5px;
+	
+	h2 {
+		font-size: 20px;
+		font-weight: bold;
+		color: @text-darken;
+		margin-left: 1.25rem;
+	}
+	label {
+		display: block;
+	}
+	
+	span {
+		color: @text-darken;
+		cursor: pointer;
+		display: block;
+		padding: 0.5rem 1.25rem;
+		margin: 0.5rem 0rem;
+	}
+	input:checked ~ span {
+		color: @text-dark;
+		font-weight: bold;
+		cursor: default;
+		background-color: rgba(0,0,0,0.1);
+	}
+	
+	input[category-complete="false"] ~ span {
+		background-image: url('/images/icons/grey-plus.svg');
+		background-position: right 13px center;
+		background-repeat: no-repeat;
+	}
+	
+	input[category-complete="true"] ~ span {
+		background-image: url('/images/icons/checked.png');
+		background-position: right 6px center;
+		background-repeat: no-repeat;
+		background-size: 35px;
+	}
+}
+body { 
+	display: flex; 
+	flex-direction: column;
+	height: 100vh;
+}
+footer { flex: 1; }
+
+
+#extras-pane {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	text-align: center;
+}
+
+#hint-box {
+	text-align: center;
+	width: 10.5rem;
+	background-color: white;
+	margin-top: ~'calc(12rem + -50vh)';
+	border: 1px solid @border-grey;
+	color: @text-grey;
+	.icon {
+		height: 32px;
+		transform: translateY(-21px);
+		margin-bottom: -10px;
+	}
+	[step] {
+		> * {
+			padding: 0 0.5rem 1rem 0.5rem;
+		}
+		> h2 {
+			font-size: 18px;
+			letter-spacing: 0.5px;
+			color: @text-dark;
+			font-weight: bold;
+			margin: 0;
+		}
+		> div {
+			text-align: left;
+		}
+	}
+}
+
+.input-row {
+	display: flex;
+	//font-size: ~'calc(-5px + 2vw)'; //Might be useful later, but for now we'll stick with static fonts.
+	> *:first-child {
+		margin-left: 0;
+	}
+	> * {
+		flex: 1;
+		margin: 0 4% 0 4%;
+		> * {
+			width: 100%;
+		}
+	}
+	> *:last-child {
+		margin-right: 0;
+	}
+}
+
+.area-input {
+	width: ~'calc(100% - 4rem)';
+	height: 36px;
+}
+
+.unit-input {
+	width: 4rem;
+	height: 36px;
+	border-left-width: 0px;
+}
+
+.next-step {
+	float: right;
+	margin: 4rem 0 2rem 0;
+}
+
+#tenant-resume-description {
+	margin-left: 13px;
+}
+
+
+
+body[step]                div[step]           { display: none; }
+body[step="basics"]       div[step="basics"],           
+body[step="location"]     div[step="location"],             
+body[step="amenities"]    div[step="amenities"],              
+body[step="photos"]       div[step="photos"],           
+body[step="pricing"]      div[step="pricing"],            
+body[step="applying"]     div[step="applying"],             
+body[step="availability"] div[step="availability"],                 
+body[step="description"]  div[step="description"],                
+body[step="profile"]      div[step="profile"] { display: initial; }           

@@ -1,6 +1,7 @@
 Cityecho
-
-This is a demo website for CE. It will not save any changes made.
+- This is a demo website for CE. 
+- It supports FF/Chrome (from the past 6 months), and IE11+/Edge. 
+- It does not support mobile devices at the moment.
 
 DEV INSTALL NOTES:
 - Server

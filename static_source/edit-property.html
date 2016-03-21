@@ -1,7 +1,7 @@
 <!doctype html>
 <html>
 	<head>
-		CE_INCLUDE_HEAD_FIELDS
+CE_INCLUDE_HEAD_FIELDS
 		<title>Post a Listing - Cityecho Demo</title>
 				
 		<link rel="stylesheet" type="text/css" href="/styles/pikaday.0a654ac2f282fac11f66b4f380fe1d0468312f7e.css.css">
@@ -12,31 +12,332 @@
 		<link rel="stylesheet" type="text/css" href="/styles/edit-property.css">
 		<script src="/scripts/edit-property.js"></script>
 	</head>
-	<body>
-		CE_INCLUDE_HEADER
+	<body step="applying">
+CE_INCLUDE_HEADER
 		
-		<div id="place-data">
+		<div id="step-container-0">
+			<div id="context-header"><span>Entire Apartment in Richmond v</span><span>Preview Listing</span></div>
+			<div id="step-container-1">
+			
+				<div id="step-bar">
+					<h2>Listing</h2>
+					<hr>
+					<label>
+						<input type="radio" name="step" value="basics" category-complete="false" checked>
+						<span>Basics</span>
+					</label>
+					<label>
+						<input type="radio" name="step" value="location" category-complete="false">
+						<span>Location</span>
+					</label>
+					<label>
+						<input type="radio" name="step" value="amenities" category-complete="false">
+						<span>Amenities</span>
+					</label>
+					<label>
+						<input type="radio" name="step" value="photos" category-complete="false">
+						<span>Photos</span>
+					</label>
+					<label>
+						<input type="radio" name="step" value="pricing" category-complete="false">
+						<span>Pricing</span>
+					</label>
+					<label>
+						<input type="radio" name="step" value="applying" category-complete="false">
+						<span>Applying</span>
+					</label>
+					<label>
+						<input type="radio" name="step" value="availability" category-complete="false">
+						<span>Availability</span>
+					</label>
+					<label>
+						<input type="radio" name="step" value="description" category-complete="false">
+						<span>Description</span>
+					</label>
+					<label>
+						<input type="radio" name="step" value="profile" category-complete="false">
+						<span>Profile</span>
+					</label>
+				</div>
+				
+				<div id="step-content">
+					<div step="basics">
+						<div class="header">
+							<h2>Help tenants find the right fit</h2>
+							<p>People searching on CityEcho can filter by listing basics to find a space that matches their needs.</p>
+						</div>
+						
+						<hr>
+						
+						<h3>Your Space</h3>
+						<div class="input-row">
+							<label>
+								Home Type
+								<select key category="listing" field="type_of_rental" populated-by="property-type">
+									<option nice-name="place"       value="" selected disabled hidden >              </option>
+									<option nice-name="apartment"   value="apartment"          >Apartment            </option>
+									<option nice-name="condo"       value="condo"              >Condo                </option>
+									<option nice-name="house"       value="house"              >House                </option>
+									<option nice-name="room"        value="bedroom"            >Bedroom              </option>
+									<option nice-name="suite"       value="basement suite"     >Suite (basement)     </option>
+									<option nice-name="suite"       value="ground level suite" >Suite (ground level) </option> <!--garden level? -mlee-->
+									<option nice-name="townhouse"   value="townhouse"          >Townhouse            </option>
+									<option nice-name="upper level" value="upper level"        >Upper Level          </option>
+								</select>
+							</label>
+							<label>
+								Space Type
+								<select key category="listing" field="type_of_space" populated-by="space-type">
+									<option value="" selected disabled hidden >        </option>
+									<option value="entire place"     >Entire Place     </option>
+									<option value="private entrance" >Private Entrance </option>
+									<option value="shared entrance"  >Shared Entrance  </option>
+								</select>
+							</label>
+							<label>
+								Elevation
+								<select category="listing" field="type_of_rental">
+									<option value="" selected disabled hidden > </option>
+									<option value="-2">Underground              </option>
+									<option value="-1">Basement                 </option>
+									<option value="1">1st Floor                 </option>
+									<option value="2">2nd Floor                 </option>
+									<option value="3">3rd Floor                 </option>
+									<option value="4">4th Floor                 </option>
+									<option value="5">5th Floor                 </option>
+									<option value="6">6th Floor                 </option>
+									<option value="7">7th Floor                 </option>
+									<option value="8">8th Floor                 </option>
+									<option value="9">9th Floor                 </option>
+									<option value="10">10th Floor to 19th Floor </option>
+									<option value="20">20th Floor to 29th Floor </option>
+									<option value="30">30th Floor to 39th Floor </option>
+									<option value="40">40th Floor to 49th Floor </option>
+									<option value="50">50th Floor to 59th Floor </option>
+									<option value="60">60th Floor to 69th Floor </option>
+									<option value="70">70th Floor to 79th Floor </option>
+									<option value="80">80th Floor to 89th Floor </option>
+									<option value="90">90th Floor to 99th Floor </option>
+									<option value="100">Higher                  </option>
+								</select>
+							</label>
+						</div>
+						
+						<hr>
+						
+						<h3>Bedrooms and Bathrooms</h3>
+						<div class="input-row">
+							<label>
+								Bedrooms
+								<select category="listing" field="bedrooms">
+									<option value="" selected disabled hidden ></option>
+									<option value="studio">Studio </option>
+									<option value="0"     >0      </option>
+									<option value="1"     >1      </option>
+									<option value="2"     >2      </option>
+									<option value="3"     >3      </option>
+									<option value="4"     >4      </option>
+									<option value="5"     >5      </option>
+									<option value="6"     >6      </option>
+									<option value="7"     >7      </option>
+									<option value="8"     >8      </option>
+									<option value="9"     >9      </option>
+								</select>
+							</label>
+							<label>
+								Full Bathrooms
+								<select category="listing" field="full_bathrooms">
+									<option value="" selected disabled hidden ></option>
+									<option value="shared">Shared </option>
+									<option value="0"     >0      </option>
+									<option value="1"     >1      </option>
+									<option value="2"     >2      </option>
+									<option value="3"     >3      </option>
+									<option value="4"     >4      </option>
+									<option value="5"     >5      </option>
+									<option value="6"     >6      </option>
+									<option value="7"     >7      </option>
+									<option value="8"     >8      </option>
+									<option value="9"     >9      </option>
+								</select>
+							</label>
+							<label>
+								Half Bathrooms
+								<select category="listing" field="half_bathrooms">
+									<option value="" selected disabled hidden ></option>
+									<option value="shared">Shared </option>
+									<option value="0"     >0      </option>
+									<option value="1"     >1      </option>
+									<option value="2"     >2      </option>
+									<option value="3"     >3      </option>
+									<option value="4"     >4      </option>
+									<option value="5"     >5      </option>
+									<option value="6"     >6      </option>
+									<option value="7"     >7      </option>
+									<option value="8"     >8      </option>
+									<option value="9"     >9      </option>
+								</select>
+							</label>
+						</div>
+						
+						<hr>
+						
+						<h3>Size and Furnishing (optional)</h3>
+						<div class="input-row">
+							<label>
+								Overall Floor Size
+								<input category="listing" field="square_feet" class="area-input" 
+								><select category="account" field="area_unit" class="unit-input">
+									<option value="ft">ft²</option>
+									<option value="m" >m²</option>
+								</select>
+							</label>
+							<label>
+								Furnishing
+								<select category="listing" field="furnishings">
+									<option value=""           >                   </option>
+									<option value="unfurnished">Unfurnished        </option>
+									<option value="minimum"    >Minimally furnished</option>
+									<option value="partly"     >Partly furnished   </option>
+									<option value="fully"      >Fully furnished    </option>
+								</select>
+							</label>
+						</div>
+						
+						<button class="next-step button-common">Next</button>
+					</div>
+					
+					
+					
+					<div step="description">
+						<div class="header">
+							<h2>Tell tenants about your space</h2>
+							<p>Every space on CityEcho is unique. Highlight what makes your listing welcoming so that it stands out to tenants who want to live in your area.</p>
+						</div>
+						
+						<hr>
+						
+						<h3>Listing Title</h3>
+						<div class="input-row">
+							<input key category="listing" field="listing_title">
+						</div>
+						
+						<h3>Summary</h3>
+						<p>Tell tenants what you love about this space. You can include details about the decor, the amenities it includes, and the neighbourhood.</p>
+						<div class="input-row">
+							<textarea category="listing" field="listing_description_summary"></textarea>
+						</div>
+						
+						<button class="next-step button-common">Next</button>
+					</div>
+					
+					
+					
+					<div step="applying">
+						<div class="header">
+							<h2>Tell tenants about your space</h2>
+							<p>Every space on CityEcho is unique. Highlight what makes your listing welcoming so that it stands out to tenants who want to stay in your area.</p>
+						</div>
+						
+						<hr>
+						
+						<h3>Application Requirements</h3>
+						<ul>
+							<li> <label> <input type="checkbox" value="resume"     ><b>Tenant Resume</b> </label> <p id="tenant-resume-description">A tenant resume is like an employment resume, generated from their CityEcho profile, and includes their basic details and past history in a standard, easy-to-read format.</p></li>
+							<li> <label> <input type="checkbox" value="photo id"   >Photo ID             </label> </li>
+							<li> <label> <input type="checkbox" value="references" >References           </label> </li>
+							<li> <label> <input type="checkbox" value="reviews"    >Reviews              </label> </li>
+							<li> <label> <input type="checkbox" value="credit"     >Credit Report        </label> </li>
+							<li> <label> <input type="checkbox" value="employment" >Letter of Employment </label> </li>
+							<li> <label> <input type="checkbox" value="pay stub"   >Recent Pay Stub      </label> </li>
+							<li> <label> <input type="checkbox" value="insurance"  >Tenant Insurance     </label> </li>
+						</ul>
+						
+						<button class="next-step button-common">Next</button>
+					</div>
+					
+					
+					
+					<div step="availability">
+						<div class="header">
+							<h2>Tell tenants about your space</h2>
+							<p>Every space on CityEcho is unique. Highlight what makes your listing welcoming so that it stands out to tenants who want to stay in your area.</p>
+						</div>
+						
+						<hr>
+						
+						<h3>Lease Terms</h3>
+						<ul>
+							<li> <label> <input type="checkbox" value="12"> 1 Year Minimum </label> </li>
+							<li> <label> <input type="checkbox" value="6" > 6 Months </label> </li>
+							<li> <label> <input type="checkbox" value="3" > 3 Months </label> </li>
+							<li> <label> <input type="checkbox" value="1" > Month to month </label> </li>
+						</ul>
+						
+						<hr>
+						
+						<h3>Available as of</h3>
+						<input type="pikadate">
+						<h3>Until (optional)</h3>
+						<input type="pikadate">
+						
+						<hr>
+						
+						<h3>Showing Preferences (optional)</h3>
+						<ul>
+							<li> <label> <input type="checkbox"> No preferences </label> </li>
+							<li> <label> <input type="checkbox" value="weekdays" > Mon-Fri, 9am-5pm </label> </li>
+							<li> <label> <input type="checkbox" value="weekends" > Mon-Fri, 6pm-8pm and weekends </label> </li>
+						</ul>
+						
+						<button class="next-step button-common">Next</button>
+					</div>
+				</div>
+				
+				<div id="extras-pane">
+					<div id="hint-box">
+						<img class="icon" src="images/icons/idea.png">
+						<div step="basics">
+							<h2>Tips &amp; Help</h2>
+							<div>Display tips here to help user make a better listing or answer questions.</div>
+						</div>
+						<div step="description">
+							<h2>Listing Name</h2>
+							<div>Make a great first impression for tenants. Try including the unique qualities or benefits of your space.</div>
+							<div>Example: Sunny, close-to-transit Soho apartment.</div>
+						</div>
+						<div step="location">
+							<h2>Your location is important</h2>
+							<div>Tell tenants about what they can find in the area.</div>
+						</div>
+						<div step="applying">
+							<h2>Common Amenities</h2>
+							<div>People can filter their search by the amenities they want, so make sure you include every item you offer.</div>
+						</div>
+						<div step="availability">
+							<h2>Common Amenities</h2>
+							<div>People can filter their search by the amenities they want, so make sure you include every item you offer.</div>
+						</div>
+					</div>
+				</div>
+			</div>
+				
+			<div id="step-container-2">
+				<div id="remaining-steps-panel">
+					<span>Complete <span id="steps-remaining">8 steps</span><br>to list your space.</span>
+				</div>
+				<footer>
+					©2016 CityEcho
+				</footer>
+			</div>
+		</div>
+		
+		<div id="place-data" style="display:none;">
 			<h1>Core Information</h1>
 			<p>These fields are all required to make a posting on CityEcho. We've tried to keep it as short as we can.</p>
 			
 			<!-- "Who" is the logged-in user. -->
 			<!-- "What" -->
-			<div>
-				<div>First off, what type of place is this?</div>
-				<select key category="listing" field="type_of_rental">
-					<option nice-name:"place" value='' selected disabled hidden ></option>
-					<option nice-name:"apartment"   value="apartment"         >Apartment           </option>
-					<option nice-name:"condo"       value="condo"             >Condo               </option>
-					<option nice-name:"house"       value="house"             >House               </option>
-					<option nice-name:"room"        value="bedroom"           >Bedroom             </option>
-					<option nice-name:"suite"       value="basement suite"    >Suite (basement)    </option>
-					<option nice-name:"suite"       value="ground level suite">Suite (ground level)</option> <!--garden level? -mlee-->
-					<option nice-name:"townhouse"   value="townhouse"         >Townhouse           </option>
-					<option nice-name:"upper level" value="upper level"       >Upper Level         </option>
-				</select>
-				<div id="type-of-rental-help"></div>
-			</div>
-			
 			<div>
 				<div>How many bedrooms does it have?</div>
 				<input type="number" step="1" min="0" value="1" max="99" category="listing" field="bedrooms">
@@ -110,17 +411,6 @@
 			
 			
 			<h2>Amenities</h2>
-			
-			<div>
-				<div>How furnished is the place?</div>
-				<select category="listing" field="furnishings">
-					<option value=""           >                   </option>
-					<option value="unfurnished">unfurnished        </option>
-					<option value="minimum"    >minimally furnished</option>
-					<option value="partly"     >partly furnished   </option>
-					<option value="fully"      >fully furnished    </option>
-				</select>
-			</div>
 			
 			<div>
 				<div>Does it have a storage room?</div>
