@@ -1,0 +1,23 @@
+.radio-group {
+	label > * {
+		.no-select;
+		padding: 1rem;
+		background-color: white;
+		border: 1px solid @border-grey;
+	}
+	span {
+		display: inline-block;
+	}
+	label:first-child > * {
+		border-radius: @button-roundness-tiny 0 0 @button-roundness-tiny;
+	}
+	label:not(:first-child) > * {
+		border-left-width: 0;
+	}
+	label:last-child > * {
+		border-radius: 0 @button-roundness-tiny @button-roundness-tiny 0;
+	}
+	input[type="radio"]:checked ~ * {
+		background-color: @bold-button-background;
+	}
+}

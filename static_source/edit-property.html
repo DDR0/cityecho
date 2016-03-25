@@ -12,7 +12,7 @@ CE_INCLUDE_HEAD_FIELDS
 		<link rel="stylesheet" type="text/css" href="/styles/edit-property.css">
 		<script src="/scripts/edit-property.js"></script>
 	</head>
-	<body step="applying">
+	<body step="pricing">
 CE_INCLUDE_HEADER
 		
 		<div id="step-container-0">
@@ -209,24 +209,92 @@ CE_INCLUDE_HEADER
 					
 					
 					
-					<div step="description">
+					<div step="pricing">
 						<div class="header">
-							<h2>Tell tenants about your space</h2>
-							<p>Every space on CityEcho is unique. Highlight what makes your listing welcoming so that it stands out to tenants who want to live in your area.</p>
+							<h2>Set a monthly rent for your space</h2>
+							<p>You can set a rent to reflect the space, amenities, and location.</p>
 						</div>
 						
 						<hr>
 						
-						<h3>Listing Title</h3>
-						<div class="input-row">
-							<input key category="listing" field="listing_title">
+						<h3>Payment Methods</h3>
+						<div id="rent-payment-method" class="radio-group">
+							<label>
+								<input type="radio" name="space-type" value="entire place">
+								<span>
+									Auto Rent Payment ?⃝
+								</span
+							></label
+							><label
+								><input type="radio" name="space-type" value="private entrance"
+								><span>
+									Self-Managed
+								</span>
+							</label>
+						</div>
+						<p id="auto-rent-description">CityEcho will remind and collect rent from tenant on your behalf, and deposit the money in your account, all you need to do is tell us when and how much.</p>
+						
+						<hr>
+						
+						<div class="column-container">
+							<div>
+								<h3>Monthly Rent</h3>
+								<input class="cad">
+								<p class="side-info">Average Rent: $1,040 CAD ?⃝</p>
+								
+								<h3>What's included in the rent</h3>
+								<ul>
+									<li> <label class="of-checkbox"> <input type="checkbox" value="all inclusive"> <b>All Inclusive</b> </label> </li>
+									<li> <label class="of-checkbox"> <input type="checkbox" value="hot water" > Hot water </label> </li>
+									<li> <label class="of-checkbox"> <input type="checkbox" value="heating" > Heating </label> </li>
+									<li> <label class="of-checkbox"> <input type="checkbox" value="gas" > Gas </label> </li>
+									<li> <label class="of-checkbox"> <input type="checkbox" value="electricity" > Electricity </label> </li>
+									<li> <label class="of-checkbox"> <input type="checkbox" value="wifi" > WiFi </label> </li>
+								</ul>
+								<br>
+								<label class="column-bottom">
+									Others
+									<textarea></textarea>
+								</label>
+							</div>
+							<div>
+								<h3>Other Expenses</h3>
+								<label>
+									Move-in fee ?⃝
+									<input class="cad">
+								</label>
+								<br>
+								<br>
+								<label>
+									Security deposit ?⃝
+									<input class="cad">
+								</label>
+								<br>
+								<br>
+								<label>
+									Pet deposit ?⃝
+									<input class="cad">
+								</label>
+								<br>
+								<br>
+								<label class="column-bottom">
+									Others ?⃝
+									<input class="cad">
+									<br>
+									<br>
+									<textarea></textarea>
+								</label>
+							</div>
 						</div>
 						
-						<h3>Summary</h3>
-						<p>Tell tenants what you love about this space. You can include details about the decor, the amenities it includes, and the neighbourhood.</p>
+						<hr>
+						
+						<h3>Special Offers <img class="sale-icon" src="/images/icons/sale.png"></h3>
 						<div class="input-row">
-							<textarea category="listing" field="listing_description_summary"></textarea>
+							<textarea></textarea>
 						</div>
+						<br>
+						<label>Valid until <input type="pikadate"></label>
 						
 						<button class="next-step button-common">Next</button>
 					</div>
@@ -243,14 +311,14 @@ CE_INCLUDE_HEADER
 						
 						<h3>Application Requirements</h3>
 						<ul>
-							<li> <label> <input type="checkbox" value="resume"     ><b>Tenant Resume</b> </label> <p id="tenant-resume-description">A tenant resume is like an employment resume, generated from their CityEcho profile, and includes their basic details and past history in a standard, easy-to-read format.</p></li>
-							<li> <label> <input type="checkbox" value="photo id"   >Photo ID             </label> </li>
-							<li> <label> <input type="checkbox" value="references" >References           </label> </li>
-							<li> <label> <input type="checkbox" value="reviews"    >Reviews              </label> </li>
-							<li> <label> <input type="checkbox" value="credit"     >Credit Report        </label> </li>
-							<li> <label> <input type="checkbox" value="employment" >Letter of Employment </label> </li>
-							<li> <label> <input type="checkbox" value="pay stub"   >Recent Pay Stub      </label> </li>
-							<li> <label> <input type="checkbox" value="insurance"  >Tenant Insurance     </label> </li>
+							<li> <label class="of-checkbox"> <input type="checkbox" value="resume"     ><b>Tenant Resume</b> </label> <p id="tenant-resume-description">A tenant resume is like an employment resume, generated from their CityEcho profile, and includes their basic details and past history in a standard, easy-to-read format.</p></li>
+							<li> <label class="of-checkbox"> <input type="checkbox" value="photo id"   >Photo ID             </label> </li>
+							<li> <label class="of-checkbox"> <input type="checkbox" value="references" >References           </label> </li>
+							<li> <label class="of-checkbox"> <input type="checkbox" value="reviews"    >Reviews              </label> </li>
+							<li> <label class="of-checkbox"> <input type="checkbox" value="credit"     >Credit Report        </label> </li>
+							<li> <label class="of-checkbox"> <input type="checkbox" value="employment" >Letter of Employment </label> </li>
+							<li> <label class="of-checkbox"> <input type="checkbox" value="pay stub"   >Recent Pay Stub      </label> </li>
+							<li> <label class="of-checkbox"> <input type="checkbox" value="insurance"  >Tenant Insurance     </label> </li>
 						</ul>
 						
 						<button class="next-step button-common">Next</button>
@@ -276,10 +344,8 @@ CE_INCLUDE_HEADER
 						
 						<hr>
 						
-						<h3>Available as of</h3>
-						<input type="pikadate">
-						<h3>Until (optional)</h3>
-						<input type="pikadate">
+						<h3 class="inline-header">Available as of</h3> <input type="pikadate"> <br>
+						<h3 class="inline-header">Until (optional)</h3> <input type="pikadate">
 						
 						<hr>
 						
@@ -292,6 +358,30 @@ CE_INCLUDE_HEADER
 						
 						<button class="next-step button-common">Next</button>
 					</div>
+					
+					
+					
+					<div step="description">
+						<div class="header">
+							<h2>Tell tenants about your space</h2>
+							<p>Every space on CityEcho is unique. Highlight what makes your listing welcoming so that it stands out to tenants who want to live in your area.</p>
+						</div>
+						
+						<hr>
+						
+						<h3>Listing Title</h3>
+						<div class="input-row">
+							<input key category="listing" field="listing_title">
+						</div>
+						
+						<h3>Summary</h3>
+						<p>Tell tenants what you love about this space. You can include details about the decor, the amenities it includes, and the neighbourhood.</p>
+						<div class="input-row">
+							<textarea category="listing" field="listing_description_summary"></textarea>
+						</div>
+						
+						<button class="next-step button-common">Next</button>
+					</div>
 				</div>
 				
 				<div id="extras-pane">
@@ -300,11 +390,6 @@ CE_INCLUDE_HEADER
 						<div step="basics">
 							<h2>Tips &amp; Help</h2>
 							<div>Display tips here to help user make a better listing or answer questions.</div>
-						</div>
-						<div step="description">
-							<h2>Listing Name</h2>
-							<div>Make a great first impression for tenants. Try including the unique qualities or benefits of your space.</div>
-							<div>Example: Sunny, close-to-transit Soho apartment.</div>
 						</div>
 						<div step="location">
 							<h2>Your location is important</h2>
@@ -317,6 +402,11 @@ CE_INCLUDE_HEADER
 						<div step="availability">
 							<h2>Common Amenities</h2>
 							<div>People can filter their search by the amenities they want, so make sure you include every item you offer.</div>
+						</div>
+						<div step="description">
+							<h2>Listing Name</h2>
+							<div>Make a great first impression for tenants. Try including the unique qualities or benefits of your space.</div>
+							<div>Example: Sunny, close-to-transit Soho apartment.</div>
 						</div>
 					</div>
 				</div>

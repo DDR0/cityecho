@@ -1,6 +1,7 @@
 @import "_base";
 @import "_header";
 @import "_footer";
+@import "_radio-group";
 
 body {
 	overflow-y: scroll;
@@ -20,26 +21,6 @@ body {
 	letter-spacing: 0.7px;
 	padding: 1px 0 0 10%; //1px to keep the background-image from only starting at the top of the first header's text. Hack hack.
 	min-height: ~'calc(100vh - 250px)';
-}
-
-
-label > * {
-	.no-select;
-	padding: 1rem;
-	background-color: white;
-	border: 1px solid @border-grey;
-}
-label:first-child > * {
-	border-radius: @button-roundness-tiny 0 0 @button-roundness-tiny;
-}
-label:not(:first-child) > * {
-	border-left-width: 0;
-}
-label:last-child > * {
-	border-radius: 0 @button-roundness-tiny @button-roundness-tiny 0;
-}
-input[type="radio"]:checked ~ * {
-	background-color: @bold-button-background;
 }
 
 button {

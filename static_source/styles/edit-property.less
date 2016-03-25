@@ -1,6 +1,7 @@
 @import "_base";
 @import "_header";
 @import "_footer";
+@import "_radio-group";
 
 body {
 }
@@ -254,6 +255,65 @@ footer { flex: 1; }
 
 #tenant-resume-description {
 	margin-left: 13px;
+}
+
+.inline-header {
+	display: inline-block;
+}
+
+#rent-payment-method span {
+	width: 50%;
+}
+
+#auto-rent-description {
+	margin-top: 1rem;
+	width: 50%;
+}
+
+.sale-icon {
+	width: 28px;
+	height: 28px;
+	vertical-align: text-bottom;
+}
+
+.column-container {
+	display: flex;
+	> * {
+		flex: 1;
+		padding: 0 1rem 0 1rem;
+		&:first-child {
+			padding-left: 0;
+		}
+		&:last-child {
+			padding-right: 0;
+		}
+		&:not(:first-child) {
+			border-left: 1px solid @border-grey;
+		}
+	}
+	
+	input:not([type="checkbox"]), textarea {
+		width: 100%;
+	}
+}
+
+.column-bottom {
+	bottom: 0;
+}
+
+input.cad {
+	background-image: url('/images/icons/dollar-sign-input.png');
+	background-size: 31px 33px;
+	background-position: left 0 center;
+	background-repeat: no-repeat;
+	padding-left: 37px;
+}
+
+.side-info {
+	color: #4a90e2;
+	font-size: 12px;
+	letter-spacing: -0.25px;
+	font-weight: bold;
 }
 
 

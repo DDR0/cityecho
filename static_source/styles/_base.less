@@ -53,9 +53,12 @@ input, select, textarea {
 }
 
 label {
+	color: @text-dark;
+}
+label.of-checkbox, 
+input[type="checkbox"] {
 	.no-select;
 	cursor: pointer;
-	color: @text-dark;
 }
 
 .direct-link:hover {
