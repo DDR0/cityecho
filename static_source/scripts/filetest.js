@@ -1,5 +1,5 @@
 /* eslint-env browser */
-/* global Promise, eventPromise, DOMContentLoadedPromise, store, parseQueryUrl, getJsonPromise, detokenize */
+/* global Promise, eventPromise, DOMContentLoadedPromise, store, parseQueryUrl, getJsonPromise, detokenizeJwt, pdump */
 "use strict";
 
 DOMContentLoadedPromise.then(function() {
@@ -69,17 +69,11 @@ DOMContentLoadedPromise.then(function() {
 			}).then(function(r) { return r.idToken; });
 		}
 		
-		function pdump(tag) { //promise dump - takes a string tag and returns a promise which will log and return whatever is passed to it.
-			return function(data) {
-				console.info(tag+':', data);
-				return data;
-			};
-		}
-		
 		function calculateImageURL(idToken) {
-			var url = 'https://s3-us-west-2.amazonaws.com/cityecho-pictures/' + store.get('my/login/id') + '/' + detokenize(idToken).id + '.jpeg';
+			var url = 'https://s3-us-west-2.amazonaws.com/cityecho-pictures/' + store.get('my/login/id') + '/' + detokenizeJwt(idToken).id + '.jpeg';
 			console.log(url);
 			document.getElementById('urls').innerHTML += '<a href="' + url + '">'+url+'</a><br>';
+			return url;
 		}
 		
 		Promise.all([].map.call(this.files, function(file) { return (
@@ -88,6 +82,7 @@ DOMContentLoadedPromise.then(function() {
 			.then(displayImage)
 			.then(uploadImage)
 			.then(calculateImageURL)
+			.then(pdump('image url'))
 		);}));
 	});
 });

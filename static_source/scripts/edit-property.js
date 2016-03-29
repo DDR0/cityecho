@@ -13,7 +13,6 @@ var currentPlaceId = function() {
 //Set header title.
 DOMContentLoadedPromise.then(function() {
 	var updateHeaderTitle = function() {
-		console.log('test', currentPlaceId(), store.get('property/'+currentPlaceId()+'/field/listing_title'));
 		var isOwned = store.get('property/'+currentPlaceId()+'/field/owner_account_id') === store.get('my/login/id');
 		var titlebar = document.querySelector('#main-header-bar > .header-title');
 		if(currentPlaceId() === 'new') {

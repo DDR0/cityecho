@@ -142,7 +142,7 @@ function updatePropertyDisplay() {
 	var propertyList = document.getElementById('property-tab');
 	propertyList.textContent = 'Properties ('+rentals.length+')';
 	
-	var rentalPane = renderFromTemplate('rental-listing-pane', 'rental-listing-pane-template-editable', rentals);
+	var rentalPane = renderFromTemplate({targetId: 'rental-listing-pane', templateId: 'rental-listing-pane-template-editable'}, rentals);
 	initializeTextareaHeightEvents(rentalPane);
 	initializeSaveEvents(rentalPane);
 	initializeRentalStatusButtons(rentalPane);

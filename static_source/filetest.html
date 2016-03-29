@@ -1,14 +1,14 @@
 <!doctype html>
 <html>
 	<head>
-		CE_INCLUDE_HEAD_FIELDS
+${file('_head_fields.html')}
 		<title>File Test - Cityecho Demo</title>
 		<script src="/scripts/filetest.js"></script>
 	</head>
 	<body>
 		<!-- head fields js throws distracting errors without the head field html -->
 		<div style="display:none">
-			CE_INCLUDE_HEADER
+${file('_header.html')}
 		</div>
 		
 		<div id="files"></div> 

@@ -16,7 +16,7 @@ INTERNAL_HTML = $(wildcard static_source/_*.html)
 HTML_SRC = $(filter-out $(INTERNAL_HTML),$(ALL_HTML))
 HTML_DEST = $(patsubst static_source/%,static/%,$(HTML_SRC))
 static/%.html: static_source/%.html static_source/_*.html
-	./compile_html.sh $< > $@
+	cat $< | nodejs compile_html.node.js > $@
 html: $(HTML_DEST)
 
 #This stops CSS_DEST and HTML from running unless you specify 'make all' explicitly.

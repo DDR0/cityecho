@@ -49,7 +49,7 @@ function parseQueryUrl(url) {
 
 
 //Get the JSON payload value of a JWT.
-function detokenize(token) { 
+function detokenizeJwt(token) { 
 	try { return JSON.parse(atob(token.split('.')[1])); }
 	catch(e) { return undefined; }
 }
@@ -126,7 +126,10 @@ function getJsonPromise(verb, url, body) {
 
 
 var renderTemplateCache = {};
-function renderFromTemplate(targetId, templateId, data) {
+function renderFromTemplate(options, data) {
+	var targetId = options.targetId;
+	var templateId = options.templateId;
+	
 	var target = document.getElementById(targetId);
 	target.innerHTML = '';
 	
@@ -205,4 +208,13 @@ function refreshLogin() {
 		});
 	}
 	//TODO: Add logic here to log someone out if their token has expired.
+}
+
+
+
+function pdump(tag) { //promise dump - takes a string tag and returns a promise which will log and return whatever is passed to it.
+	return function(data) {
+		console.info(tag+':', data);
+		return data;
+	};
 }

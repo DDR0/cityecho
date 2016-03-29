@@ -1,7 +1,7 @@
 <!doctype html>
 <html>
 	<head>
-CE_INCLUDE_HEAD_FIELDS
+${file('_head_fields.html')}
 		<title>Post a Listing - Cityecho Demo</title>
 				
 		<link rel="stylesheet" type="text/css" href="/styles/pikaday.0a654ac2f282fac11f66b4f380fe1d0468312f7e.css.css">
@@ -10,10 +10,11 @@ CE_INCLUDE_HEAD_FIELDS
 		<script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyA2L9sXIChuxVO4kkrjMi1MqqCLyIR_Rno&libraries=places"></script>
 		
 		<link rel="stylesheet" type="text/css" href="/styles/edit-property.css">
+		<script src="/scripts/ce-photos.js"></script>
 		<script src="/scripts/edit-property.js"></script>
 	</head>
-	<body step="pricing">
-CE_INCLUDE_HEADER
+	<body step="photos">
+${file('_header.html')}
 		
 		<div id="step-container-0">
 			<div id="context-header"><span>Entire Apartment in Richmond v</span><span>Preview Listing</span></div>
@@ -209,6 +210,21 @@ CE_INCLUDE_HEADER
 					
 					
 					
+					<div step="photos">
+						<div class="header">
+							<h2>Photos can bring your space to life</h2>
+							<p>Add at least 1 photo of areas tenants have access to. You can always come back later and add more.</p>
+						</div>
+						
+						<hr>
+						
+						<div class="ce-photos"></div>
+						
+						<button class="next-step button-common">Next</button>
+					</div>
+					
+					
+					
 					<div step="pricing">
 						<div class="header">
 							<h2>Set a monthly rent for your space</h2>
@@ -394,6 +410,14 @@ CE_INCLUDE_HEADER
 						<div step="location">
 							<h2>Your location is important</h2>
 							<div>Tell tenants about what they can find in the area.</div>
+						</div>
+						<div step="pricing">
+							<h2>People Love Photos</h2>
+							<div>Include a few well-lit photo. Cell phone photos are just fine.</div>
+						</div>
+						<div step="photos">
+							<h2>People Love Photos</h2>
+							<div>Include a few well-lit photo. Cell phone photos are just fine.</div>
 						</div>
 						<div step="applying">
 							<h2>Common Amenities</h2>
