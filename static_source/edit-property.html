@@ -13,7 +13,7 @@ ${file('_head_fields.html')}
 		<script src="/scripts/ce-photos.js"></script>
 		<script src="/scripts/edit-property.js"></script>
 	</head>
-	<body step="photos">
+	<body step="amenities">
 ${file('_header.html')}
 		
 		<div id="step-container-0">
@@ -204,6 +204,145 @@ ${file('_header.html')}
 								</select>
 							</label>
 						</div>
+						
+						<button class="next-step button-common">Next</button>
+					</div>
+					
+					
+					
+					<div step="amenities">
+						<div class="header">
+							<h2>Tell tenants about your space</h2>
+							<p>Every space on CityEcho is unique. Hightlight what makes your listing welcoming so that it stands out to tenants who want to stay in your area.</p>
+						</div>
+						
+						<hr>
+						
+						<h3>Common Amenities</h3>
+						<div class="input-row">
+							<label>
+								Parking Spaces
+								<select category="listing" field="«UNIFIED PARKING SPOT COUNT FIELD»">
+									<option value="" > </option>
+									<option value="1">1</option>
+									<option value="2">2</option>
+									<option value="3">3</option>
+									<option value="4">4</option>
+									<option value="5">5</option>
+									<option value="6">6</option>
+									<option value="7">7</option>
+									<option value="8">8</option>
+									<option value="9">9</option>
+								</select>
+							</label>
+							
+							<label>
+								Furnishing
+								<select category="listing" field="«UNIFIED PARKING TYPE FIELD">
+									<option value=""           >                   </option>
+									<option value="garage">Garage        </option>
+									<option value="covered">Covered </option>
+									<option value="driveway"     >Driveway   </option>
+									<option value="street"      >Street    </option>
+								</select>
+							</label>
+							
+							<label>
+								Washer &amp; Dryer
+								<select category="listing" field="laundry">
+									<option value=""        >        </option>
+									<option value="in suite">in suite</option>
+									<option value="shared"  >shared  </option>
+									<option value="coin-op" >coin-op </option>
+									<option value="off site">off site</option>
+								</select>
+							</label>
+						</div>
+						<div class="input-row">
+							<label>
+								Kitchen
+								<select category="listing" field="«KITCHEN TYPE FIELD»">
+									<option value="" > </option>
+									<option value="full">Full</option>
+									<option value="half">Half (sink but no stove)</option>
+									<option value="half">None</option>
+								</select>
+							</label>
+							
+							<label>
+								Heating
+								<select category="listing" field="«UNIFIED HEATING TYPE FIELD">
+									<option value=""          >                </option>
+									<option value="radiant"   >Radiant         </option>
+									<option value="baseboard" >Baseboard       </option>
+									<option value="central"   >Central Heating </option>
+									<option value="geothermal">Geothermal      </option>
+								</select>
+							</label>
+							
+							<label>
+								Cooling
+								<select category="listing" field="«UNIFIED COOLING TYPE FIELD»">
+									<option value=""        >                </option>
+									<option value="in suite">Air Conditioning</option>
+									<option value="none"    >None            </option>
+									<option value="shared"  >Not Needed      </option>
+								</select>
+							</label>
+						</div>
+						
+						<hr>
+						
+						<div class="column-container">
+							<div>
+								<h3>Additional Amenities</h3>
+								<ul>
+									<li> <label class="of-checkbox"> <input type="checkbox" value="dishwasher"> Dishwasher      </label> </li>
+									<li> <label class="of-checkbox"> <input type="checkbox" value="fireplace" > Fireplace       </label> </li>
+									<li> <label class="of-checkbox"> <input type="checkbox" value="storage"   > Storage         </label> </li>
+									<li> <label class="of-checkbox"> <input type="checkbox" value="gym"       > Gym             </label> </li>
+									<li> <label class="of-checkbox"> <input type="checkbox" value="pool"      > Pool            </label> </li>
+									<li> <label class="of-checkbox"> <input type="checkbox" value="hot tub"   > Hot             </label> </li>
+									<li> <label class="of-checkbox"> <input type="checkbox" value="yard"      > Yard            </label> </li>
+									<li> <label class="of-checkbox"> <input type="checkbox" value="deck"      > Patio / Balcony </label> </li>
+								</ul>
+								<br>
+								<label class="column-bottom">
+									Others
+									<textarea></textarea>
+								</label>
+							</div>
+							
+							<div>
+								<h3>Lifestyle</h3>
+								<ul>
+									<li> <label class="of-checkbox"> <input type="checkbox" value="pet ok"        > Pet Friendly          </label> </li>
+									<li> <label class="of-checkbox"> <input type="checkbox" value="roommate ok"   > Roommate Friendly ?⃝   </label> </li>
+									<li> <label class="of-checkbox"> <input type="checkbox" value="sublease ok"   > Sub-lease Allowed ?⃝   </label> </li>
+									<li> <label class="of-checkbox"> <input type="checkbox" value="airbnb ok"     > Airbnb Allowed ?⃝      </label> </li>
+									<li> <label class="of-checkbox"> <input type="checkbox" value="wheelchair ok" > Wheelchair Accessible </label> </li>
+									<li> <label class="of-checkbox"> <input type="checkbox" value="wifi ready"    > Wifi Ready ?⃝          </label> </li>
+									<li> <label class="of-checkbox"> <input type="checkbox" value="home office"   > Home Office Ready ?⃝   </label> </li>
+									<li> <label class="of-checkbox"> <input type="checkbox" value="parties ok"    > Parties OK ?⃝          </label> </li>
+									<li> <label class="of-checkbox"> <input type="checkbox" value="smart home"    > Smart Home ?⃝          </label> </li>
+									<li> <label class="of-checkbox"> <input type="checkbox" value="green building"> Green Building ?⃝      </label> </li>
+									<li> <label class="of-checkbox"> <input type="checkbox" value="senior only"   > Seniors Only ?⃝        </label> </li>
+								</ul>
+							</div>
+						</div>
+						
+						<hr>
+						
+						<h3>Management (optional)</h3>
+						<label>
+							Cooling
+							<select category="listing" field="«MANAGEMENT TYPE FIELD»">
+								<option value=""            >                    </option>
+								<option value="professional">Professional Manager</option>
+								<option value="remote"      >Remote Management   </option>
+								<option value="personal"    >Personally Managed  </option>
+							</select>
+						</label>
 						
 						<button class="next-step button-common">Next</button>
 					</div>
