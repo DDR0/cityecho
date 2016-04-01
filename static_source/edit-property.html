@@ -13,7 +13,7 @@ ${file('_head_fields.html')}
 		<script src="/scripts/ce-photos.js"></script>
 		<script src="/scripts/edit-property.js"></script>
 	</head>
-	<body step="amenities">
+	<body step="location">
 ${file('_header.html')}
 		
 		<div id="step-container-0">
@@ -207,7 +207,79 @@ ${file('_header.html')}
 						
 						<button class="next-step button-common">Next</button>
 					</div>
-					
+
+
+
+					<div step="location">
+						<div class="header">
+							<h2>Tell tenants about your place</h2>
+							<p>Tenants will use this information to find a place that’s in the right spot.</p>
+						</div>
+						
+						<hr>
+						
+						<div class="input-row">
+							<label>
+								Street Address
+								<input>
+							</label>
+						</div>
+						
+						<br>
+						
+						<div class="input-row">
+							<label>
+								Apt, Suite, Bldg. (optional)
+								<input>
+							</label>
+						</div>
+						
+						<br>
+						
+						<div class="input-row">
+							<label>
+								Town / City
+								<input>
+							</label>
+							
+							<label>
+								Province
+								<input>
+							</label>
+						</div>
+						
+						<br>
+						
+						<div class="input-row">
+							<label>
+								Postal Code
+								<input>
+							</label>
+							
+							<span></span>
+						</div>
+						
+						<hr>
+						
+						<h3>The Surroundings</h3>
+						<ol>
+							<li> <label class="of-checkbox"> <input type="checkbox" value="bus"         > Bus                        </label> </li>
+							<li> <label class="of-checkbox"> <input type="checkbox" value="light rail"  > Skytrain / Subway          </label> </li>
+							<li> <label class="of-checkbox"> <input type="checkbox" value="shopping"    > Shopping                   </label> </li>
+							<li> <label class="of-checkbox"> <input type="checkbox" value="restaurant"  > Restaurant                 </label> </li>
+							<li> <label class="of-checkbox"> <input type="checkbox" value="coffee shop" > Coffee Shop                </label> </li>
+							<li> <label class="of-checkbox"> <input type="checkbox" value="alcohol"     > Pub / Bar                  </label> </li>
+							<li> <label class="of-checkbox"> <input type="checkbox" value="park"        > Park                       </label> </li>
+							<li> <label class="of-checkbox"> <input type="checkbox" value="school"      > School                     </label> </li>
+							<li> <label class="of-checkbox"> <input type="checkbox" value="childcare"   > Childcare                  </label> </li>
+							<li> <label class="of-checkbox"> <input type="checkbox" value="gym"         > Gym                        </label> </li>
+							<li> <label class="of-checkbox"> <input type="checkbox" value="civic center"> Community Centre / Library </label> </li>
+							<li> <label class="of-checkbox"> <input type="checkbox" value="hiking"      > Hiking Trail               </label> </li>
+							<li> <label class="of-checkbox"> <input type="checkbox" value="car share"   > Car Share ?⃝                </label> </li>
+						</ol>
+						
+						<button class="next-step button-common">Next</button>
+					</div>					
 					
 					
 					<div step="amenities">
@@ -258,6 +330,9 @@ ${file('_header.html')}
 								</select>
 							</label>
 						</div>
+						
+						<br>
+						
 						<div class="input-row">
 							<label>
 								Kitchen
@@ -550,11 +625,15 @@ ${file('_header.html')}
 							<h2>Your location is important</h2>
 							<div>Tell tenants about what they can find in the area.</div>
 						</div>
-						<div step="pricing">
+						<div step="amenities">
+							<h2>Common Amenities</h2>
+							<div>People can filter their search by the amenities they want, so make sure you include every item you offer.</div>
+						</div>
+						<div step="photos">
 							<h2>People Love Photos</h2>
 							<div>Include a few well-lit photo. Cell phone photos are just fine.</div>
 						</div>
-						<div step="photos">
+						<div step="pricing">
 							<h2>People Love Photos</h2>
 							<div>Include a few well-lit photo. Cell phone photos are just fine.</div>
 						</div>
