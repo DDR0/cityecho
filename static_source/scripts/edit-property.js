@@ -230,7 +230,10 @@ DOMContentLoadedPromise.then(function() {
 	);
 	
 	function saveDirectField(input, onlyIfUnsaved) {
-		if(input.getAttribute('category') !== 'listing') { throw new Error('TODO: On the individual listing page, all inputs must save to listing. ' + input.getAttribute('field')); }
+		if(input.getAttribute('category') !== 'listing') { 
+			console.error('TODO: On the individual listing page, all inputs must save to listing. Category/field: ' + input.getAttribute('field') + '/' + input.getAttribute('field')); 
+			return;
+		}
 		
 		store.set('property/'+currentPlaceId()+'/field/'+input.getAttribute('field'), input.value);
 		if(currentPlaceId() === 'new') {
@@ -257,6 +260,7 @@ DOMContentLoadedPromise.then(function() {
 	
 	
 	
+	//Set up "next" buttons.
 	function nextSection() {
 		var activeRadioButton = document.querySelector('#step-bar input:checked');
 		var nextRadioButton = activeRadioButton.parentElement.nextElementSibling.querySelector('input');
@@ -269,6 +273,28 @@ DOMContentLoadedPromise.then(function() {
 		function(nextButton) { nextButton.addEventListener('click', nextSection); }
 	);
 	
+	
+	
+	//Set up the 'remaining characters' counters.
+	[].forEach.call(
+		document.querySelectorAll('.max-chars-display'),
+		function(counter) {
+			var target = document.querySelector(counter.getAttribute('for'));
+			console.log(target);
+			function countChars() {
+				var maxChars = parseInt(target.getAttribute('ce-max-chars'), 10);
+				counter.textContent = '' + (maxChars - target.value.length) + ' characters left';
+				if(target.value.length > maxChars) {
+					counter.setAttribute('too-long', '');
+				} else {
+					counter.removeAttribute('too-long');
+				}
+			}
+			countChars();
+			target.addEventListener('input', countChars);
+			target.addEventListener('change', countChars);
+		}
+	);
 });
 
 

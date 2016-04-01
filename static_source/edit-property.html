@@ -13,7 +13,7 @@ ${file('_head_fields.html')}
 		<script src="/scripts/ce-photos.js"></script>
 		<script src="/scripts/edit-property.js"></script>
 	</head>
-	<body step="location">
+	<body step="basics">
 ${file('_header.html')}
 		
 		<div id="step-container-0">
@@ -221,16 +221,17 @@ ${file('_header.html')}
 						<div class="input-row">
 							<label>
 								Street Address
-								<input>
+								<input id="street-address-search" placeholder="e.g. 6600 Constable Drive">
 							</label>
 						</div>
+						<div id="street-address-feedback" class="feedback"></div>
 						
 						<br>
 						
 						<div class="input-row">
 							<label>
 								Apt, Suite, Bldg. (optional)
-								<input>
+								<input id="unit-number" placeholder="e.g. Suite #7">
 							</label>
 						</div>
 						
@@ -239,12 +240,12 @@ ${file('_header.html')}
 						<div class="input-row">
 							<label>
 								Town / City
-								<input>
+								<input placeholder="Richmond" populated-by="city">
 							</label>
 							
 							<label>
 								Province
-								<input>
+								<input placeholder="BC">
 							</label>
 						</div>
 						
@@ -253,7 +254,7 @@ ${file('_header.html')}
 						<div class="input-row">
 							<label>
 								Postal Code
-								<input>
+								<input placeholder="e.g. V7C 9N2">
 							</label>
 							
 							<span></span>
@@ -261,7 +262,7 @@ ${file('_header.html')}
 						
 						<hr>
 						
-						<h3>The Surroundings</h3>
+						<h3>The Surroundings (optional; within a 10 minute walk)</h3>
 						<ol>
 							<li> <label class="of-checkbox"> <input type="checkbox" value="bus"         > Bus                        </label> </li>
 							<li> <label class="of-checkbox"> <input type="checkbox" value="light rail"  > Skytrain / Subway          </label> </li>
@@ -600,14 +601,16 @@ ${file('_header.html')}
 						<hr>
 						
 						<h3>Listing Title</h3>
+						<span class="max-chars-display" for="[field=&quot;listing_title&quot;]"></span>
 						<div class="input-row">
-							<input key category="listing" field="listing_title">
+							<input key category="listing" field="listing_title" ce-max-chars="35">
 						</div>
 						
 						<h3>Summary</h3>
 						<p>Tell tenants what you love about this space. You can include details about the decor, the amenities it includes, and the neighbourhood.</p>
+						<span class="max-chars-display" for="[field=&quot;listing_description_summary&quot;]"></span>
 						<div class="input-row">
-							<textarea category="listing" field="listing_description_summary"></textarea>
+							<textarea category="listing" field="listing_description_summary" ce-max-chars="250"></textarea>
 						</div>
 						
 						<button class="next-step button-common">Next</button>
@@ -695,8 +698,8 @@ ${file('_header.html')}
 			<!-- "Where" -->
 			<div>
 				<div>What is the street address of the place? We'll look up the postal code and map location of the property.</div>
-				<label>Street Address <input id="street-address-search"></label>
-				<div id="street-address-feedback" class="feedback"></div>
+				<label>Street Address <input id="x-street-address-search"></label>
+				<div id="x-street-address-feedback" class="feedback"></div>
 			</div>
 			
 			<!-- "Why" -->

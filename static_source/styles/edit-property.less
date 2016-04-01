@@ -33,10 +33,11 @@ h2 {
 		width: auto;
 		vertical-align: middle;
 	}
+}
 
-	#street-address-search {
-		width: 24rem;
-	}
+#unit-number {
+	max-width: 6rem;
+	display: block;
 }
 
 .feedback {
@@ -55,6 +56,12 @@ h2 {
 .feedback[error] {
 }
 
+[too-long] {
+	color: red;
+}
+
+
+
 input, select, textarea {
 	background-color: white;
 	border: 1px solid @border-grey;
@@ -67,9 +74,12 @@ textarea {
 	height: 141px;
 }
 
-// [key], #street-address-search {
-// 	border: 1px solid black;
-// }
+
+
+.max-chars-display {
+	display: block;
+	text-align: right;
+}
 
 
 
