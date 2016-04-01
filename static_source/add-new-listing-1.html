@@ -1,13 +1,13 @@
 <!doctype html>
 <html>
 	<head>
-CE_INCLUDE_HEAD_FIELDS
+${file('_head_fields.html')}
 		<title>Add a new listing - Cityecho Demo</title>
 		<script src="/scripts/add-new-listing-1.js"></script>
 		<link rel="stylesheet" type="text/css" href="/styles/add-new-listing-1.css">
 	</head>
 	<body>
-CE_INCLUDE_HEADER
+${file('_header.html')}
 		<div id="banner">
 			<h1>Add a new listing</h1>
 			<p>Free to post, FOREVER!</p>
@@ -73,31 +73,33 @@ CE_INCLUDE_HEADER
 			
 			<h2>City</h2>
 			<select id="city">
-				<option value="Anmore"                   >Anmore          </option>
-				<option value="Abbotsford"               >Abbotsford      </option>
-				<option value="Belcarra"                 >Belcarra        </option>
-				<option value="Bowen Island"             >Bowen Island    </option>
-				<option value="Burnaby"                  >Burnaby         </option>
-				<option value="Coquitlam"                >Coquitlam       </option>
-				<option value="Delta"                    >Delta           </option>
-				<option value="East Vancouver"           >East Vancouver  </option>
-				<option value="Langley"                  >Langley         </option>
-				<option value="Langley"                  >Langley         </option>
-				<option value="Lions Bay"                >Lions Bay       </option>
-				<option value="Maple Ridge"              >Maple Ridge     </option>
-				<option value="New Westminster"          >New Westminster </option>
-				<option value="North Vancouver"          >North Vancouver </option>
-				<option value="Pitt Meadows"             >Pitt Meadows    </option>
-				<option value="Port Coquitlam"           >Port Coquitlam  </option>
-				<option value="Port Moody"               >Port Moody      </option>
-				<option value="Richmond"                 >Richmond        </option>
-				<option value="Surrey"                   >Surrey          </option>
-				<option value="Tsawwassen"               >Tsawwassen      </option>
-				<option value="Vancouver"       selected >Vancouver       </option>
-				<option value="West Vancouver"           >West Vancouver  </option>
-				<option value="White Rock"               >White Rock      </option>
-				<option value="Electoral Area"           >Electoral Area  </option>
-				<option value="Metro Vancouver"          >Metro Vancouver </option>
+				<option value=""                         >other (ask later) </option>
+				<option value=""                disabled >——————            </option>
+				<option value="Anmore"                   >Anmore            </option>
+				<option value="Abbotsford"               >Abbotsford        </option>
+				<option value="Belcarra"                 >Belcarra          </option>
+				<option value="Bowen Island"             >Bowen Island      </option>
+				<option value="Burnaby"                  >Burnaby           </option>
+				<option value="Coquitlam"                >Coquitlam         </option>
+				<option value="Delta"                    >Delta             </option>
+				<option value="East Vancouver"           >East Vancouver    </option>
+				<option value="Langley"                  >Langley           </option>
+				<option value="Langley"                  >Langley           </option>
+				<option value="Lions Bay"                >Lions Bay         </option>
+				<option value="Maple Ridge"              >Maple Ridge       </option>
+				<option value="New Westminster"          >New Westminster   </option>
+				<option value="North Vancouver"          >North Vancouver   </option>
+				<option value="Pitt Meadows"             >Pitt Meadows      </option>
+				<option value="Port Coquitlam"           >Port Coquitlam    </option>
+				<option value="Port Moody"               >Port Moody        </option>
+				<option value="Richmond"                 >Richmond          </option>
+				<option value="Surrey"                   >Surrey            </option>
+				<option value="Tsawwassen"               >Tsawwassen        </option>
+				<option value="Vancouver"       selected >Vancouver         </option>
+				<option value="West Vancouver"           >West Vancouver    </option>
+				<option value="White Rock"               >White Rock        </option>
+				<option value="Electoral Area"           >Electoral Area    </option>
+				<option value="Metro Vancouver"          >Metro Vancouver   </option>
 			</select>
 			
 			<br>
