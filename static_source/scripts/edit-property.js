@@ -39,6 +39,7 @@ DOMContentLoadedPromise.then(function() {
 	[].forEach.call(stepButtons, function(button) {
 		button.addEventListener('change', function() {
 			document.body.setAttribute('step', button.getAttribute('value'));
+			document.getElementById('step-content').scrollTop = 0;
 		});
 	});
 });
@@ -253,6 +254,21 @@ DOMContentLoadedPromise.then(function() {
 			});
 		}
 	}
+	
+	
+	
+	function nextSection() {
+		var activeRadioButton = document.querySelector('#step-bar input:checked');
+		var nextRadioButton = activeRadioButton.parentElement.nextElementSibling.querySelector('input');
+		console.log(activeRadioButton, nextRadioButton);
+		nextRadioButton.checked = true;
+		nextRadioButton.dispatchEvent(new Event('change'));
+	}
+	[].forEach.call(
+		document.querySelectorAll('button.next-step'),
+		function(nextButton) { nextButton.addEventListener('click', nextSection); }
+	);
+	
 });
 
 
