@@ -1,0 +1,164 @@
+@import "_base";
+@import "_header";
+@import "_footer";
+
+
+
+body { 
+	display: flex; 
+	flex-direction: column;
+	overflow-x: hidden;
+	background: @background-textured;
+}
+footer { 
+	min-height: 6rem;
+}
+
+hr {
+	opacity: 0.5;
+	width: 100%;
+}
+
+
+
+.gallery {
+	flex: 0 0 226px;
+	display: flex;
+	overflow-x: auto;
+	> * {
+		flex: 1 0 342px;
+		background-position: center;
+		background-size: cover;
+	}
+}
+
+
+
+#main-content-columns {
+	display: flex;
+	flex-direction: row;
+	padding: 0 5vw 0 5vw;
+	
+	.main-column {
+		flex: 1 2 520px;
+		display: flex;
+		flex-direction: column;
+		padding: 1rem 3vw 0.5rem 0;
+		
+		.listing-title-box {
+			display: flex;
+			flex-direction: row;
+			.info {
+				padding-left: 1.5rem;
+			}
+		}
+		
+		.avatar {
+			margin-left: -1rem;
+		}
+		
+		h2 {
+			font-size: @font-large;
+			margin: 1rem 0 1rem 0;
+		}
+		
+		#listing-description {
+			white-space: pre-line;
+			margin-bottom: 1rem;
+		}
+	}
+	
+	.side-column {
+		flex: 0 1 287px;
+		z-index: 1; //Put the #rent-bar above the gallery pictures.
+		
+		.panel {
+			border: 1px solid @border-grey;
+			&:nth-child(2) { border-top-width: 0 } //#rent-bar and this panel don't have a seam.
+			background: @background-white;
+			margin-bottom: 2rem;
+			
+			> div {
+				padding: 1rem 1rem 0 1rem;
+			}
+			
+			padding-top: 1rem;
+			.special-promotion {
+				padding-top: 0.25rem;
+				padding-bottom: 0.25rem;
+				background: linear-gradient(to left, #77A7E4, #3490e1);
+				color: @text-light;
+				font-weight: bold;
+				white-space: pre-line;
+			}
+			
+			.sidebar-label {
+				font-weight: bold;
+			}
+		}
+	}
+}
+
+
+
+h1 {
+	font-size: @font-large;
+	color: @text-dark;
+}
+
+.city {
+	color: @text-grey;
+}
+
+.star-rating {
+	color: #f8e71c;
+}
+
+#the-wide-line {
+	width: auto;
+	margin-left: -100vw;
+	margin-right: -100vw;
+}
+
+.avatar {
+	display: block;
+	text-align: center;
+	> img {
+		display: block;
+		border-radius: 50%;
+		width: 100px;
+		height: 100px;
+		margin-bottom: 0.75rem;
+		margin-left: auto;
+		margin-right: auto;
+	}
+}
+
+
+
+#rent-bar {
+	background-color: rgba(74,74,74, 0.84);
+	margin-top: -45px;
+	height: 45px;
+	border: 1px solid @border-grey;
+	border-bottom-width: 0;
+}
+#rent, #rent-period {
+	color: @text-light;
+	font-weight: bold;
+}
+#rent {
+	font-size: @font-large;
+	float: left;
+	padding: 10px 0 0 10px;
+}
+#rent-period {
+	font-size: @font-medium;
+	float: right;
+	padding: 18px 12px 0 0;
+}
+
+#request-showing {
+	margin: 1rem;
+	width: ~'calc(100% - 2rem)';
+}

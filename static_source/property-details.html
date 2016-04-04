@@ -1,0 +1,131 @@
+<!doctype html>
+<html>
+	<head>
+${file('_head_fields.html')}
+		<title>Listing - Cityecho Demo</title>
+		
+		<script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyA2L9sXIChuxVO4kkrjMi1MqqCLyIR_Rno&libraries=places"></script>
+		
+		<link rel="stylesheet" type="text/css" href="/styles/property-details.css">
+		<script src="/scripts/property-details.js"></script>
+	</head>
+	<body step="basics">
+${file('_header.html')}
+		
+		<div id="gallery" class="gallery">
+			<div style="background-image: url('https://placekitten.com/512/384')"></div>
+			<div style="background-image: url('https://placekitten.com/512/385')"></div>
+			<div style="background-image: url('https://placekitten.com/512/386')"></div>
+			</div>
+		<script id='gallery-item-template' type="text/template"> {
+			type: 'div',
+			attrs: { 
+				style: { field: 'style' },
+			},
+		} </script>
+		
+		<div id="main-content-columns"> <!--Double divs, for some reason certain elements inside flexboxes have a natural width or height of 0. (Flexboxes and hrs so far.) -->
+			<div class="main-column">
+				<div class="listing-title-box">
+					<label class="avatar"><img src="https://placekitten.com/200/200">Michael</label>
+					<div class="info">
+						<h1>Listing Title Place Holder</h1>
+						<span class="city">Steveston, Richmond, BC, Canada</span>
+						<span class="star-rating">9 stars</span>
+					</div>
+				</div>
+				
+				<hr id="the-wide-line">
+				
+				<h2>About this Listing</h2>
+				<p id="listing-description">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Quisque faucibus odio leo, a cursus orci faucibus ac. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Pellentesque consectetur efficitur diam, vel pellentesque libero pharetra vel. Ut eget sem in orci viverra cursus id vel ipsum. Phasellus eleifend felis eget pulvinar viverra. Quisque id cursus nisl. Curabitur aliquam turpis sed ligula bibendum, id sollicitudin metus ultrices. Sed porttitor arcu ut venenatis vulputate. Curabitur tincidunt eleifend quam, id congue nulla mollis sed. In vitae tellus enim. 
+
+Nam et neque ornare, rhoncus neque vitae, tincidunt turpis.</p>
+				
+				<hr>
+				
+				<h2>The Space</h2> …
+			</div>
+			
+			<div class="side-column">
+				<div id="rent-bar">
+					<span id="rent">$3,500</span> <span id='rent-period'>Per Month</span>
+				</div>
+				
+				<div class="panel">
+					<div class='special-promotion'>Special Promotion:
+						Move in before March 1st and get first month high-speed Wifi for FREE!</div>
+					<div>
+						<span class='sidebar-label'>Available by:</span> <span>Feb-01-2016</span>
+					</div>
+					<div>
+						<span class='sidebar-label'>Minimum Lease:</span> <span>1 Year</span>
+					</div>
+					<div>
+						<span class='sidebar-label'>Utilities:</span> <span>By Tennant</span>
+					</div>
+					<div>
+						<span class='sidebar-label'>Payment Methods:</span>
+						<div>Visa PayPal Bank Transfer Cheque</div>
+					</div>
+					<button id="request-showing" class="button-common">Request Showing</button>
+				</div>
+				
+				<div class="panel">
+					Save to Wish List
+				</div>
+				
+				<div class="panel">
+					<textarea placeholder="Sample Question"></textarea>
+					<button>Ask a Question</button>
+				</div>
+			</div>
+		</div>
+			
+		<!-- TODO ddr @mlee Why is the gallery displayed twice?
+		<h2>More Pictures</h2>
+		
+		<div id="image-grid" class="image-grid">
+			<img src="https://s3-us-west-2.amazonaws.com/cityecho-pictures/sp5wimjvwgusqbi8ce/zxj16cbj8xf4tv46w1.jpeg">
+			<img src="https://s3-us-west-2.amazonaws.com/cityecho-pictures/sp5wimjvwgusqbi8ce/r09htd0gnk6ornfhpf.jpeg">
+			<img src="https://s3-us-west-2.amazonaws.com/cityecho-pictures/sp5wimjvwgusqbi8ce/zxj16cbj8xf4tv46w1.jpeg">
+			<img src="https://s3-us-west-2.amazonaws.com/cityecho-pictures/sp5wimjvwgusqbi8ce/r09htd0gnk6ornfhpf.jpeg">
+			<img src="https://s3-us-west-2.amazonaws.com/cityecho-pictures/sp5wimjvwgusqbi8ce/zxj16cbj8xf4tv46w1.jpeg">
+			<img src="https://s3-us-west-2.amazonaws.com/cityecho-pictures/sp5wimjvwgusqbi8ce/r09htd0gnk6ornfhpf.jpeg">
+			<img src="https://s3-us-west-2.amazonaws.com/cityecho-pictures/sp5wimjvwgusqbi8ce/zxj16cbj8xf4tv46w1.jpeg">
+			<img src="https://s3-us-west-2.amazonaws.com/cityecho-pictures/sp5wimjvwgusqbi8ce/r09htd0gnk6ornfhpf.jpeg">
+			<img src="https://s3-us-west-2.amazonaws.com/cityecho-pictures/sp5wimjvwgusqbi8ce/zxj16cbj8xf4tv46w1.jpeg">
+			<img src="https://s3-us-west-2.amazonaws.com/cityecho-pictures/sp5wimjvwgusqbi8ce/r09htd0gnk6ornfhpf.jpeg">
+		</div>
+		<script id='image-grid-item-template' type="text/template"> {
+			type: 'img',
+			attrs: { 
+				src: { field: 'image_url' },
+			},
+		} </script>
+		-->
+		
+		<div id="area-map"></div>
+		
+		<div id="reviews">
+			<h2>12 Reviews </h2> <span class="star-rating">9 stars</span>
+			
+			<div id="star-details">
+				<h3>Summary</h3>
+				<span>Profile Accuracy <span class="star-rating">10 stars</span></span>
+				<span>Neighbourhood <span class="star-rating">0 stars</span></span>
+				<span>Profile Accuracy <span class="star-rating">5 stars</span></span>
+				<span>Profile Accuracy <span class="star-rating">6 stars</span></span>
+			</div>
+			
+			<div>
+				<label class="avatar"><img src="https://placekitten.com/200/200">Dylan</label>
+				<div>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Quisque faucibus odio leo, a cursus orci faucibus ac. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Pellentesque consectetur efficitur diam, vel pellentesque libero pharetra vel. Ut eget sem in orci viverra cursus id vel ipsum. Phasellus eleifend felis eget pulvinar viverra. Quisque id cursus nisl. Curabitur aliquam turpis sed ligula bibendum, id sollicitudin metus ultrices. Sed porttitor arcu ut venenatis vulputate. Curabitur tincidunt eleifend quam, id congue nulla mollis sed. In vitae tellus enim. Nam et neque ornare, rhoncus neque vitae, tincidunt turpis.</div>
+			</div>
+		</div>
+		
+		<footer>
+			©2016 CityEcho
+		</footer>
+	</body>
+</html>
