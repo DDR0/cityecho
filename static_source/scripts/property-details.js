@@ -33,13 +33,11 @@ Promise.all([
 
 DOMContentLoadedPromise.then(function() {
 	var expandingPanes = document.querySelectorAll('.property-attribute-pane>*:last-child');
-	[].forEach.call(expandingPanes, function setUpHeightToggle(expandingPane, num) {
+	[].forEach.call(expandingPanes, function setUpHeightToggle(expandingPane) {
 		window.addEventListener('resize', function recheckScrollHeight() {
 			window.removeEventListener('resize', recheckScrollHeight);
-			setUpHeightToggle(expandingPane, num);
+			setUpHeightToggle(expandingPane);
 		});
-		
-		console.log('num', num);
 		
 		var actualExpandyBit = expandingPane.children[0];
 		
