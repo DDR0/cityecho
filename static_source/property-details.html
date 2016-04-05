@@ -4,11 +4,13 @@
 ${file('_head_fields.html')}
 		<title>Listing - Cityecho Demo</title>
 		
-		<script async defer src="https://maps.googleapis.com/maps/api/js?key=AIzaSyA2L9sXIChuxVO4kkrjMi1MqqCLyIR_Rno&callback=initGoogleMap&signed_in=true"></script>
 		<!-- I can't make this work on this page. <script src="scripts/polyfills/transition-auto.js"></script> -->
 		
 		<link rel="stylesheet" type="text/css" href="/styles/property-details.css">
 		<script src="/scripts/property-details.js"></script>
+		
+		<!-- Can't be async because may load before callback in place. -->
+		<script defer src="https://maps.googleapis.com/maps/api/js?key=AIzaSyA2L9sXIChuxVO4kkrjMi1MqqCLyIR_Rno&callback=initGoogleMap&signed_in=true"></script>
 	</head>
 	<body step="basics">
 ${file('_header.html')}
