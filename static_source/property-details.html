@@ -4,7 +4,8 @@
 ${file('_head_fields.html')}
 		<title>Listing - Cityecho Demo</title>
 		
-		<script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyA2L9sXIChuxVO4kkrjMi1MqqCLyIR_Rno&libraries=places"></script>
+		<script async defer src="https://maps.googleapis.com/maps/api/js?key=AIzaSyA2L9sXIChuxVO4kkrjMi1MqqCLyIR_Rno&callback=initGoogleMap&signed_in=true"></script>
+		<!-- I can't make this work on this page. <script src="scripts/polyfills/transition-auto.js"></script> -->
 		
 		<link rel="stylesheet" type="text/css" href="/styles/property-details.css">
 		<script src="/scripts/property-details.js"></script>
@@ -44,7 +45,60 @@ Nam et neque ornare, rhoncus neque vitae, tincidunt turpis.</p>
 				
 				<hr>
 				
-				<h2>The Space</h2> …
+				<div class="property-attribute-pane">
+					<h3>The Space</h3>
+					<div> <!-- We can't use transition-auto.js for this, it doesn't compute the right max height. If we want this to animate open and closed, we'll have to write it ourselves. -->
+						<div>
+							<div><span class='inline-label'>Floor Area</span> <span>1,000ft²</span> </div>
+							<div><span class='inline-label'>Pets</span>       <span>OK</span>       </div>
+							<div><span class='inline-label'>Type</span>       <span>Condo</span>    </div>
+							<div><span class='inline-label'>Club House</span> <span>Yes</span>      </div>
+							<div><span class='inline-label'>Bedroom</span>    <span>x3</span>       </div>
+							<div><span class='inline-label'>Parking</span>    <span>x2</span>       </div>
+							<div><span class='inline-label'>Bathroom</span>   <span>x2.5</span>     </div>
+							<div><span class='inline-label'>Storage</span>    <span>Yes</span>      </div>
+							<div><span class='inline-label'>Test 1</span>     <span>Testy</span>    </div>
+							<div><span class='inline-label'>Test 2</span>     <span>Testz</span>    </div>
+						</div>
+					</div>
+				</div>
+				
+				<hr>
+				
+				<div class="property-attribute-pane">
+					<h3>Amenities</h3>
+					<div>
+						<div>
+							<div><img class='inline-label' src="/images/icons/book.png"> <span>Washer &amp; Dryer</span> </div>
+							<div><img class='inline-label' src="/images/icons/book.png"> <span>Full Kitchen</span>       </div>
+							<div><img class='inline-label' src="/images/icons/book.png"> <span>Air Conditioning</span>   </div>
+							<div><img class='inline-label' src="/images/icons/book.png"> <span>Covered Parking</span>    </div>
+							<div><img class='inline-label' src="/images/icons/book.png"> <span>Alarm</span>              </div>
+							<div><img class='inline-label' src="/images/icons/book.png"> <span>Green Building</span>     </div>
+							<div><img class='inline-label' src="/images/icons/book.png"> <span>Testy</span>              </div>
+							<div><img class='inline-label' src="/images/icons/book.png"> <span>Testz</span>              </div>
+						</div>
+					</div>
+				</div>
+				
+				<hr>
+				
+				<div class="property-attribute-pane">
+					<div>
+						<h3>Neighbourhood</h3>
+						<span class="tiny-subheader">(Within 10 min. walk)</span>
+					</div>
+					<div>
+						<div>
+							<div><img class='inline-label' src="/images/icons/book.png"> <span>Bus</span>         </div>
+							<div><img class='inline-label' src="/images/icons/book.png"> <span>Shopping</span>    </div>
+							<div><img class='inline-label' src="/images/icons/book.png"> <span>Skytrain</span>    </div>
+							<div><img class='inline-label' src="/images/icons/book.png"> <span>Coffee Shop</span> </div>
+							<div><img class='inline-label' src="/images/icons/book.png"> <span>School</span>      </div>
+							<div><img class='inline-label' src="/images/icons/book.png"> <span>Restaurant</span>  </div>
+						</div>
+					</div>
+				</div>
 			</div>
 			
 			<div class="side-column">
@@ -56,33 +110,34 @@ Nam et neque ornare, rhoncus neque vitae, tincidunt turpis.</p>
 					<div class='special-promotion'>Special Promotion:
 						Move in before March 1st and get first month high-speed Wifi for FREE!</div>
 					<div>
-						<span class='sidebar-label'>Available by:</span> <span>Feb-01-2016</span>
+						<span class='inline-label'>Available by:</span> <span>Feb-01-2016</span>
 					</div>
 					<div>
-						<span class='sidebar-label'>Minimum Lease:</span> <span>1 Year</span>
+						<span class='inline-label'>Minimum Lease:</span> <span>1 Year</span>
 					</div>
 					<div>
-						<span class='sidebar-label'>Utilities:</span> <span>By Tennant</span>
+						<span class='inline-label'>Utilities:</span> <span>By Tennant</span>
 					</div>
 					<div>
-						<span class='sidebar-label'>Payment Methods:</span>
+						<span class='inline-label'>Payment Methods:</span>
 						<div>Visa PayPal Bank Transfer Cheque</div>
 					</div>
 					<button id="request-showing" class="button-common">Request Showing</button>
 				</div>
 				
 				<div class="panel">
-					Save to Wish List
+					<button id="wishlist-add" class="button-common">Save to Wish List</button>
+					<div>Email Facebook Twitter Embed</div>
 				</div>
 				
 				<div class="panel">
-					<textarea placeholder="Sample Question"></textarea>
-					<button>Ask a Question</button>
+					<textarea id="question-input" placeholder="Sample Question"></textarea>
+					<button id="ask-question" class="button-common">Ask a Question</button>
 				</div>
 			</div>
 		</div>
 			
-		<!-- TODO ddr @mlee Why is the gallery displayed twice?
+		<!-- TODO ddr @dylan Why is the gallery displayed twice?
 		<h2>More Pictures</h2>
 		
 		<div id="image-grid" class="image-grid">
@@ -105,7 +160,9 @@ Nam et neque ornare, rhoncus neque vitae, tincidunt turpis.</p>
 		} </script>
 		-->
 		
-		<div id="area-map"></div>
+		<div id="area-map">
+			<!-- TODO: When someone clicks on this, it should become responsive to scrolling. When someone clicks away, it should become unresponsive to scrolling until clicked on again. Currently, it just doesn't respond to scrolling so you can scroll past it. -->
+		</div>
 		
 		<div id="reviews">
 			<h2>12 Reviews </h2> <span class="star-rating">9 stars</span>

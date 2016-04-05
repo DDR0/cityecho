@@ -10,6 +10,7 @@ function eventPromise(event) {
 //Initialise any loading event promises now; before anything's actually loaded. If the event does not fire; the promise will never suceed.
 var DOMContentLoadedPromise = eventPromise('DOMContentLoaded');
 var DocumentLoadPromise = eventPromise('load');
+var GoogleMapLoadedPromise = new Promise(function(resolve) { window.initGoogleMap = resolve; });
 
 
 
