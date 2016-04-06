@@ -140,6 +140,36 @@ img.inline-label {
 
 
 
+#property-amenity-big-icon-bar {
+	//The icons in the bar will wrap, and will be hidden. (We only show what we have space for.)
+	height: 88px;
+	overflow-y: hidden;
+}
+.icon-label.big {
+	min-width: 77px;
+	text-align: center;
+	display: inline-block;
+	white-space: nowrap;
+	margin-bottom: 1rem; //Push the icons which have wrapped off the bottom, to avoid showing their tops.
+	padding: 0 4px 0 4px;
+	> img {
+		width: 36px;
+		height: 36px;
+		display: block;
+		margin: 13px auto 10px auto;
+	}
+}
+
+.star-rating {
+	width: 90px;
+	height: 20px;
+	color: transparent; //hide the "alt text"
+	display: inline-block;
+	&[stars="9"] { background: ~'url("/images/icons/property-details/Star Filled.png") 00px / 18px no-repeat, url("/images/icons/property-details/Star Filled.png") 20px / 18px no-repeat, url("/images/icons/property-details/Star Filled.png") 40px / 18px no-repeat, url("/images/icons/property-details/Star Filled.png") 60px / 18px no-repeat, url("/images/icons/property-details/Star Half Empty.png") 80px / 18px no-repeat'; }
+}
+
+
+
 #rent-bar {
 	background-color: rgba(74,74,74, 0.84);
 	margin-top: -45px;
