@@ -118,6 +118,7 @@ h1 {
 .avatar {
 	display: block;
 	text-align: center;
+	white-space: nowrap; //Prevent long names from flowing on to two lines.
 	> img {
 		display: block;
 		border-radius: 50%;
@@ -161,11 +162,53 @@ img.inline-label {
 }
 
 .star-rating {
-	width: 90px;
+	width: 100px;
 	height: 20px;
 	color: transparent; //hide the "alt text"
 	display: inline-block;
-	&[stars="9"] { background: ~'url("/images/icons/property-details/Star Filled.png") 00px / 18px no-repeat, url("/images/icons/property-details/Star Filled.png") 20px / 18px no-repeat, url("/images/icons/property-details/Star Filled.png") 40px / 18px no-repeat, url("/images/icons/property-details/Star Filled.png") 60px / 18px no-repeat, url("/images/icons/property-details/Star Half Empty.png") 80px / 18px no-repeat'; }
+	vertical-align: text-bottom;
+	&[rating="10"] { 
+		background: ~'url("/images/icons/property-details/Star Filled.png") 00px/18px no-repeat, 
+		              url("/images/icons/property-details/Star Filled.png") 20px/18px no-repeat, 
+		              url("/images/icons/property-details/Star Filled.png") 40px/18px no-repeat, 
+		              url("/images/icons/property-details/Star Filled.png") 60px/18px no-repeat, 
+		              url("/images/icons/property-details/Star Filled.png") 80px/18px no-repeat'; }
+	&[rating="9"] { 
+		background: ~'url("/images/icons/property-details/Star Filled.png") 00px/18px no-repeat, 
+		              url("/images/icons/property-details/Star Filled.png") 20px/18px no-repeat, 
+		              url("/images/icons/property-details/Star Filled.png") 40px/18px no-repeat, 
+		              url("/images/icons/property-details/Star Filled.png") 60px/18px no-repeat, 
+		              url("/images/icons/property-details/Star Half Empty.png") 80px/18px no-repeat'; }
+	&[rating="8"] { 
+		background: ~'url("/images/icons/property-details/Star Filled.png") 00px/18px no-repeat, 
+		              url("/images/icons/property-details/Star Filled.png") 20px/18px no-repeat, 
+		              url("/images/icons/property-details/Star Filled.png") 40px/18px no-repeat, 
+		              url("/images/icons/property-details/Star Filled.png") 60px/18px no-repeat'; }
+	&[rating="7"] { 
+		background: ~'url("/images/icons/property-details/Star Filled.png") 00px/18px no-repeat, 
+		              url("/images/icons/property-details/Star Filled.png") 20px/18px no-repeat, 
+		              url("/images/icons/property-details/Star Filled.png") 40px/18px no-repeat, 
+		              url("/images/icons/property-details/Star Half Empty.png") 60px/18px no-repeat'; }
+	&[rating="6"] { 
+		background: ~'url("/images/icons/property-details/Star Filled.png") 00px/18px no-repeat, 
+		              url("/images/icons/property-details/Star Filled.png") 20px/18px no-repeat, 
+		              url("/images/icons/property-details/Star Filled.png") 40px/18px no-repeat'; }
+	&[rating="5"] { 
+		background: ~'url("/images/icons/property-details/Star Filled.png") 00px/18px no-repeat, 
+		              url("/images/icons/property-details/Star Filled.png") 20px/18px no-repeat, 
+		              url("/images/icons/property-details/Star Half Empty.png") 40px/18px no-repeat'; }
+	&[rating="4"] { 
+		background: ~'url("/images/icons/property-details/Star Filled.png") 00px/18px no-repeat, 
+		              url("/images/icons/property-details/Star Filled.png") 20px/18px no-repeat'; }
+	&[rating="3"] { 
+		background: ~'url("/images/icons/property-details/Star Filled.png") 00px/18px no-repeat,  
+		              url("/images/icons/property-details/Star Half Empty.png") 20px/18px no-repeat'; }
+	&[rating="2"] { 
+		background: ~'url("/images/icons/property-details/Star Filled.png") 00px/18px no-repeat'; }
+	&[rating="1"] { 
+		background: ~'url("/images/icons/property-details/Star Half Empty.png") 00px/18px no-repeat'; }
+	&[rating="0"] {
+		background: ~''; }
 }
 
 
@@ -293,4 +336,79 @@ img.inline-label {
 	margin: @margin/2 @margin @margin/2 @margin;
 	width: 100vw - (@margin * 2);
 	height: (100vw - (@margin * 2)) * 0.68;
+}
+
+
+
+#reviews {
+	padding: 1rem 5vw 0.5rem 5vw;
+	max-width: 750px;
+	> h2 {
+		font-size: @font-large;
+		display: inline-block;
+	}
+	> .star-rating {
+		margin-bottom: 2px;
+		margin-left: 0.5rem;
+	}
+}
+
+#rating-details {
+	display: flex;
+	flex-direction: row;
+	padding-top: 1rem;
+	padding-bottom: 2rem;
+	> h3 {
+		color: @text-dark-grey;
+		flex: 0 0 100px;
+	}
+	> div {
+		max-width: 500px;
+	}
+	label {
+		display: inline-block;
+		width: 230px;
+	}
+	.star-rating {
+		float: right;
+		//transform: scaleX(-1);
+	}
+}
+
+.review {
+	display: flex;
+	flex-direction: row;
+	padding-top: 2rem;
+	padding-bottom: 2rem;
+	.avatar {
+		flex: 0 2 100px;
+		margin: 5px 2vw 0 2vw;
+	}
+	> div {
+		flex: 1 10 400px;
+	}
+	.text-column {
+		color: @text-dark-grey;
+		margin-left: 3vw;
+	}
+	.text {
+		white-space: pre-line;
+		margin-bottom: 1rem;
+		min-height: 101px;
+	}
+	.like {
+		float: right;
+		padding-left: 10px;
+		padding-right: 10px;
+		background-color: white;
+		border: 1px solid @border-grey;
+		font-size: @font-medium;
+		color: @text-dark-grey;
+		> img {
+			width: 16px;
+			height: 16px;
+			vertical-align: middle;
+			margin-right: 8px;
+		}
+	}
 }
