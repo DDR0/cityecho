@@ -1,5 +1,5 @@
 /* eslint-env browser */
-/* global Promise, google, Pikaday, eventPromise, DOMContentLoadedPromise, GoogleMapLoadedPromise, loggedInAs, store, parseQueryUrl, getJsonPromise */
+/* global Promise, google, DOMContentLoadedPromise, GoogleMapLoadedPromise, loggedInAs, store, parseQueryUrl, getJsonPromise */
 "use strict";
 
 var togglePanelDeadZone = 20; //px. When you click the more… button on an expanding box, you should get at least one new line of results. Revealing the rest of the last line isn't useful.

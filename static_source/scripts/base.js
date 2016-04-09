@@ -128,10 +128,12 @@ function getJsonPromise(verb, url, body) {
 
 var renderTemplateCache = {};
 function renderFromTemplate(options, data) {
-	var targetId = options.targetId;
+	//options: {string templateId, string targetId || node target}: target gets the rendered template as it's innerHTML.
+	//data: The object containing the data to populate the template with.
+	//The template is a node (a script tag with type text/template) containing a valid javascript object. JSON is acceptable, but not required.
 	var templateId = options.templateId;
 	
-	var target = document.getElementById(targetId);
+	var target = options.target || document.getElementById(options.targetId);
 	target.innerHTML = '';
 	
 	var template = renderTemplateCache[templateId] || (renderTemplateCache[templateId] = eval('0,'+document.getElementById(templateId).textContent)); //Add the '0,' because the object is interpreted as block otherwise. We could use JSON.parse here, but JSON is significantly less pleasant than JS object literals to work with. No comments, for one.
@@ -140,7 +142,7 @@ function renderFromTemplate(options, data) {
 	data.forEach(function(datum) { 
 		if (!template.forEach) { template = [template]; }
 		template.forEach(function(elementTemplate) {
-			target.appendChild(renderElement(elementTemplate, datum, '#'+templateId+'>')); 
+			target.appendChild(renderElement(elementTemplate, datum, '#'+templateId+'>'));
 		});
 	});	
 	

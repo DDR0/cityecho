@@ -1,0 +1,28 @@
+<!doctype html>
+<html>
+	<head>
+${file('_head_fields.html')}
+		<title>Search for Property - Cityecho Demo</title>
+		
+		<!-- I can't make this work on this page. <script src="scripts/polyfills/transition-auto.js"></script> -->
+		
+		<link rel="stylesheet" type="text/css" href="/styles/property-search.css">
+		<script src="/scripts/property-search.js"></script>
+	</head>
+	<body>
+${file('_header.html')}
+		
+		<ul id="tab-list"></ul>
+		
+		<script id='tab-list-template' type="text/template">
+			{type:'li', attrs:{'search-id': {category:'search', field:'id'}}, children: [
+				{type:'button', children: [
+					{ type:'img', attrs:{class:'close', alt:'close', src:'/images/icons/x.svg'} },
+				]},
+				{type:'button', category:'search', field:'name'},
+			]}
+		</script>
+		
+		
+	</body>
+</html>

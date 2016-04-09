@@ -1,0 +1,64 @@
+@import "_base";
+@import "_header";
+@import "_footer";
+
+
+
+button { 
+	font-size: @font-medium;
+}
+
+footer { 
+	min-height: 6rem;
+}
+
+hr {
+	opacity: 0.5;
+	width: 100%;
+}
+
+
+
+#tab-list {
+	display: flex;
+	flex-direction: row;
+	overflow-x: auto;
+	background-color: #d4d2d2;
+	padding-left: 5px;
+	padding-right: 5px;
+	li {
+		flex: 0;
+		white-space: pre;
+		height: 29px;
+		margin-top: 10px;
+		padding-top: 3px;
+		padding-left: 6px;
+		padding-right: 6px;
+		cursor: pointer;
+	}
+	li:not([selected]), li + li:not([selected]) {
+		border-right: 1px solid @border-grey;
+	}
+	li[selected] {
+		background-color: white;
+		box-shadow: 1px 0 3px 1px rgba(0, 0, 0, 0.5);
+		box-shadow: 1px 0 3px 1px #444;
+		//transform: translate(-1px, 1px); //hack: cover up the border from the preceeding tab
+		border-bottom: 10px solid white;
+		border-right: 1px solid white; //prevent shift from grey border disappearing
+		border-top-left-radius: 1px;
+		border-top-right-radius: 1px;
+	}
+	li:last-child > button {
+		font-weight: bold;
+	}
+	button {
+		background: transparent;
+		border: 0px solid black;
+		color: rgba(12, 12, 12, 0.8);
+		cursor: pointer;
+	}
+	.close {
+		vertical-align: middle;
+	}
+}
