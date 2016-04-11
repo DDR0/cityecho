@@ -51,7 +51,22 @@ function renderTabBar() {
 			li.setAttribute('selected', '');
 		});
 		
-		close.addEventListener('click', function() {
+		close.addEventListener('click', function(event) {
+			event.stopPropagation();
+			if(li.hasAttribute('selected')) {
+				var nextTabToSelect = li.nextSibling;
+				if(nextTabToSelect && nextTabToSelect.children.length < 2) { //Test if + button. I should have put this node somewhere else.
+					nextTabToSelect = li.previousSibling;
+				}
+				if(nextTabToSelect && nextTabToSelect.children.length < 2) {
+					nextTabToSelect = null;
+				}
+				if(!nextTabToSelect) {
+					addNewTab();
+				} else {
+					nextTabToSelect.setAttribute('selected', '');
+				}
+			}
 			li.remove();
 			console.log('TODO: remove data when closing search tab, also some way to undo it');
 		});
