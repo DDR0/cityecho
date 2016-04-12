@@ -4,6 +4,14 @@
 
 
 
+html, body {
+	height: 100vh;
+}
+body {
+	display: flex;
+	flex-direction: column;
+}
+
 button { 
 	font-size: @font-medium;
 }
@@ -22,10 +30,12 @@ hr {
 #tab-list {
 	display: flex;
 	flex-direction: row;
+	flex: 0 0 auto;
 	overflow-x: auto;
 	background-color: #d4d2d2;
 	padding-left: 5px;
 	padding-right: 5px;
+	font-weight: bold;
 	li {
 		flex: 0;
 		white-space: pre;
@@ -48,6 +58,11 @@ hr {
 		border-right: 1px solid white; //prevent shift from grey border disappearing
 		border-top-left-radius: 1px;
 		border-top-right-radius: 1px;
+		button { 
+			color: @text-active-coloured;
+			font-weight: bold; //This makes the buttons jump around a bit.
+			letter-spacing: 0.3px;
+		}
 	}
 	li:last-child > button {
 		font-weight: bold;
@@ -61,4 +76,101 @@ hr {
 	.close {
 		vertical-align: middle;
 	}
+}
+
+
+
+#main-panel {
+	display: flex;
+	flex: 1 1 auto;
+	min-height: 0; //DDR 2016-04-11: On Firefox, this makes the search filter pane scroll instead of body. Bizarre but welcome.
+}
+#search-filter {
+	flex: 0 1 650px;
+	min-width: 200px;
+	padding: 0 1.5rem 0 1.5rem;
+	//background: @background-textured;
+	overflow-y: scroll;
+}
+#search-results-map {
+	flex: 1 0 400px;
+	background: #E4E0D6; //google maps background colour
+}
+
+
+
+#search-filter {
+	h2 {
+		display: inline-block;
+		width: 150px;
+		margin-top: 3px;
+		flex: 0 0 140px;
+		letter-spacing: 0.3px;
+	}
+	input {
+		border: solid 1px #979797;
+		padding: 6px;
+		font-size: @font-small;
+		letter-spacing: 0.5px;
+	}
+	.input-row {
+		border-bottom: 2px solid #dedede;
+		padding: 14px 0 14px 0;
+		display: flex;
+	}
+	.input-row > div {
+		display: inline-block;
+		max-width: 444px;
+		vertical-align: top;
+		letter-spacing: 0.4px;
+	}
+	.inputs {
+		//margin-right: -1.5rem; //Leave some room for the expansion arrows.
+		overflow: hidden;
+		transition: height 150ms cubic-bezier(0.39, 0.575, 0.565, 1); //easeOutSine
+		> * {
+			width: 122px;
+			display: inline-block;
+			margin-right: 1.5rem;
+		}
+		&[show-initially-rows="1"] {
+			height: 1 * 28px;
+		}
+		&[show-initially-rows="2"] {
+			height: 2 * 28px;
+		}
+	}
+	label.of-checkbox {
+		display: inline-flex;
+		font-size: @font-small;
+		align-items: center;
+		text-align: left;
+		white-space: pre-line;
+		min-height: 26px;
+		> input {
+			flex: 0 0 auto;
+			margin-right: 8px;
+		}
+	}
+	.toggle-rows {
+		flex: 0 0 25px;
+		height: 25px;
+		align-self: flex-end;
+		padding: 0;
+		margin: -25px 0 3px -25px;
+		border: 0;
+		cursor: pointer;
+		background-color: transparent;
+		> img { 
+			vertical-align: middle; 
+			transform: rotate(-0.5turn);
+			transition: transform 300ms cubic-bezier(0.77, 0, 0.175, 1); //easeInOutQuart from easings.net
+		}
+	}
+	.inputs[ce-natural-height] ~ .toggle-rows > img {
+		transform: rotate(0);
+	}
+}
+#space-type-row label.of-checkbox {
+	text-align: center;
 }

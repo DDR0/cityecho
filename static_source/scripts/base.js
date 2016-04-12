@@ -126,27 +126,54 @@ function getJsonPromise(verb, url, body) {
 
 
 
-var renderTemplateCache = {};
 function renderFromTemplate(options, data) {
 	//options: {string templateId, string targetId || node target}: target gets the rendered template as it's innerHTML.
 	//data: The object containing the data to populate the template with.
 	//The template is a node (a script tag with type text/template) containing a valid javascript object. JSON is acceptable, but not required.
-	var templateId = options.templateId;
 	
-	var target = options.target || document.getElementById(options.targetId);
+	var target;
+	if(options.target) {
+		target = options.target;
+	} else if(options.targetId) {
+		target = document.getElementById(options.targetId);
+	} else {
+		target = document.createElement('div');
+	}
+	
+	var template;
+	try {
+		if(options.templateId) {
+			var templateNode = document.getElementById(options.templateId);
+			if (!templateNode) throw new Error('template node #'+options.templateId+' not found');
+			template = templateNode.compiledTemplate || (templateNode.compiledTemplate = eval('0,'+templateNode.textContent)); //Add the '0,' because the object is interpreted as block otherwise. We could use JSON.parse here, but JSON is significantly less pleasant than JS object literals to work with. (eg; no comments)
+		} else {
+			if (!options.template) throw new Error('template must be an element');
+			template = options.template.compiledTemplate || (options.template.compiledTemplate = eval('0,'+options.template.textContent));
+		}
+	} catch(e) {
+		console.error('Template JS Parse Error', e); //Firefox reports this error as coming from this file, line 4, no stack trace. This logging statement reports the correct stack of the error itself.
+		throw e;
+	}
+	
 	target.innerHTML = '';
 	
-	var template = renderTemplateCache[templateId] || (renderTemplateCache[templateId] = eval('0,'+document.getElementById(templateId).textContent)); //Add the '0,' because the object is interpreted as block otherwise. We could use JSON.parse here, but JSON is significantly less pleasant than JS object literals to work with. No comments, for one.
-	
-	if (!data.forEach) { data = [data]; }
+	if (!(data instanceof Array)) { data = [data]; }
 	data.forEach(function(datum) { 
 		if (!template.forEach) { template = [template]; }
 		template.forEach(function(elementTemplate) {
-			target.appendChild(renderElement(elementTemplate, datum, '#'+templateId+'>'));
+			target.appendChild(renderElement(elementTemplate, datum, '#'+(options.templateId||'«DOM Object»')+'>'));
 		});
 	});	
 	
-	return target;
+	if(options.targetId) {
+		return target;
+	} else if(target.children.length === 0) {
+		throw new Error('no_rendered_elements');
+	}  else if(target.children.length === 1) {
+		return target.children[0];
+	} else {
+		return target.children;
+	}
 	
 	function renderElement(templateObj, datum, path) {
 		if (typeof templateObj === 'string') { 
@@ -163,9 +190,9 @@ function renderFromTemplate(options, data) {
 				elem.setAttribute(key, templateObj.attrs[key]);
 			} else {
 				//Set a few extra attributes so we can link the element back to our data.
-				elem.setAttribute('id', datum.id);
-				elem.setAttribute('category', templateObj.attrs[key].category);
-				elem.setAttribute('field', templateObj.attrs[key].field);
+				elem.setAttribute('ce-id', datum.id); //DDR 2016-04-11: Previously set 'id', but that led to errors if the field occurred more than once.
+				elem.setAttribute('ce-category', templateObj.attrs[key].category); //DDR 2016-04-11: added ce- prefix, which totally blows saving out of the water.
+				elem.setAttribute('ce-field', templateObj.attrs[key].field);
 				elem.setAttribute(key,
 					(templateObj.attrs[key].prefix||'') + //Prefix and postfix are mostly useful for hrefs.
 					datum[templateObj.attrs[key].field] +
@@ -179,9 +206,9 @@ function renderFromTemplate(options, data) {
 			if (!templateObj.category) throw new Error('Template missing "category" for element at '+path+'.');
 			if (templateObj.children) throw new Error('Template element can\'t reflect a data field and have children. '+path);
 			
-			elem.setAttribute('id', datum.id);
-			elem.setAttribute('category', templateObj.category);
-			elem.setAttribute('field', templateObj.field);
+			elem.setAttribute('ce-id', datum.id);
+			elem.setAttribute('ce-category', templateObj.category);
+			elem.setAttribute('ce-field', templateObj.field);
 			elem.textContent = datum[templateObj.field];
 		} else if (templateObj.children instanceof Array) {
 			templateObj.children.forEach(function(child) {
@@ -220,4 +247,25 @@ function pdump(tag) { //promise dump - takes a string tag and returns a promise 
 		console.info(tag+':', data);
 		return data;
 	};
+}
+
+
+
+function toggleNaturalHeight(element) {
+	function setAutoHeight() { //Set height to auto so as to handle browser window resize.
+		if(element.hasAttribute('ce-natural-height')) {
+			element.style.height = 'auto'; }
+		element.removeEventListener('transitionend', setAutoHeight);
+	}
+	if(!element.hasAttribute('ce-natural-height')) {
+		element.setAttribute('ce-natural-height', '');
+		element.style.height = element.scrollHeight + 'px';
+		element.addEventListener('transitionend', setAutoHeight);
+	} else {
+		element.style.height = element.scrollHeight + 'px';
+		requestAnimationFrame(function() { //Not only can an element not transition from auto, it cannot transition from a static value on the same frame as it was auto.
+			element.style.height = '';
+			element.removeAttribute('ce-natural-height');
+		});
+	}
 }
