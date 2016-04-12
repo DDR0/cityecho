@@ -153,6 +153,7 @@ hr {
 		}
 	}
 	.toggle-rows {
+		.no-select;
 		flex: 0 0 25px;
 		height: 25px;
 		align-self: flex-end;
@@ -161,6 +162,7 @@ hr {
 		border: 0;
 		cursor: pointer;
 		background-color: transparent;
+		z-index: 1; //Button seems to have been getting covered up by .inputs contents.
 		> img { 
 			vertical-align: middle; 
 			transform: rotate(-0.5turn);
