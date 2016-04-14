@@ -21,315 +21,367 @@ ${file('_header.html')}
 		</script>
 		
 		<div id="main-panel">
-			<div id="search-filter">
-				<div class="input-row">
-					<h2>Move-In Dates</h2>
-					<div class="inputs"></div>
-					<script type="text/template">[
-						{ type:'input', attrs:{placeholder:'1-Apr-2016'} },
-						{ type:'input', attrs:{placeholder:'1-May-2016'} },
-						{ type:'span' },
-					]</script>
+			<div id="search-and-picture-column">
+				<div id="search-filter">
+					<div class="input-row">
+						<h2>Move-In Dates</h2>
+						<div class="inputs"></div>
+						<script type="text/template">[
+							{ type:'input', attrs:{placeholder:'1-Apr-2016'} },
+							{ type:'input', attrs:{placeholder:'1-May-2016'} },
+							{ type:'span' },
+						]</script>
+					</div>
+					
+					<div class="input-row">
+						<h2>Size</h2>
+						<div class="inputs"></div>
+						<script type="text/template">[
+							{ type:'input', attrs:{placeholder:'Bedrooms'} },
+							{ type:'input', attrs:{placeholder:'Full Bathrooms'} },
+							{ type:'input', attrs:{placeholder:'Half Bathrooms'} },
+						]</script>
+					</div>
+					
+					<div class="input-row" id="space-type-row">
+						<h2>Space Type</h2>
+						<div class="inputs"></div>
+						<script type="text/template">[
+							{ type:'label', attrs:{class:'of-checkbox'}, children:[
+								{ type:'input', attrs:{type:'checkbox'} },
+								"Entire\\nHouse/Condo",
+							] },
+							{ type:'label', attrs:{class:'of-checkbox'}, children:[
+								{ type:'input', attrs:{type:'checkbox'} },
+								"Suite with\\nPrivate Entrance",
+							] },
+							{ type:'label', attrs:{class:'of-checkbox'}, children:[
+								{ type:'input', attrs:{type:'checkbox'} },
+								"Shared\\nLiving Space",
+							] },
+						]</script>
+					</div>
+					
+					<div class="input-row">
+						<h2>Rent Range</h2>
+						<canvas id="rent-range" class="inputs">Sorry, could not draw rent range thingy here.</canvas>
+					</div>
+					
+					<div id="more-filters">
+					
+						<div class="input-row">
+							<h2>Home Type</h2>
+							<div class="inputs"></div>
+							<script type="text/template">[
+								{ type:'label', attrs:{class:'of-checkbox'}, children:[
+									{ type:'input', attrs:{type:'checkbox'} },
+									"Apartment/Condo",
+								] },
+								{ type:'label', attrs:{class:'of-checkbox'}, children:[
+									{ type:'input', attrs:{type:'checkbox'} },
+									"Townhouse",
+								] },
+								{ type:'label', attrs:{class:'of-checkbox'}, children:[
+									{ type:'input', attrs:{type:'checkbox'} },
+									"House/Duplex",
+								] },
+							]</script>
+						</div>
+						
+						<div class="input-row">
+							<h2>Furnishing</h2>
+							<div class="inputs"></div>
+							<script type="text/template">[
+								{ type:'label', attrs:{class:'of-checkbox'}, children:[
+									{ type:'input', attrs:{type:'checkbox'} },
+									"Unfurnished",
+								] },
+								{ type:'label', attrs:{class:'of-checkbox'}, children:[
+									{ type:'input', attrs:{type:'checkbox'} },
+									"Partly Furnished",
+								] },
+								{ type:'label', attrs:{class:'of-checkbox'}, children:[
+									{ type:'input', attrs:{type:'checkbox'} },
+									"Fully Furnished",
+								] },
+							]</script>
+						</div>
+						
+						<div class="input-row">
+							<h2>Surrounding</h2>
+							<div class="inputs" show-initially-rows="1"></div>
+							<button class="toggle-rows"><img src="/images/icons/wedge-up.svg" alt="toggle more rows"></button>
+							<script type="text/template">[
+								{ type:'label', attrs:{class:'of-checkbox'}, children:[
+									{ type:'input', attrs:{type:'checkbox'} },
+									"Public Transit",
+								] },
+								{ type:'label', attrs:{class:'of-checkbox'}, children:[
+									{ type:'input', attrs:{type:'checkbox'} },
+									"Shopping",
+								] },
+								{ type:'label', attrs:{class:'of-checkbox'}, children:[
+									{ type:'input', attrs:{type:'checkbox'} },
+									"Community Center",
+								] },
+								
+								{ type:'label', attrs:{class:'of-checkbox'}, children:[
+									{ type:'input', attrs:{type:'checkbox'} },
+									"Restaurant",
+								] },
+								{ type:'label', attrs:{class:'of-checkbox'}, children:[
+									{ type:'input', attrs:{type:'checkbox'} },
+									"Coffee Shop",
+								] },
+								{ type:'label', attrs:{class:'of-checkbox'}, children:[
+									{ type:'input', attrs:{type:'checkbox'} },
+									"Pub/Bar",
+								] },
+								
+								{ type:'label', attrs:{class:'of-checkbox'}, children:[
+									{ type:'input', attrs:{type:'checkbox'} },
+									"Park",
+								] },
+								{ type:'label', attrs:{class:'of-checkbox'}, children:[
+									{ type:'input', attrs:{type:'checkbox'} },
+									"School",
+								] },
+								{ type:'label', attrs:{class:'of-checkbox'}, children:[
+									{ type:'input', attrs:{type:'checkbox'} },
+									"Childcare",
+								] },
+								
+								{ type:'label', attrs:{class:'of-checkbox'}, children:[
+									{ type:'input', attrs:{type:'checkbox'} },
+									"Gym/Fitness Center",
+								] },
+								{ type:'label', attrs:{class:'of-checkbox'}, children:[
+									{ type:'input', attrs:{type:'checkbox'} },
+									"Hiking Trail",
+								] },
+								{ type:'label', attrs:{class:'of-checkbox'}, children:[
+									{ type:'input', attrs:{type:'checkbox'} },
+									"Car Share (Zip Car, Car2Go)",
+								] },
+							]</script>
+						</div>
+						
+						<div class="input-row">
+							<h2>Amenities</h2>
+							<div class="inputs" show-initially-rows="2"></div>
+							<button class="toggle-rows"><img src="/images/icons/wedge-up.svg" alt="toggle more rows"></button>
+							<script type="text/template">[
+								{ type:'input', attrs:{placeholder:'# of Parking'} },
+								{ type:'input', attrs:{placeholder:'Type of Parking'} },
+								{ type:'span' },
+								
+								{ type:'label', attrs:{class:'of-checkbox'}, children:[
+									{ type:'input', attrs:{type:'checkbox'} },
+									"In-Suite Laundry",
+								] },
+								{ type:'label', attrs:{class:'of-checkbox'}, children:[
+									{ type:'input', attrs:{type:'checkbox'} },
+									"Dishwasher",
+								] },
+								{ type:'label', attrs:{class:'of-checkbox'}, children:[
+									{ type:'input', attrs:{type:'checkbox'} },
+									"Yard",
+								] },
+								
+								{ type:'label', attrs:{class:'of-checkbox'}, children:[
+									{ type:'input', attrs:{type:'checkbox'} },
+									"Full Kitchen",
+								] },
+								{ type:'label', attrs:{class:'of-checkbox'}, children:[
+									{ type:'input', attrs:{type:'checkbox'} },
+									"Fireplace",
+								] },
+								{ type:'label', attrs:{class:'of-checkbox'}, children:[
+									{ type:'input', attrs:{type:'checkbox'} },
+									"Gym",
+								] },
+								
+								
+								{ type:'label', attrs:{class:'of-checkbox'}, children:[
+									{ type:'input', attrs:{type:'checkbox'} },
+									"Pool",
+								] },
+								{ type:'label', attrs:{class:'of-checkbox'}, children:[
+									{ type:'input', attrs:{type:'checkbox'} },
+									"Hot-tub",
+								] },
+								{ type:'label', attrs:{class:'of-checkbox'}, children:[
+									{ type:'input', attrs:{type:'checkbox'} },
+									"Patio / Balcony",
+								] },
+							]</script>
+						</div>
+						
+						<div class="input-row">
+							<h2>Lifestyle</h2>
+							<div class="inputs" show-initially-rows="1"></div>
+							<button class="toggle-rows"><img src="/images/icons/wedge-up.svg" alt="toggle more rows"></button>
+							<script type="text/template">[
+								{ type:'label', attrs:{class:'of-checkbox'}, children:[
+									{ type:'input', attrs:{type:'checkbox'} },
+									"Pet Friendly",
+								] },
+								{ type:'label', attrs:{class:'of-checkbox'}, children:[
+									{ type:'input', attrs:{type:'checkbox'} },
+									"Home Office Ready",
+								] },
+								{ type:'label', attrs:{class:'of-checkbox'}, children:[
+									{ type:'input', attrs:{type:'checkbox'} },
+									"Roommate Friendly",
+								] },
+								
+								{ type:'label', attrs:{class:'of-checkbox'}, children:[
+									{ type:'input', attrs:{type:'checkbox'} },
+									"Wheelchair Accessible",
+								] },
+								{ type:'label', attrs:{class:'of-checkbox'}, children:[
+									{ type:'input', attrs:{type:'checkbox'} },
+									"Internet Ready",
+								] },
+								{ type:'label', attrs:{class:'of-checkbox'}, children:[
+									{ type:'input', attrs:{type:'checkbox'} },
+									"Airbnb Allowed",
+								] },
+								
+								{ type:'label', attrs:{class:'of-checkbox'}, children:[
+									{ type:'input', attrs:{type:'checkbox'} },
+									"Parties OK",
+								] },
+								{ type:'label', attrs:{class:'of-checkbox'}, children:[
+									{ type:'input', attrs:{type:'checkbox'} },
+									"Smart Home",
+								] },
+								{ type:'label', attrs:{class:'of-checkbox'}, children:[
+									{ type:'input', attrs:{type:'checkbox'} },
+									"Green Building",
+								] },
+								
+								{ type:'label', attrs:{class:'of-checkbox'}, children:[
+									{ type:'input', attrs:{type:'checkbox'} },
+									"Professional Manager",
+								] },
+								{ type:'label', attrs:{class:'of-checkbox'}, children:[
+									{ type:'input', attrs:{type:'checkbox'} },
+									"On-site Caretaker",
+								] },
+								{ type:'label', attrs:{class:'of-checkbox'}, children:[
+									{ type:'input', attrs:{type:'checkbox'} },
+									"Senior Only (55+)",
+								] },
+							]</script>
+						</div>
+						
+						<div class="input-row">
+							<h2>Lease Details</h2>
+							<div class="inputs" show-initially-rows="2"></div>
+							<button class="toggle-rows"><img src="/images/icons/wedge-up.svg" alt="toggle more rows"></button>
+							<script type="text/template">[
+								{ type:'input', attrs:{placeholder:'1 Year Lease'} },
+								{ type:'input', attrs:{placeholder:'Online Payment'} },
+								{ type:'input', attrs:{placeholder:'Self-Managed Utilities'} },
+								
+								{ type:'label', attrs:{class:'of-checkbox'}, children:[
+									{ type:'input', attrs:{type:'checkbox'} },
+									"All-Inclusive Rent",
+								] },
+								{ type:'label', attrs:{class:'of-checkbox'}, children:[
+									{ type:'input', attrs:{type:'checkbox'} },
+									"Split Rent Payment",
+								] },
+								{ type:'label', attrs:{class:'of-checkbox'}, children:[
+									{ type:'input', attrs:{type:'checkbox'} },
+									"Special Offer",
+								] },
+								
+								{ type:'label', attrs:{class:'of-checkbox'}, children:[
+									{ type:'input', attrs:{type:'checkbox'} },
+									"Wifi",
+								] },
+								{ type:'label', attrs:{class:'of-checkbox'}, children:[
+									{ type:'input', attrs:{type:'checkbox'} },
+									"Hot Water",
+								] },
+								{ type:'label', attrs:{class:'of-checkbox'}, children:[
+									{ type:'input', attrs:{type:'checkbox'} },
+									"Heating",
+								] },
+								
+								{ type:'label', attrs:{class:'of-checkbox'}, children:[
+									{ type:'input', attrs:{type:'checkbox'} },
+									"Gas",
+								] },
+								{ type:'label', attrs:{class:'of-checkbox'}, children:[
+									{ type:'input', attrs:{type:'checkbox'} },
+									"Electricity",
+								] },
+							]</script>
+						</div>
+						
+					</div>
+					<div id="toggle-filters">
+						<div class="more">More Filters</div>
+						<div class="less">Less Filters</div>
+						<img src="/images/tab-white.min.svg" width="185" height="30"> <!-- Cario, which ff uses to draw SVGs, fails to draw this specific image. -->
+					</div>
+					
 				</div>
 				
-				<div class="input-row">
-					<h2>Size</h2>
-					<div class="inputs"></div>
-					<script type="text/template">[
-						{ type:'input', attrs:{placeholder:'Bedrooms'} },
-						{ type:'input', attrs:{placeholder:'Full Bathrooms'} },
-						{ type:'input', attrs:{placeholder:'Half Bathrooms'} },
-					]</script>
+				<div id="search-results-pictures">
+					<div class="pagination-pane">
+						<span>1-5 of 18 rentals</span>
+						<br>
+						<span>
+							<button class="page">1</button>
+							<button class="page">2</button> 
+							<button class="page">3</button> 
+							<button class="page">4</button> 
+						</span>
+						<button class="page next-page">▶</button> 
+					</div>
+					
+					<div id="property-tiles">
+						<div class="picture-display">
+							<span class="cost">$1400 / Mo.</span>
+							<button class="favourite"><img src="/images/icons/heart.min.svg" alt="favourite"></button>
+							<div class="gallery">
+								<div class="images">
+									<img src="https://placekitten.com/256/166">
+									<img src="https://placekitten.com/256/166">
+									<img src="https://placekitten.com/256/166">
+								</div>
+								<button class="next-image">
+									<img src="/images/icons/scroll-arrow.min.svg" alt="next image">
+								</button>
+								<button class="previous-image">
+									<img src="/images/icons/scroll-arrow.min.svg" alt="previous image">
+								</button>
+							</div>
+							<div class="info">
+								<div class="top-row">
+									<div class="description">Beautiful 1 bedroom apt. at the heart of Vancouver. Nice birch outside.</div>
+									<img class="owner" src="https://placekitten.com/40/40">
+								</div>
+								<div class="bottom-row">Apt/Condo | 3 Reviews | <span class="star-rating" rating="9">(4.5 stars)</span></div>
+							</div>
+						</div>
+					</div>
+					<script id="property-tile-template" type="text/template">
+						//hehe, … todo.
+					</script>
+					
 				</div>
-				
-				<div class="input-row" id="space-type-row">
-					<h2>Space Type</h2>
-					<div class="inputs"></div>
-					<script type="text/template">[
-						{ type:'label', attrs:{class:'of-checkbox'}, children:[
-							{ type:'input', attrs:{type:'checkbox'} },
-							"Entire House/Condo",
-						] },
-						{ type:'label', attrs:{class:'of-checkbox'}, children:[
-							{ type:'input', attrs:{type:'checkbox'} },
-							"Suite with\\nPrivate Entrance",
-						] },
-						{ type:'label', attrs:{class:'of-checkbox'}, children:[
-							{ type:'input', attrs:{type:'checkbox'} },
-							"Shared\\nLiving Space",
-						] },
-					]</script>
-				</div>
-				
-				<div class="input-row">
-					<h2>Rent Range</h2>
-					<div class="inputs"></div>
-					<script type="text/template">[
-						{ type:'input', attrs:{placeholder:'1,200'} },
-						{ type:'input', attrs:{placeholder:'2,800'} },
-						{ type:'span' },
-					]</script>
-				</div>
-				
-				<div class="input-row">
-					<h2>Home Type</h2>
-					<div class="inputs"></div>
-					<script type="text/template">[
-						{ type:'label', attrs:{class:'of-checkbox'}, children:[
-							{ type:'input', attrs:{type:'checkbox'} },
-							"Apartment/Condo",
-						] },
-						{ type:'label', attrs:{class:'of-checkbox'}, children:[
-							{ type:'input', attrs:{type:'checkbox'} },
-							"Townhouse",
-						] },
-						{ type:'label', attrs:{class:'of-checkbox'}, children:[
-							{ type:'input', attrs:{type:'checkbox'} },
-							"House/Duplex",
-						] },
-					]</script>
-				</div>
-				
-				<div class="input-row">
-					<h2>Furnishing</h2>
-					<div class="inputs"></div>
-					<script type="text/template">[
-						{ type:'label', attrs:{class:'of-checkbox'}, children:[
-							{ type:'input', attrs:{type:'checkbox'} },
-							"Unfurnished",
-						] },
-						{ type:'label', attrs:{class:'of-checkbox'}, children:[
-							{ type:'input', attrs:{type:'checkbox'} },
-							"Partly Furnished",
-						] },
-						{ type:'label', attrs:{class:'of-checkbox'}, children:[
-							{ type:'input', attrs:{type:'checkbox'} },
-							"Fully Furnished",
-						] },
-					]</script>
-				</div>
-				
-				<div class="input-row">
-					<h2>Surrounding</h2>
-					<div class="inputs" show-initially-rows="1"></div>
-					<button class="toggle-rows"><img src="/images/icons/wedge-up.svg" alt="toggle more rows"></button>
-					<script type="text/template">[
-						{ type:'label', attrs:{class:'of-checkbox'}, children:[
-							{ type:'input', attrs:{type:'checkbox'} },
-							"Public Transit",
-						] },
-						{ type:'label', attrs:{class:'of-checkbox'}, children:[
-							{ type:'input', attrs:{type:'checkbox'} },
-							"Shopping",
-						] },
-						{ type:'label', attrs:{class:'of-checkbox'}, children:[
-							{ type:'input', attrs:{type:'checkbox'} },
-							"Community Center",
-						] },
-						
-						{ type:'label', attrs:{class:'of-checkbox'}, children:[
-							{ type:'input', attrs:{type:'checkbox'} },
-							"Restaurant",
-						] },
-						{ type:'label', attrs:{class:'of-checkbox'}, children:[
-							{ type:'input', attrs:{type:'checkbox'} },
-							"Coffee Shop",
-						] },
-						{ type:'label', attrs:{class:'of-checkbox'}, children:[
-							{ type:'input', attrs:{type:'checkbox'} },
-							"Pub/Bar",
-						] },
-						
-						{ type:'label', attrs:{class:'of-checkbox'}, children:[
-							{ type:'input', attrs:{type:'checkbox'} },
-							"Park",
-						] },
-						{ type:'label', attrs:{class:'of-checkbox'}, children:[
-							{ type:'input', attrs:{type:'checkbox'} },
-							"School",
-						] },
-						{ type:'label', attrs:{class:'of-checkbox'}, children:[
-							{ type:'input', attrs:{type:'checkbox'} },
-							"Childcare",
-						] },
-						
-						{ type:'label', attrs:{class:'of-checkbox'}, children:[
-							{ type:'input', attrs:{type:'checkbox'} },
-							"Gym/Fitness Center",
-						] },
-						{ type:'label', attrs:{class:'of-checkbox'}, children:[
-							{ type:'input', attrs:{type:'checkbox'} },
-							"Hiking Trail",
-						] },
-						{ type:'label', attrs:{class:'of-checkbox'}, children:[
-							{ type:'input', attrs:{type:'checkbox'} },
-							"Car Share (Zip Car, Car2Go)",
-						] },
-					]</script>
-				</div>
-				
-				<div class="input-row">
-					<h2>Amenities</h2>
-					<div class="inputs" show-initially-rows="2"></div>
-					<button class="toggle-rows"><img src="/images/icons/wedge-up.svg" alt="toggle more rows"></button>
-					<script type="text/template">[
-						{ type:'input', attrs:{placeholder:'# of Parking'} },
-						{ type:'input', attrs:{placeholder:'Type of Parking'} },
-						{ type:'span' },
-						
-						{ type:'label', attrs:{class:'of-checkbox'}, children:[
-							{ type:'input', attrs:{type:'checkbox'} },
-							"In-Suite Laundry",
-						] },
-						{ type:'label', attrs:{class:'of-checkbox'}, children:[
-							{ type:'input', attrs:{type:'checkbox'} },
-							"Dishwasher",
-						] },
-						{ type:'label', attrs:{class:'of-checkbox'}, children:[
-							{ type:'input', attrs:{type:'checkbox'} },
-							"Yard",
-						] },
-						
-						{ type:'label', attrs:{class:'of-checkbox'}, children:[
-							{ type:'input', attrs:{type:'checkbox'} },
-							"Full Kitchen",
-						] },
-						{ type:'label', attrs:{class:'of-checkbox'}, children:[
-							{ type:'input', attrs:{type:'checkbox'} },
-							"Fireplace",
-						] },
-						{ type:'label', attrs:{class:'of-checkbox'}, children:[
-							{ type:'input', attrs:{type:'checkbox'} },
-							"Gym",
-						] },
-						
-						
-						{ type:'label', attrs:{class:'of-checkbox'}, children:[
-							{ type:'input', attrs:{type:'checkbox'} },
-							"Pool",
-						] },
-						{ type:'label', attrs:{class:'of-checkbox'}, children:[
-							{ type:'input', attrs:{type:'checkbox'} },
-							"Hot-tub",
-						] },
-						{ type:'label', attrs:{class:'of-checkbox'}, children:[
-							{ type:'input', attrs:{type:'checkbox'} },
-							"Patio / Balcony",
-						] },
-					]</script>
-				</div>
-				
-				<div class="input-row">
-					<h2>Lifestyle</h2>
-					<div class="inputs" show-initially-rows="1"></div>
-					<button class="toggle-rows"><img src="/images/icons/wedge-up.svg" alt="toggle more rows"></button>
-					<script type="text/template">[
-						{ type:'label', attrs:{class:'of-checkbox'}, children:[
-							{ type:'input', attrs:{type:'checkbox'} },
-							"Pet Friendly",
-						] },
-						{ type:'label', attrs:{class:'of-checkbox'}, children:[
-							{ type:'input', attrs:{type:'checkbox'} },
-							"Home Office Ready",
-						] },
-						{ type:'label', attrs:{class:'of-checkbox'}, children:[
-							{ type:'input', attrs:{type:'checkbox'} },
-							"Roommate Friendly",
-						] },
-						
-						{ type:'label', attrs:{class:'of-checkbox'}, children:[
-							{ type:'input', attrs:{type:'checkbox'} },
-							"Wheelchair Accessible",
-						] },
-						{ type:'label', attrs:{class:'of-checkbox'}, children:[
-							{ type:'input', attrs:{type:'checkbox'} },
-							"Internet Ready",
-						] },
-						{ type:'label', attrs:{class:'of-checkbox'}, children:[
-							{ type:'input', attrs:{type:'checkbox'} },
-							"Airbnb Allowed",
-						] },
-						
-						{ type:'label', attrs:{class:'of-checkbox'}, children:[
-							{ type:'input', attrs:{type:'checkbox'} },
-							"Parties OK",
-						] },
-						{ type:'label', attrs:{class:'of-checkbox'}, children:[
-							{ type:'input', attrs:{type:'checkbox'} },
-							"Smart Home",
-						] },
-						{ type:'label', attrs:{class:'of-checkbox'}, children:[
-							{ type:'input', attrs:{type:'checkbox'} },
-							"Green Building",
-						] },
-						
-						{ type:'label', attrs:{class:'of-checkbox'}, children:[
-							{ type:'input', attrs:{type:'checkbox'} },
-							"Professional Manager",
-						] },
-						{ type:'label', attrs:{class:'of-checkbox'}, children:[
-							{ type:'input', attrs:{type:'checkbox'} },
-							"On-site Caretaker",
-						] },
-						{ type:'label', attrs:{class:'of-checkbox'}, children:[
-							{ type:'input', attrs:{type:'checkbox'} },
-							"Senior Only (55+)",
-						] },
-					]</script>
-				</div>
-				
-				<div class="input-row">
-					<h2>Lease Details</h2>
-					<div class="inputs" show-initially-rows="2"></div>
-					<button class="toggle-rows"><img src="/images/icons/wedge-up.svg" alt="toggle more rows"></button>
-					<script type="text/template">[
-						{ type:'input', attrs:{placeholder:'1 Year Lease'} },
-						{ type:'input', attrs:{placeholder:'Online Payment'} },
-						{ type:'input', attrs:{placeholder:'Self-Managed Utilities'} },
-						
-						{ type:'label', attrs:{class:'of-checkbox'}, children:[
-							{ type:'input', attrs:{type:'checkbox'} },
-							"All-Inclusive Rent",
-						] },
-						{ type:'label', attrs:{class:'of-checkbox'}, children:[
-							{ type:'input', attrs:{type:'checkbox'} },
-							"Split Rent Payment",
-						] },
-						{ type:'label', attrs:{class:'of-checkbox'}, children:[
-							{ type:'input', attrs:{type:'checkbox'} },
-							"Special Offer",
-						] },
-						
-						{ type:'label', attrs:{class:'of-checkbox'}, children:[
-							{ type:'input', attrs:{type:'checkbox'} },
-							"Wifi",
-						] },
-						{ type:'label', attrs:{class:'of-checkbox'}, children:[
-							{ type:'input', attrs:{type:'checkbox'} },
-							"Hot Water",
-						] },
-						{ type:'label', attrs:{class:'of-checkbox'}, children:[
-							{ type:'input', attrs:{type:'checkbox'} },
-							"Heating",
-						] },
-						
-						{ type:'label', attrs:{class:'of-checkbox'}, children:[
-							{ type:'input', attrs:{type:'checkbox'} },
-							"Gas",
-						] },
-						{ type:'label', attrs:{class:'of-checkbox'}, children:[
-							{ type:'input', attrs:{type:'checkbox'} },
-							"Electricity",
-						] },
-					]</script>
-				</div>
-				
 			</div>
-			<div id="search-results-map">map</div>
+			
+			<div id="search-results-map"></div>
 		</div>
 		
 		<footer>
-			©2016 CityEcho. Icons designed by <a href="http://www.freepik.com">Freepik</a>.
+			©2016 CityEcho.
 		</footer>
 		
 		<!-- Can't be async because may load before callback in place. -->

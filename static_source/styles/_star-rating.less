@@ -1,0 +1,49 @@
+.star-rating {
+	width: 100px;
+	height: 20px;
+	color: transparent; //hide the "alt text"
+	display: inline-block;
+	vertical-align: text-bottom;
+	&[rating="10"] { 
+		background: ~'url("/images/icons/property-details/Star Filled.png") 00px/18px no-repeat, 
+		              url("/images/icons/property-details/Star Filled.png") 20px/18px no-repeat, 
+		              url("/images/icons/property-details/Star Filled.png") 40px/18px no-repeat, 
+		              url("/images/icons/property-details/Star Filled.png") 60px/18px no-repeat, 
+		              url("/images/icons/property-details/Star Filled.png") 80px/18px no-repeat'; }
+	&[rating="9"] { 
+		background: ~'url("/images/icons/property-details/Star Filled.png") 00px/18px no-repeat, 
+		              url("/images/icons/property-details/Star Filled.png") 20px/18px no-repeat, 
+		              url("/images/icons/property-details/Star Filled.png") 40px/18px no-repeat, 
+		              url("/images/icons/property-details/Star Filled.png") 60px/18px no-repeat, 
+		              url("/images/icons/property-details/Star Half Empty.png") 80px/18px no-repeat'; }
+	&[rating="8"] { 
+		background: ~'url("/images/icons/property-details/Star Filled.png") 00px/18px no-repeat, 
+		              url("/images/icons/property-details/Star Filled.png") 20px/18px no-repeat, 
+		              url("/images/icons/property-details/Star Filled.png") 40px/18px no-repeat, 
+		              url("/images/icons/property-details/Star Filled.png") 60px/18px no-repeat'; }
+	&[rating="7"] { 
+		background: ~'url("/images/icons/property-details/Star Filled.png") 00px/18px no-repeat, 
+		              url("/images/icons/property-details/Star Filled.png") 20px/18px no-repeat, 
+		              url("/images/icons/property-details/Star Filled.png") 40px/18px no-repeat, 
+		              url("/images/icons/property-details/Star Half Empty.png") 60px/18px no-repeat'; }
+	&[rating="6"] { 
+		background: ~'url("/images/icons/property-details/Star Filled.png") 00px/18px no-repeat, 
+		              url("/images/icons/property-details/Star Filled.png") 20px/18px no-repeat, 
+		              url("/images/icons/property-details/Star Filled.png") 40px/18px no-repeat'; }
+	&[rating="5"] { 
+		background: ~'url("/images/icons/property-details/Star Filled.png") 00px/18px no-repeat, 
+		              url("/images/icons/property-details/Star Filled.png") 20px/18px no-repeat, 
+		              url("/images/icons/property-details/Star Half Empty.png") 40px/18px no-repeat'; }
+	&[rating="4"] { 
+		background: ~'url("/images/icons/property-details/Star Filled.png") 00px/18px no-repeat, 
+		              url("/images/icons/property-details/Star Filled.png") 20px/18px no-repeat'; }
+	&[rating="3"] { 
+		background: ~'url("/images/icons/property-details/Star Filled.png") 00px/18px no-repeat,  
+		              url("/images/icons/property-details/Star Half Empty.png") 20px/18px no-repeat'; }
+	&[rating="2"] { 
+		background: ~'url("/images/icons/property-details/Star Filled.png") 00px/18px no-repeat'; }
+	&[rating="1"] { 
+		background: ~'url("/images/icons/property-details/Star Half Empty.png") 00px/18px no-repeat'; }
+	&[rating="0"] {
+		background: ~''; }
+}

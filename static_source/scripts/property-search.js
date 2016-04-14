@@ -323,4 +323,7 @@ DOMContentLoadedPromise.then(function() {
 			toggleNaturalHeight(toggleRowButton.parentElement.querySelector('.inputs'));
 		});
 	});
+	
+	document.querySelector('#toggle-filters').addEventListener('click', 
+		toggleNaturalHeight.bind(0, document.querySelector('#more-filters')) );
 });

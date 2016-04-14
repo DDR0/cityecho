@@ -1,6 +1,7 @@
 @import "_base";
 @import "_header";
 @import "_footer";
+@import "_star-rating";
 
 
 
@@ -85,12 +86,17 @@ hr {
 	flex: 1 1 auto;
 	min-height: 0; //DDR 2016-04-11: On Firefox, this makes the search filter pane scroll instead of body. Bizarre but welcome.
 }
-#search-filter {
+#search-and-picture-column {
 	flex: 0 1 650px;
-	min-width: 200px;
-	padding: 0 1.5rem 0 1.5rem;
-	//background: @background-textured;
+	min-width: 400px;
 	overflow-y: scroll;
+}
+#search-filter {
+	padding: 0 1.5rem 0 1.5rem;
+	border-bottom: 1px solid @border-grey;
+}
+#search-results-pictures {
+	background: @background-textured;
 }
 #search-results-map {
 	flex: 1 0 400px;
@@ -175,4 +181,173 @@ hr {
 }
 #space-type-row label.of-checkbox {
 	text-align: center;
+}
+#rent-range {
+	width: 100%;
+	height: 75px;
+	transform: translateX(-1rem);
+}
+
+
+
+#more-filters {
+	height: 0;
+	overflow: hidden;
+	transition: height 100ms linear; //easeOutSine
+}
+
+#more-filters[ce-natural-height] ~ #toggle-filters .more { display: none; }
+#more-filters:not([ce-natural-height]) ~ #toggle-filters .less { display: none; }
+#toggle-filters {
+	.no-select;
+	width: 185px;
+	margin-top: 10px;
+	margin-bottom: -35px;
+	margin-left: ~'calc(50% - 185px)';
+	> div { height: 19px; }
+	text-align: center;
+	color: @text-dark;
+	font-weight: bold;
+	cursor: pointer;
+}
+
+
+
+#search-results-pictures {
+	@picture-width: 256px;
+	float: right;
+	width: 100%;
+	
+	#property-tiles, .pagination-pane {
+		float: right;
+		display: block;
+		clear: both;
+	}
+	
+	.pagination-pane {
+		margin: 1rem 2rem 0 0;
+		.page {
+			border-radius: 7.1px;
+			background-color: #ffffff;
+			border: solid 0.7px #979797;
+			line-height: 1rem;
+		}
+	}
+	
+	#property-tiles {
+		width: 100%;
+		display: flex;
+		-webkit-flex-wrap: wrap;
+		flex-wrap: wrap;
+		font-size: @font-small;
+		
+		&:after {
+			//This pushes one trailing .picture-display to the left so it looks like it's in a column.
+			content: " ";
+			width: @picture-width;
+			height: 0;
+			display: inline-block;
+			margin-right: auto;
+			margin-left: auto;
+		}
+	}
+	
+	.picture-display {
+		background: white;
+		border: 1px solid @border-grey;
+		width: @picture-width;
+		box-sizing: content-box;
+		position: relative;
+		display: inline-block;
+		margin: 20px auto;
+		> * {
+			box-sizing: border-box;
+		}
+	}
+	
+	.cost {
+		position: absolute;
+		z-index: 1;
+		background-color: white;
+		border-bottom: 1px solid @border-grey;
+		border-right: 1px solid @border-grey;
+		padding: 5px;
+	}
+	
+	.favourite {
+		position: absolute;
+		right: 0;
+		z-index: 1;
+		background: transparent;
+		border: 0px solid black;
+		padding: 4px;
+		cursor: pointer;
+		> img {
+			vertical-align: middle;
+			width: 26px;
+			height: 26px;
+		}
+	}
+	
+	.gallery {
+		position: relative;
+	}
+	
+	.images {
+		display: flex;
+		flex-direction: row;
+		overflow: hidden;
+		height: 166px;
+	}
+	
+	.next-image, .previous-image {
+		position: absolute;
+		top: 0;
+		background: transparent;
+		border: 0px solid black;
+		padding: 0px;
+		height: 166px;
+		cursor: pointer;
+		> img {
+			vertical-align: middle;
+		}
+	}
+	.next-image {
+		right: 0;
+		transform: rotate(0.5turn);
+	}
+	
+	.top-row {
+		display: flex;
+		flex-direction: row;
+		border-top: 1px solid @border-grey;
+	}
+	
+	.description {
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		margin: 5px 0 0 5px;
+	}
+	
+	.owner {
+		flex: 0 0 40px;
+		height: 40px;
+		box-sizing: content-box;
+		border: 1px solid @border-grey;
+		border-radius: 50%;
+		margin: -22px 10px 0 10px;
+		z-index: 1;
+	}
+	
+	.bottom-row {
+		margin: 5px;
+	}
+	
+	.star-rating {
+		position: absolute;
+		bottom: 5/2px;
+		right: 5/2px;
+	}
+	
 }
