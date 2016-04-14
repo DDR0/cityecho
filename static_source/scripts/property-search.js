@@ -128,12 +128,173 @@ function attachEventsToTab(li) {
 document.addEventListener('ceTabChange', updatePaneForTabFocus);
 function updatePaneForTabFocus() {
 	[].forEach.call(document.querySelectorAll('.input-row'), function(inputRow) {
-		renderFromTemplate({
+		inputRow.querySelector('script') && renderFromTemplate({
 			target: inputRow.querySelector('.inputs'), 
 			template: inputRow.querySelector('script'),
 		}, {});
 	});
 }
+
+var rentRange = (function() {
+	var baselineAtPercent = 0.60;
+	var padding = 50;
+	
+	var state = {
+		range: {min:400, max:2800},
+		selected: {min: 400, max:2800},
+		bars: [0, 0, 0, 0, 14, 24, 32, 35, 32, 39, 34, 25, 16, 12, 0],
+		context: null,
+	};
+	
+	//Helper functions to get and set the slider positions in css pixel coordinates. They are actually based on state.selected value, so the math is a bit hairy.
+	function getSliderPosition(key) {
+		return ((state.selected[key] - state.range.min) / (state.range.max - state.range.min) * (state.context.canvas.clientWidth*2 - padding*2) + padding) / 2;
+	}
+	
+	function setSliderPosition(key, cssPxOffset) {
+		function $fromPx(px) {
+			return (px*2 - padding) / (state.context.canvas.clientWidth*2 - padding*2) * (state.range.max - state.range.min) + state.range.min;
+		}
+		state.selected[key] = Math.round($fromPx(cssPxOffset)/50)*50;
+		
+		//rules
+		if(key === 'max') {
+			state.selected.min = Math.min(state.selected.min, state.selected.max-100);
+			state.selected.max = Math.max(state.selected.min+100, state.selected.max);
+		} else {
+			state.selected.max = Math.max(state.selected.min+100, state.selected.max);
+			state.selected.min = Math.min(state.selected.min, state.selected.max-100);
+		}
+		
+		state.selected.min = Math.max(state.selected.min, state.range.min);
+		state.selected.min = Math.min(state.selected.min, state.range.max-100);
+		state.selected.max = Math.min(state.selected.max, state.range.max);
+		state.selected.max = Math.max(state.selected.max, state.range.min+100);
+	}
+	
+	function set(values) {
+		Object.keys(values).forEach(function(key) {
+			if(!state.hasOwnProperty(key)) throw new Error('unknown state property: ' + key);
+			state[key] = values[key];
+		});
+		render();
+	}
+	function render() {
+		if(state.context === null) return;
+		var c = state.context;
+		
+		//DRAW BINNED GRAPH
+		//Set the internal w/h double the measured w/h, to work with highDPI screens.
+		var width = c.canvas.width = c.canvas.clientWidth*2;
+		var height = c.canvas.height = c.canvas.clientHeight*2;
+		
+		var baseline = Math.round(height * baselineAtPercent) + 0.5;
+		var numBars = state.bars.length;
+		var barWidth = (width - padding*2) / numBars;
+		
+		c.beginPath();
+		c.moveTo(padding, baseline);
+		for(var bar = 0; bar < numBars; bar++) {
+			c.lineTo(padding + Math.round(bar*barWidth) + 0.5, baseline - state.bars[bar]),
+			c.lineTo(padding + Math.round(bar*barWidth) + barWidth + 0.5, baseline - state.bars[bar]);
+		}
+		c.lineTo(padding + numBars*barWidth + barWidth, baseline+state.bars[numBars]);
+		
+		c.strokeStyle = '#979797', c.lineWidth = 2;
+		c.fillStyle = '#d8d8d8';
+		c.fill(), c.stroke();
+		
+		//DRAW SLIDER PATH
+		var minSlider = getSliderPosition('min') * 2;
+		var maxSlider = getSliderPosition('max') * 2;
+		
+		
+		c.beginPath();
+		c.moveTo(padding, baseline);
+		c.lineTo(minSlider, baseline);
+		c.strokeStyle = '#979797', c.lineWidth = 6;
+		c.stroke();
+		
+		c.beginPath();
+		c.moveTo(minSlider, baseline);
+		c.lineTo(maxSlider, baseline);
+		c.strokeStyle = '#fc5a6e', c.lineWidth = 6;
+		c.stroke();
+		
+		c.beginPath();
+		c.moveTo(maxSlider, baseline);
+		c.lineTo(width-padding, baseline);
+		c.strokeStyle = '#979797', c.lineWidth = 6;
+		c.stroke();
+		
+		//DRAW SLIDERS
+		c.strokeStyle = '#979797', c.lineWidth = 2;
+		c.fillStyle = '#ffffff';
+		
+		c.beginPath();
+		c.arc(minSlider,baseline, 18, 0, Math.PI*2);
+		c.fill(), c.stroke();
+		
+		c.beginPath();
+		c.arc(maxSlider,baseline, 18, 0, Math.PI*2);
+		c.fill(), c.stroke();
+		
+		//DRAW TEXT
+		c.fillStyle = '#979797';
+		c.font = "24px sans"; //12px sans, explicitly scaled for the high dpi canvas.
+		
+		var minTextWidth = c.measureText('$$'+state.selected.min).width; //Center the _number_, without taking into account the $.
+		c.fillText('$'+state.selected.min,       padding - minTextWidth/2, baseline+50);
+		
+		var maxTextWidth = c.measureText('$$'+state.selected.max).width; //Center the _number_, without taking into account the $.
+		c.fillText('$'+state.selected.max, width-padding - maxTextWidth/2, baseline+50);
+	}
+	
+	function handleTo(event) {
+		if(event.offsetX === undefined) {
+			event.offsetX = event.clientX - event.target.getBoundingClientRect().left;
+			event.offsetY = event.clientY - event.target.getBoundingClientRect().top;
+		}
+		
+		var handleRadius = 9; //css px
+		var baseline = state.context.canvas.height/2*baselineAtPercent;
+		
+		state.context.canvas.style.cursor = Math.min(
+			Math.sqrt(Math.pow(Math.abs(getSliderPosition('min') - event.offsetX), 2) + Math.pow(Math.abs(baseline - event.offsetY), 2)),
+			Math.sqrt(Math.pow(Math.abs(getSliderPosition('max') - event.offsetX), 2) + Math.pow(Math.abs(baseline - event.offsetY), 2))
+		) < handleRadius ? 'pointer' : 'auto';
+		
+		if(!event.buttons) return;
+		
+		//This felt loose, so I turned it off.
+		//if(handleRadius < Math.abs(baseline - event.offsetY)) return; //Abort if mouse was more than 15px away from the red bar, not targeting us.
+		
+		var minSlider = getSliderPosition('min');
+		var maxSlider = getSliderPosition('max');
+		
+		var minSliderDist = Math.abs(event.offsetX - minSlider);
+		var maxSliderDist = Math.abs(event.offsetX - maxSlider);
+		var closerSlider = minSliderDist < maxSliderDist ? 'min' : 'max';
+		
+		setSliderPosition(closerSlider, event.offsetX);
+		render();
+		
+		event.stopPropagation(); 
+		event.preventDefault();
+	}
+	
+	return { set:set, render:render, handleTo:handleTo };
+})();
+
+DOMContentLoadedPromise.then(function() {
+	var canvas = document.getElementById('rent-range');
+	rentRange.set({ context: canvas.getContext('2d') });
+	canvas.addEventListener('mousemove', rentRange.handleTo);
+	canvas.addEventListener('mousedown', rentRange.handleTo);
+	window.addEventListener('resize', rentRange.render);
+});
+
+
 
 var googleMap;
 GoogleMapLoadedPromise.then(function() {
