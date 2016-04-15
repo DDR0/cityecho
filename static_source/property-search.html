@@ -344,34 +344,39 @@ ${file('_header.html')}
 						<button class="page next-page">▶</button> 
 					</div>
 					
-					<div id="property-tiles">
-						<div class="picture-display">
-							<span class="cost">$1400 / Mo.</span>
-							<button class="favourite"><img src="/images/icons/heart.min.svg" alt="favourite"></button>
-							<div class="gallery">
-								<div class="images">
-									<img src="https://placekitten.com/256/166">
-									<img src="https://placekitten.com/256/166">
-									<img src="https://placekitten.com/256/166">
-								</div>
-								<button class="next-image">
-									<img src="/images/icons/scroll-arrow.min.svg" alt="next image">
-								</button>
-								<button class="previous-image">
-									<img src="/images/icons/scroll-arrow.min.svg" alt="previous image">
-								</button>
-							</div>
-							<div class="info">
-								<div class="top-row">
-									<div class="description">Beautiful 1 bedroom apt. at the heart of Vancouver. Nice birch outside.</div>
-									<img class="owner" src="https://placekitten.com/40/40">
-								</div>
-								<div class="bottom-row">Apt/Condo | 3 Reviews | <span class="star-rating" rating="9">(4.5 stars)</span></div>
-							</div>
-						</div>
-					</div>
+					<div id="property-tiles"></div>
 					<script id="property-tile-template" type="text/template">
-						//hehe, … todo.
+						{ type:'div', attrs:{class:'picture-display'}, children:[
+							{ type:'span', attrs:{class:'cost'}, children:["$1400 / Mo."] },
+							{ type:'button', attrs:{class:'favourite'}, children:[
+								{ type:'img', attrs:{alt:'favourite', src:"/images/icons/heart.min.svg"} },
+							] },
+							{ type:'div', attrs:{class:'gallery'}, children:[
+								{ type:'div', attrs:{class:'images'}, children:[
+									{ type:'img', attrs:{alt:"a kitten", src:"https://placekitten.com/256/166"} },
+									{ type:'img', attrs:{alt:"a kitten", src:"https://placekitten.com/256/166"} },
+									{ type:'img', attrs:{alt:"a kitten", src:"https://placekitten.com/256/166"} },
+								] },
+								{ type:'button', attrs:{class:'next-image'}, children:[
+									{ type:'img', attrs:{alt:"next image", src:"/images/icons/scroll-arrow.min.svg"} },
+								] },
+								{ type:'button', attrs:{class:'previous-image'}, children:[
+									{ type:'img', attrs:{alt:"next image", src:"/images/icons/scroll-arrow.min.svg"} },
+								] },
+							] },
+							{ type:'div', attrs:{class:'info'}, children:[
+								{ type:'div', attrs:{class:'top-row'}, children:[
+									{ type:'div', attrs:{class:'description'}, children:[
+										"Beautiful 1 bedroom apt. at the heart of Vancouver. Nice birch outside.",
+									] },
+									{ type:'img', attrs:{class:'owner', src:'https://placekitten.com/40/40'} },
+								] },
+								{ type:'div', attrs:{class:'bottom-row'}, children:[
+									"Apt/Condo | 3 Reviews | ",
+									{ type:'span', attrs:{class:"star-rating", rating:"9"}, children:["(4.5 stars)"] },
+								] },
+							] },
+						] }
 					</script>
 					
 				</div>

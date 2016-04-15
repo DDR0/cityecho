@@ -133,6 +133,11 @@ function updatePaneForTabFocus() {
 			template: inputRow.querySelector('script'),
 		}, {});
 	});
+	
+	renderFromTemplate({
+		targetId: 'property-tiles',
+		templateId: 'property-tile-template',
+	}, [{}, {}, {}, {}, {}]);
 }
 
 var rentRange = (function() {
