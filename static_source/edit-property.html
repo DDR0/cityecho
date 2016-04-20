@@ -310,7 +310,7 @@ ${file('_header.html')}
 							</label>
 							
 							<label>
-								Furnishing
+								Type of Parking
 								<select category="listing" field="«UNIFIED PARKING TYPE FIELD">
 									<option value=""           >                   </option>
 									<option value="garage">Garage        </option>
@@ -337,17 +337,17 @@ ${file('_header.html')}
 						<div class="input-row">
 							<label>
 								Kitchen
-								<select category="listing" field="«KITCHEN TYPE FIELD»">
+								<select category="listing" field="kitchen_type">
 									<option value="" > </option>
-									<option value="full">Full</option>
-									<option value="half">Half (sink but no stove)</option>
-									<option value="half">None</option>
+									<option value="full">Full (sink &amp; stove)</option>
+									<option value="basic">Basic</option>
+									<option value="none">None</option>
 								</select>
 							</label>
 							
 							<label>
 								Heating
-								<select category="listing" field="«UNIFIED HEATING TYPE FIELD">
+								<select category="listing" field="heating_type">
 									<option value=""          >                </option>
 									<option value="radiant"   >Radiant         </option>
 									<option value="baseboard" >Baseboard       </option>
@@ -358,11 +358,10 @@ ${file('_header.html')}
 							
 							<label>
 								Cooling
-								<select category="listing" field="«UNIFIED COOLING TYPE FIELD»">
-									<option value=""        >                </option>
-									<option value="in suite">Air Conditioning</option>
-									<option value="none"    >None            </option>
-									<option value="shared"  >Not Needed      </option>
+								<select category="listing" field="cooling_type">
+									<option value=""   >                </option>
+									<option value="ac" >Air Conditioning</option>
+									<option value="fan">Electric Fan    </option>
 								</select>
 							</label>
 						</div>

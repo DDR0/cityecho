@@ -159,7 +159,7 @@ function updatePersonalDisplay() {
 		email: store.get('my/login/email'),
 	};
 	
-	var rentalPane = renderFromTemplate('personal-info', 'personal-info-template', accountInfo);
+	var rentalPane = renderFromTemplate({targetId:'personal-info', templateId:'personal-info-template'}, accountInfo);
 	initializeTextareaHeightEvents(rentalPane);
 	initializeSaveEvents(rentalPane);
 }

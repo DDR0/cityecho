@@ -33,9 +33,13 @@ conf.db = {
 	logQueries: false,
 	localInstance: developmentMode,
 	name: 'CityEcho',
+	development: {
+		user: 'ce-setup-script',
+		password:'cKGOaaDh69uYURp4aYsmNDbpcbxVgl',
+	},
 	localReader: { 
-		user:'ce-setup-script', 
-		password:'cKGOaaDh69uYURp4aYsmNDbpcbxVgl' 
+		user:'ce-api-reader', 
+		password:'uOk7RHfYzonYnf1tuENuXKgajzJieX' 
 	},
 	localWriter: { 
 		user:'ce-api-writer', 
@@ -44,7 +48,7 @@ conf.db = {
 	remote: {
 		user: 'super',
 		password: 'JwsvITBoH3JClaILDlzIomw8MqhfSE',
-		host: 'ce.cxv7uvqo0pde.us-west-2.rds.amazonaws.com',
+		host: 'cityecho.cxv7uvqo0pde.us-west-2.rds.amazonaws.com',
 	}
 };
 

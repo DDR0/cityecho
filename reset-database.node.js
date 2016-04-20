@@ -9,7 +9,7 @@
 
 
 "use strict";
-const dbName = 'CityEcho';
+const conf = require('./data-server-config.js');
 const sqlStatementLogging = false; //Print out each statement as it's queued to run.
 
 //Generate a hard-to-guess user ID. In this setup script, an ID may be passed to generate the same ID twice in a run.
@@ -35,15 +35,15 @@ const dump = dat=>(console.log(dat),dat);
 const useLocalDB = !!((process.env.CE_ENV||'').indexOf('local')+1);
 log('using local database:', useLocalDB);
 const con = sql.createConnection(useLocalDB ? { 
-	database: dbName, 
-	user: 'ce-setup-script',
-	password:'cKGOaaDh69uYURp4aYsmNDbpcbxVgl',
+	database: conf.db.name, 
+	user: conf.db.development.user,
+	password: conf.db.development.password,
 	multipleStatements: true, //Works for query() but not for execute(). OK to use in this script because we don't accept untrusted user input, so we don't have to defend against injection attacks.
 } : { 
-	host: 'ce.cxv7uvqo0pde.us-west-2.rds.amazonaws.com',
-	database: dbName, 
-	user: 'super',
-	password:'JwsvITBoH3JClaILDlzIomw8MqhfSE',
+	host: conf.db.remote.host,
+	database: conf.db.name, 
+	user: conf.db.remote.user,
+	password: conf.db.remote.password,
 	multipleStatements: true,
 });
 con.config.namedPlaceholders = true;
@@ -189,21 +189,12 @@ psFunc('ping')
 		id char(20) not null, 
 		furnishings varchar(20),
 		laundry varchar(20), # in suite/shared/coin-op/off site
-		parking_garage   tinyint unsigned,
-		parking_covered  tinyint unsigned,
-		parking_driveway tinyint unsigned,
-		parking_street   tinyint unsigned,
+		parking_spots tinyint unsigned,
+		parking_type varchar(20),
 		storage bool,
-		heating_radiant bool,
-		heating_baseboard bool,
-		heating_geothermal bool,
-		heating_forced_air_electric bool,
-		heating_forced_air_gas bool,
-		heating_other varchar(200),
-		air_conditioning bool,
-		flooring_carpet bool,
-		flooring_hardwood bool,
-		flooring_other varchar(200),
+		heating_type varchar(20),
+		cooling_type varchar(20),
+		kitchen_type varchar(20),
 		bedrooms tinyint unsigned,
 		bathrooms decimal(2,1),
 		shared_bathroom bool,
@@ -308,18 +299,18 @@ psFunc('ping')
 		('${dbId('lst9')}', 'Ocean Crest ',           'New Westminster', 'BC', 'V0N3Z2');
 		
 	insert into listing_amenities
-		(id,                furnishings,   laundry, parking_garage, parking_covered, parking_driveway, parking_street, storage, heating_radiant, heating_baseboard, heating_geothermal, heating_forced_air_electric, heating_forced_air_gas, heating_other, air_conditioning, flooring_carpet, flooring_hardwood, flooring_other, fireplace, dishwasher, gym, pool, hot_tub, private_yard, shared_yard, patio, balcony, wheelchair_accessible)
+		(id,                furnishings,   laundry,    parking_spots, parking_type, storage, heating_type, cooling_type, kitchen_type, fireplace, dishwasher, gym, pool, hot_tub, private_yard, shared_yard, patio, balcony, wheelchair_accessible)
 	values
-		('${dbId('lst0')}', 'minimum',     'in suite', null,        1,               null,             null,           true,    true,            null,              null,               null,                        null,                   null,          null,             true,            null,              null,           null,      true,      true, true, true,    null,         null,        null,  true,    null),
-		('${dbId('lst1')}', 'unfurnished', 'in suite', 2,           null,            1,                null,           null,    null,            null,              null,               null,                        null,                   null,          true,             null,            true,              null,           true,      true,      null, null, null,    true,         null,        null,  null,    null),
-		('${dbId('lst2')}', 'partly',      'shared',   null,        null,            1,                null,           null,    null,            null,              null,               null,                        null,                   null,          null,             null,            null,              null,           null,      null,      null, null, null,    null,         true,        null,  null,    true),
-		('${dbId('lst3')}', 'fully',       'coin-op',  2,           null,            null,             null,           null,    null,            null,              null,               null,                        null,                   null,          null,             true,            true,              null,           true,      true,      null, null, null,    true,         null,        true,  true,    null),
-		('${dbId('lst4')}', 'partly',      'shared',   null,        null,            null,             1,              null,    null,            true,              null,               null,                        null,                   null,          null,             null,            null,              null,           null,      null,      null, null, null,    null,         null,        null,  true,    null),
-		('${dbId('lst5')}', 'fully',       'off site', null,        null,            null,             1,              null,    null,            null,              true,               null,                        null,                   null,          null,             null,            null,              null,           null,      null,      null, null, null,    null,         null,        true,  null,    null),
-		('${dbId('lst6')}', 'partly',      'in suite', null,        1,               null,             null,           null,    null,            null,              null,               null,                        null,                   null,          true,             true,            null,              null,           null,      null,      null, null, null,    null,         null,        null,  null,    null),
-		('${dbId('lst7')}', 'fully',       'coin-op',  null,        null,            2,                null,           true,    null,            null,              null,               null,                        null,                   null,          null,             true,            true,              null,           true,      true,      null, null, null,    null,         true,        null,  true,    null),
-		('${dbId('lst8')}', 'fully',       'coin-op',  null,        1,               null,             null,           null,    null,            null,              null,               true,                        null,                   null,          null,             null,            true,              null,           null,      null,      null, null, null,    null,         null,        null,  true,    null),
-		('${dbId('lst9')}', 'fully',       'in suite', null,        null,            1,                null,           null,    null,            null,              null,               null,                        true,                   null,          null,             null,            null,              null,           null,      true,      null, null, null,    true,         null,        null,  null,    null);
+		('${dbId('lst0')}', 'minimum',     'in suite', null,          null,         true,    null,         null,         null,         null,      true,      true, true, true,    null,         null,        null,  true,    null),
+		('${dbId('lst1')}', 'unfurnished', 'in suite', 1,             'street',     null,    'radiant',    null,         'basic',      true,      true,      null, null, null,    true,         null,        null,  null,    null),
+		('${dbId('lst2')}', 'partly',      'shared',   null,          null,         null,    null,         'ac',         'full',       null,      null,      null, null, null,    null,         true,        null,  null,    true),
+		('${dbId('lst3')}', 'fully',       'coin-op',  2,             'street',     null,    null,         'fan',        null,         true,      true,      null, null, null,    true,         null,        true,  true,    null),
+		('${dbId('lst4')}', 'partly',      'shared',   null,          null,         null,    null,         null,         'basic',      null,      null,      null, null, null,    null,         null,        null,  true,    null),
+		('${dbId('lst5')}', 'fully',       'off site', null,          'driveway',   null,    'radiant',    null,         'full',       null,      null,      null, null, null,    null,         null,        true,  null,    null),
+		('${dbId('lst6')}', 'partly',      'in suite', null,          null,         null,    null,         'ac',         'basic',      null,      null,      null, null, null,    null,         null,        null,  null,    null),
+		('${dbId('lst7')}', 'fully',       'coin-op',  3,             null,         true,    'baseboard',  'fan',        'full',       true,      true,      null, null, null,    null,         true,        null,  true,    null),
+		('${dbId('lst8')}', 'fully',       'coin-op',  4,             null,         null,    'central',    null,         null,         null,      null,      null, null, null,    null,         null,        null,  true,    null),
+		('${dbId('lst9')}', 'fully',       'in suite', null,          null,         null,    null,         null,         null,         null,      true,      null, null, null,    true,         null,        null,  null,    null);
 		
 	insert into listing_lease_terms
 		(id,                lease_length_months_min, lease_length_months_max, utility, security_deposit,  pet_deposit,  move_in_fee, payment_method, payment_id, telecom_wifi, telecom_cable, special_discount)
@@ -388,7 +379,7 @@ psFunc('ping')
 
 // REPORT
 .then((res)=>{
-	log(`All done! Reset ${dbName}.`);
+	log(`All done! Reset ${conf.db.name}.`);
 	process.exit(0);
 })
 .catch(e=>{
