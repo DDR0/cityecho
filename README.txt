@@ -19,11 +19,11 @@ To launch a new server on Amazon:
 - Fill in the advanced details → user data with the output from gen_init.sh. Start the server.
 - While that's starting, set the elastic ip address to the new server and remove the old server from ~/.ssh/known_hosts.
 - After the new server is initialized, booted, and rebooted; run push_ce_data.sh.
-- A new SSL certificate for HTTPS may be obtained via ./letsencrypt-nosudo-ce-auto.sh.
+- A new SSL certificate for HTTPS may be obtained by running ./letsencrypt-nosudo-ce-auto.sh, in ~/ssl/.
 
 Website Compat Notes:
 - The fetch() shim always sets cookies, wheras fetch() by default does not.
-- Home dev server is 70.79.49.115, remote is ….
+- Home dev server is 70.79.49.115, remote is ?.
 
 Tech Notes:
 - olado/doT would be a good general-purpose templating library to use, since it's not too heavy like { is. However, the auto-fill attributes we have currently are very nice.

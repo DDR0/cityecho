@@ -11,3 +11,7 @@ node_modules
 /static/styles/*.css
 /static/styles/*.css.map
 .image_cache/*
+
+#SSL Generator Files
+ssl/letsencrypt-nosudo
+ssl/letsencrypt-nosudo-files
