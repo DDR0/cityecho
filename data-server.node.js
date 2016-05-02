@@ -381,11 +381,14 @@ function parseCookies(cookieStr) {
 function checkRequiredParamsExist(paramsObj, typedef) {
 	let keysToCheck = Object.keys(typedef);
 	keysToCheck.forEach((key)=>{
-		switch(true) {
-		case typeof typedef[key] === 'boolean': 
+		switch(typedef[key]) {
+		case 'defined': 
+			if(!paramsObj[key] === undefined) { throw new Error(`param ${key} is required.`); }
+			break;
+		case true: 
 			if(!paramsObj[key]) { throw new Error(`param ${key} is required to be non-empty. (eg, …&${key}=foo&…`); }
 			break;
-		case typedef[key] === 'str': 
+		case 'str': 
 			if(typeof paramsObj[key] !== 'string') { throw new Error(`param ${key} is required, but may be empty. (eg, …&${key}=&…)`); }
 			break;
 		default: 
@@ -488,13 +491,14 @@ function getListingsByAccount(params) { return psrExec(`
 function getListingById(params) { 
 	return psrExec(`
 		select 
-			a.owner_account_id, a.listing_title, a.listing_description_summary, a.monthly_rent, a.monthly_rent_currency, a.lat, a.lng, a.type_of_rental, a.for_sale, if(a.available_not_taken, 'occupied', 'vacant') as status,
-			b.listing_description_full, b.square_feet, b.square_feet_breakdown, b.year_built, b.listing_condition,
+			a.owner_account_id, a.listing_title, a.listing_description_summary, a.monthly_rent, a.monthly_rent_currency, a.lat, a.lng, a.type_of_rental, a.type_of_space, a.available_not_taken, a.available_on, a.available_until, a.for_sale, a.status_change_date, a.status_change_target, a.management_type, a.floor_number, a.unit_number, a.showing_times,
+			b.listing_description_full, b.square_feet, b.square_feet_breakdown, b.year_built, b.listing_condition, b.smart_home, b.green_building, b.near,
 			c.street_address_1, c.street_address_2, c.city, c.province, c.postal_code,
-			d.furnishings, d.laundry, d.parking_garage, d.parking_covered, d.parking_driveway, d.parking_street, d.storage, d.heating_radiant, d.heating_baseboard, d.heating_geothermal, d.heating_forced_air_electric, d.heating_forced_air_gas, d.heating_other, d.air_conditioning, d.flooring_carpet, d.flooring_hardwood, d.flooring_other, d.bedrooms, d.bathrooms, d.shared_bathroom, d.bathtub, d.fireplace, d.dishwasher, d.gym, d.pool, d.hot_tub, d.private_yard, d.shared_yard, d.patio, d.balcony, d.wheelchair_accessible, d.others,
-			e.lease_length_months_min, e.lease_length_months_max, e.utility, e.security_deposit, e.pet_deposit, e.move_in_fee, e.move_in_fee_currency, e.payment_method, e.payment_id, e.telecom_wifi, e.telecom_cable, e.special_discount,
-			f.pets_allowed, f.smoking_allowed_inside, f.coapply, f.subleasing, f.airbnb, f.noise_level,
-			g.personal_references, g.id_copy, g.letter_of_employment, g.pay_stub, g.credit_report
+			d.furnishings, d.laundry, d.parking_spots, d.parking_type, d.heating_type, d.cooling_type, d.kitchen_type, d.bedrooms, d.home_office, d.full_bathrooms, d.half_bathrooms, d.shared_bathroom, d.bathtub, d.dishwasher, d.fireplace, d.storage, d.gym, d.pool, d.hot_tub, d.yard, d.patio_or_balcony, d.wheelchair_accessible, d.other_amenities, 
+			e.lease_length_months_min, e.lease_length_months_max, e.utility, e.included_in_rent, e.included_in_rent_other, e.security_deposit, e.security_deposit_currency, e.pet_deposit, e.pet_deposit_currency, e.move_in_fee, e.move_in_fee_currency, e.other_fees, e.other_fees_currency, e.other_fees_description, e.payment_echopay, e.payment_manual, e.payment_echopay_id, e.coapply, e.telecom_wifi, e.telecom_cable, e.special_discount, e.special_discount_expires,
+			f.pets_allowed, f.smoking_allowed_inside, f.roommate_ok, f.sublease_ok, f.airbnb_ok, f.parties_ok, f.noise_level, f.seniors_only, 
+			g.tenant_resume, g.id_copy, g.personal_references, g.credit_report, g.letter_of_employment, g.pay_stub, g.tenant_insurance,
+			if(a.available_not_taken, 'occupied', 'vacant') as status
 		from
 			listing_primary_info a,
 			listing_desc b,
@@ -517,6 +521,7 @@ function getListingById(params) {
 
 
 
+//A list of database fields the user may edit.
 const fieldDatabaseTable = (category, field) => ({ //proto must be null or else built-in objects would be allowed to be looked up
 	__proto__: null,
 	'account': {
@@ -534,16 +539,25 @@ const fieldDatabaseTable = (category, field) => ({ //proto must be null or else 
 		'lat':                         'listing_primary_info',
 		'lng':                         'listing_primary_info',
 		'type_of_rental':              'listing_primary_info',
+		'type_of_space':               'listing_primary_info',
 		'available_not_taken':         'listing_primary_info',
+		'available_on':                'listing_primary_info',
+		'available_until':             'listing_primary_info',
 		'for_sale':                    'listing_primary_info',
 		'status_change_date':          'listing_primary_info',
 		'status_change_target':        'listing_primary_info',
+		'management_type':             'listing_primary_info',
+		'floor_number':                'listing_primary_info',
+		'unit_number':                 'listing_primary_info',
+		'showing_times':               'listing_primary_info',
 		'listing_description_full':    'listing_desc',
 		'square_feet':                 'listing_desc',
 		'square_feet_breakdown':       'listing_desc',
 		'year_built':                  'listing_desc',
 		'listing_condition':           'listing_desc',
-		'distances':                   'listing_desc',
+		'smart_home':                  'listing_desc',
+		'green_building':              'listing_desc',
+		'near':                        'listing_desc',
 		'street_address_1':            'listing_address',
 		'street_address_2':            'listing_address',
 		'city':                        'listing_address',
@@ -558,7 +572,9 @@ const fieldDatabaseTable = (category, field) => ({ //proto must be null or else 
 		'cooling_type':                'listing_amenities',
 		'kitchen_type':                'listing_amenities',
 		'bedrooms':                    'listing_amenities',
-		'bathrooms':                   'listing_amenities',
+		'home_office':                 'listing_amenities',
+		'full_bathrooms':              'listing_amenities',
+		'half_bathrooms':              'listing_amenities',
 		'shared_bathroom':             'listing_amenities',
 		'bathtub':                     'listing_amenities',
 		'fireplace':                   'listing_amenities',
@@ -571,36 +587,50 @@ const fieldDatabaseTable = (category, field) => ({ //proto must be null or else 
 		'patio':                       'listing_amenities',
 		'balcony':                     'listing_amenities',
 		'wheelchair_accessible':       'listing_amenities',
-		'others':                      'listing_amenities',
+		'other_amenities':             'listing_amenities',
 		'lease_length_months_min':     'listing_lease_terms',
 		'lease_length_months_max':     'listing_lease_terms',
 		'utility':                     'listing_lease_terms',
+		'included_in_rent':            'listing_lease_terms',
+		'included_in_rent_other':      'listing_lease_terms',
 		'security_deposit':            'listing_lease_terms',
+		'security_deposit_currency':   'listing_lease_terms',
 		'pet_deposit':                 'listing_lease_terms',
+		'pet_deposit_currency':        'listing_lease_terms',
 		'move_in_fee':                 'listing_lease_terms',
 		'move_in_fee_currency':        'listing_lease_terms',
-		'payment_method':              'listing_lease_terms',
-		'payment_id':                  'listing_lease_terms',
+		'other_fees':                  'listing_lease_terms',
+		'other_fees_currency':         'listing_lease_terms',
+		'other_fees_description':      'listing_lease_terms',
+		'payment_echopay':             'listing_lease_terms',
+		'payment_manual':              'listing_lease_terms',
+		'payment_echopay_id':          'listing_lease_terms',
+		'coapply':                     'listing_lease_terms',
 		'telecom_wifi':                'listing_lease_terms',
 		'telecom_cable':               'listing_lease_terms',
 		'special_discount':            'listing_lease_terms',
+		'special_discount_expires':    'listing_lease_terms',
 		'pets_allowed':                'listing_house_rules',
 		'smoking_allowed_inside':      'listing_house_rules',
-		'coapply':                     'listing_house_rules',
-		'subleasing':                  'listing_house_rules',
-		'airbnb':                      'listing_house_rules',
+		'roommate_ok':                 'listing_house_rules',
+		'sublease_ok':                 'listing_house_rules',
+		'airbnb_ok':                   'listing_house_rules',
+		'parties_ok':                  'listing_house_rules',
 		'noise_level':                 'listing_house_rules',
-		'personal_references':         'listing_application_documents',
+		'seniors_only':                'listing_house_rules',
+		'tenant_resume':               'listing_application_documents',
 		'id_copy':                     'listing_application_documents',
+		'personal_references':         'listing_application_documents',
+		'credit_report':               'listing_application_documents',
 		'letter_of_employment':        'listing_application_documents',
 		'pay_stub':                    'listing_application_documents',
-		'credit_report':               'listing_application_documents',
+		'tenant_insurance':            'listing_application_documents',
 	},
 }[category]||{})[field];
 
 function setSingleValue(params, auth) {
 	log.info({params, auth}, 'setting single value');
-	checkRequiredParamsExist(params, {'field':true, 'category':true, 'id':true, 'value':true});
+	checkRequiredParamsExist(params, {'field':true, 'category':true, 'id':true, 'value':'defined'});
 	
 	if(params.category === 'listing') {
 		return _setSingleListingValue(params, auth);

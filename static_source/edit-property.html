@@ -17,7 +17,7 @@ ${file('_head_fields.html')}
 ${file('_header.html')}
 		
 		<div id="step-container-0">
-			<div id="context-header"><span>Entire Apartment in Richmond v</span><span>Preview Listing</span></div>
+			<div id="context-header"><span>Entire Apartment in Richmond</span> - <span>Preview Listing</span></div>
 			<div id="step-container-1">
 			
 				<div id="step-bar">
@@ -54,10 +54,6 @@ ${file('_header.html')}
 					<label>
 						<input type="radio" name="step" value="description" category-complete="false">
 						<span>Description</span>
-					</label>
-					<label>
-						<input type="radio" name="step" value="profile" category-complete="false">
-						<span>Profile</span>
 					</label>
 				</div>
 				
@@ -97,29 +93,29 @@ ${file('_header.html')}
 							</label>
 							<label>
 								Elevation
-								<select category="listing" field="type_of_rental">
-									<option value="" selected disabled hidden > </option>
-									<option value="-2">Underground              </option>
-									<option value="-1">Basement                 </option>
-									<option value="1">1st Floor                 </option>
-									<option value="2">2nd Floor                 </option>
-									<option value="3">3rd Floor                 </option>
-									<option value="4">4th Floor                 </option>
-									<option value="5">5th Floor                 </option>
-									<option value="6">6th Floor                 </option>
-									<option value="7">7th Floor                 </option>
-									<option value="8">8th Floor                 </option>
-									<option value="9">9th Floor                 </option>
-									<option value="10">10th Floor to 19th Floor </option>
-									<option value="20">20th Floor to 29th Floor </option>
-									<option value="30">30th Floor to 39th Floor </option>
-									<option value="40">40th Floor to 49th Floor </option>
-									<option value="50">50th Floor to 59th Floor </option>
-									<option value="60">60th Floor to 69th Floor </option>
-									<option value="70">70th Floor to 79th Floor </option>
-									<option value="80">80th Floor to 89th Floor </option>
-									<option value="90">90th Floor to 99th Floor </option>
-									<option value="100">Higher                  </option>
+								<select category="listing" field="floor_number">
+									<option value="" selected disabled hidden> </option>
+									<option value="-2" >Underground       </option>
+									<option value="-1" >Basement          </option>
+									<option value="1"  >1st Floor         </option>
+									<option value="2"  >2nd Floor         </option>
+									<option value="3"  >3rd Floor         </option>
+									<option value="4"  >4th Floor         </option>
+									<option value="5"  >5th Floor         </option>
+									<option value="6"  >6th Floor         </option>
+									<option value="7"  >7th Floor         </option>
+									<option value="8"  >8th Floor         </option>
+									<option value="9"  >9th Floor         </option>
+									<option value="10" >10th to 19th Floor</option>
+									<option value="20" >20th to 29th Floor</option>
+									<option value="30" >30th to 39th Floor</option>
+									<option value="40" >40th to 49th Floor</option>
+									<option value="50" >50th to 59th Floor</option>
+									<option value="60" >60th to 69th Floor</option>
+									<option value="70" >70th to 79th Floor</option>
+									<option value="80" >80th to 89th Floor</option>
+									<option value="90" >90th to 99th Floor</option>
+									<option value="100">Higher            </option>
 								</select>
 							</label>
 						</div>
@@ -218,6 +214,7 @@ ${file('_header.html')}
 						
 						<hr>
 						
+						<!-- TODO: Run this through google. -->
 						<div class="input-row">
 							<label>
 								Street Address
@@ -231,7 +228,7 @@ ${file('_header.html')}
 						<div class="input-row">
 							<label>
 								Apt, Suite, Bldg. (optional)
-								<input id="unit-number" placeholder="e.g. Suite #7">
+								<input category="listing" field="unit_number" id="unit-number" placeholder="e.g. Suite #7" maxlength="50">
 							</label>
 						</div>
 						
@@ -240,12 +237,12 @@ ${file('_header.html')}
 						<div class="input-row">
 							<label>
 								Town / City
-								<input placeholder="Richmond" populated-by="city">
+								<input category="listing" field="city" placeholder="Richmond" populated-by="city">
 							</label>
 							
 							<label>
 								Province
-								<input placeholder="BC">
+								<input category="listing" field="province" placeholder="BC">
 							</label>
 						</div>
 						
@@ -254,7 +251,7 @@ ${file('_header.html')}
 						<div class="input-row">
 							<label>
 								Postal Code
-								<input placeholder="e.g. V7C 9N2">
+								<input category="listing" field="postal_code" placeholder="e.g. V7C 9N2">
 							</label>
 							
 							<span></span>
@@ -262,6 +259,7 @@ ${file('_header.html')}
 						
 						<hr>
 						
+						<!-- TODO: Reduce this to JSON for the "near" field. -->
 						<h3>The Surroundings (optional; within a 10 minute walk)</h3>
 						<ol>
 							<li> <label class="of-checkbox"> <input type="checkbox" value="bus"         > Bus                        </label> </li>
@@ -286,7 +284,7 @@ ${file('_header.html')}
 					<div step="amenities">
 						<div class="header">
 							<h2>Tell tenants about your space</h2>
-							<p>Every space on CityEcho is unique. Hightlight what makes your listing welcoming so that it stands out to tenants who want to stay in your area.</p>
+							<p>Every space on CityEcho is unique. Highlight what makes your listing welcoming so that it stands out to tenants who want to stay in your area.</p>
 						</div>
 						
 						<hr>
@@ -372,36 +370,36 @@ ${file('_header.html')}
 							<div>
 								<h3>Additional Amenities</h3>
 								<ul>
-									<li> <label class="of-checkbox"> <input type="checkbox" value="dishwasher"> Dishwasher      </label> </li>
-									<li> <label class="of-checkbox"> <input type="checkbox" value="fireplace" > Fireplace       </label> </li>
-									<li> <label class="of-checkbox"> <input type="checkbox" value="storage"   > Storage         </label> </li>
-									<li> <label class="of-checkbox"> <input type="checkbox" value="gym"       > Gym             </label> </li>
-									<li> <label class="of-checkbox"> <input type="checkbox" value="pool"      > Pool            </label> </li>
-									<li> <label class="of-checkbox"> <input type="checkbox" value="hot tub"   > Hot             </label> </li>
-									<li> <label class="of-checkbox"> <input type="checkbox" value="yard"      > Yard            </label> </li>
-									<li> <label class="of-checkbox"> <input type="checkbox" value="deck"      > Patio / Balcony </label> </li>
+									<li> <label class="of-checkbox"> <input category="listing" field="dishwasher",       type="checkbox"> Dishwasher      </label> </li>
+									<li> <label class="of-checkbox"> <input category="listing" field="fireplace",        type="checkbox"> Fireplace       </label> </li>
+									<li> <label class="of-checkbox"> <input category="listing" field="storage",          type="checkbox"> Storage         </label> </li>
+									<li> <label class="of-checkbox"> <input category="listing" field="gym",              type="checkbox"> Gym             </label> </li>
+									<li> <label class="of-checkbox"> <input category="listing" field="pool",             type="checkbox"> Pool            </label> </li>
+									<li> <label class="of-checkbox"> <input category="listing" field="hot_tub",          type="checkbox"> Hot Tub         </label> </li>
+									<li> <label class="of-checkbox"> <input category="listing" field="yard",             type="checkbox"> Yard            </label> </li>
+									<li> <label class="of-checkbox"> <input category="listing" field="patio_or_balcony", type="checkbox"> Patio / Balcony </label> </li>
 								</ul>
 								<br>
 								<label class="column-bottom">
 									Others
-									<textarea></textarea>
+									<textarea category="listing" field="other_amenities"></textarea>
 								</label>
 							</div>
 							
 							<div>
 								<h3>Lifestyle</h3>
 								<ul>
-									<li> <label class="of-checkbox"> <input type="checkbox" value="pet ok"        > Pet Friendly          </label> </li>
-									<li> <label class="of-checkbox"> <input type="checkbox" value="roommate ok"   > Roommate Friendly ?⃝   </label> </li>
-									<li> <label class="of-checkbox"> <input type="checkbox" value="sublease ok"   > Sub-lease Allowed ?⃝   </label> </li>
-									<li> <label class="of-checkbox"> <input type="checkbox" value="airbnb ok"     > Airbnb Allowed ?⃝      </label> </li>
-									<li> <label class="of-checkbox"> <input type="checkbox" value="wheelchair ok" > Wheelchair Accessible </label> </li>
-									<li> <label class="of-checkbox"> <input type="checkbox" value="wifi ready"    > Wifi Ready ?⃝          </label> </li>
-									<li> <label class="of-checkbox"> <input type="checkbox" value="home office"   > Home Office Ready ?⃝   </label> </li>
-									<li> <label class="of-checkbox"> <input type="checkbox" value="parties ok"    > Parties OK ?⃝          </label> </li>
-									<li> <label class="of-checkbox"> <input type="checkbox" value="smart home"    > Smart Home ?⃝          </label> </li>
-									<li> <label class="of-checkbox"> <input type="checkbox" value="green building"> Green Building ?⃝      </label> </li>
-									<li> <label class="of-checkbox"> <input type="checkbox" value="senior only"   > Seniors Only ?⃝        </label> </li>
+									<li> <label class="of-checkbox"> <input category="listing" field="pets_allowed"          type="checkbox" value="pet ok"        > Pet Friendly          </label> </li>
+									<li> <label class="of-checkbox"> <input category="listing" field="roommate_ok"           type="checkbox" value="roommate ok"   > Roommate Friendly ?⃝   </label> </li>
+									<li> <label class="of-checkbox"> <input category="listing" field="sublease_ok"           type="checkbox" value="sublease ok"   > Sub-lease Allowed ?⃝   </label> </li>
+									<li> <label class="of-checkbox"> <input category="listing" field="airbnb_ok"             type="checkbox" value="airbnb ok"     > Airbnb Allowed ?⃝      </label> </li>
+									<li> <label class="of-checkbox"> <input category="listing" field="wheelchair_accessible" type="checkbox" value="wheelchair ok" > Wheelchair Accessible </label> </li>
+									<li> <label class="of-checkbox"> <input category="listing" field="telecom_wifi"          type="checkbox" value="wifi ready"    > Wifi Ready ?⃝          </label> </li>
+									<li> <label class="of-checkbox"> <input category="listing" field="home_office"           type="checkbox" value="home office"   > Home Office Ready ?⃝   </label> </li>
+									<li> <label class="of-checkbox"> <input category="listing" field="parties_ok"            type="checkbox" value="parties ok"    > Parties OK ?⃝          </label> </li>
+									<li> <label class="of-checkbox"> <input category="listing" field="smart_home"            type="checkbox" value="smart home"    > Smart Home ?⃝          </label> </li>
+									<li> <label class="of-checkbox"> <input category="listing" field="green_building"        type="checkbox" value="green building"> Green Building ?⃝      </label> </li>
+									<li> <label class="of-checkbox"> <input category="listing" field="seniors_only"          type="checkbox" value="senior only"   > Seniors Only ?⃝        </label> </li>
 								</ul>
 							</div>
 						</div>
@@ -447,31 +445,26 @@ ${file('_header.html')}
 						<hr>
 						
 						<h3>Payment Methods</h3>
-						<div id="rent-payment-method" class="radio-group">
-							<label>
-								<input type="radio" name="space-type" value="entire place">
-								<span>
-									Auto Rent Payment ?⃝
-								</span
-							></label
-							><label
-								><input type="radio" name="space-type" value="private entrance"
-								><span>
-									Self-Managed
-								</span>
-							</label>
+						<div class="column-container">
+							<div>
+								<label> <input category="listing" field="payment_echopay" type="checkbox"> Auto Rent Payment </label>
+								<p id="auto-rent-description">CityEcho will remind and collect rent from tenant on your behalf, and deposit the money in your account, all you need to do is tell us when and how much.</p>
+							</div>
+							<div>
+								<label> <input category="listing" field="payment_manual" type="checkbox"> Self-Managed </label>
+							</div>
 						</div>
-						<p id="auto-rent-description">CityEcho will remind and collect rent from tenant on your behalf, and deposit the money in your account, all you need to do is tell us when and how much.</p>
 						
 						<hr>
 						
 						<div class="column-container">
 							<div>
 								<h3>Monthly Rent</h3>
-								<input class="cad">
-								<p class="side-info">Average Rent: $1,040 CAD ?⃝</p>
+								<input category="listing" field="monthly_rent" class="cad">
+								<p class="side-info">Average rent in Vancouver is $1,040.</p>
 								
-								<h3>What's included in the rent</h3>
+								<!-- TODO: Save the following to listing → included_in_rent. Note 'all inclusive'. -->
+								<h3>What's included in the rent:</h3>
 								<ul>
 									<li> <label class="of-checkbox"> <input type="checkbox" value="all inclusive"> <b>All Inclusive</b> </label> </li>
 									<li> <label class="of-checkbox"> <input type="checkbox" value="hot water" > Hot water </label> </li>
@@ -482,36 +475,36 @@ ${file('_header.html')}
 								</ul>
 								<br>
 								<label class="column-bottom">
-									Others
-									<textarea></textarea>
+									Other
+									<textarea category="listing" field="included_in_rent_other"></textarea>
 								</label>
 							</div>
 							<div>
 								<h3>Other Expenses</h3>
 								<label>
 									Move-in fee ?⃝
-									<input class="cad">
+									<input category="listing" field="move_in_fee" class="cad">
 								</label>
 								<br>
 								<br>
 								<label>
 									Security deposit ?⃝
-									<input class="cad">
+									<input category="listing" field="security_deposit" class="cad">
 								</label>
 								<br>
 								<br>
 								<label>
 									Pet deposit ?⃝
-									<input class="cad">
+									<input category="listing" field="pet_deposit" class="cad">
 								</label>
 								<br>
 								<br>
 								<label class="column-bottom">
 									Others ?⃝
-									<input class="cad">
+									<input category="listing" field="other_fees" class="cad">
 									<br>
 									<br>
-									<textarea></textarea>
+									<textarea category="listing" field="other_fees_description"></textarea>
 								</label>
 							</div>
 						</div>
@@ -520,10 +513,10 @@ ${file('_header.html')}
 						
 						<h3>Special Offers <img class="sale-icon" src="/images/icons/sale.png"></h3>
 						<div class="input-row">
-							<textarea></textarea>
+							<textarea category="listing" field="special_discount"></textarea>
 						</div>
 						<br>
-						<label>Valid until <input type="pikadate"></label>
+						<label>Valid until <input category="listing" field="special_discount_expires" type="pikadate"></label>
 						
 						<button class="next-step button-common">Next</button>
 					</div>
@@ -540,14 +533,13 @@ ${file('_header.html')}
 						
 						<h3>Application Requirements</h3>
 						<ul>
-							<li> <label class="of-checkbox"> <input type="checkbox" value="resume"     ><b>Tenant Resume</b> </label> <p id="tenant-resume-description">A tenant resume is like an employment resume, generated from their CityEcho profile, and includes their basic details and past history in a standard, easy-to-read format.</p></li>
-							<li> <label class="of-checkbox"> <input type="checkbox" value="photo id"   >Photo ID             </label> </li>
-							<li> <label class="of-checkbox"> <input type="checkbox" value="references" >References           </label> </li>
-							<li> <label class="of-checkbox"> <input type="checkbox" value="reviews"    >Reviews              </label> </li>
-							<li> <label class="of-checkbox"> <input type="checkbox" value="credit"     >Credit Report        </label> </li>
-							<li> <label class="of-checkbox"> <input type="checkbox" value="employment" >Letter of Employment </label> </li>
-							<li> <label class="of-checkbox"> <input type="checkbox" value="pay stub"   >Recent Pay Stub      </label> </li>
-							<li> <label class="of-checkbox"> <input type="checkbox" value="insurance"  >Tenant Insurance     </label> </li>
+							<li> <label class="of-checkbox"> <input category="listing" field="tenant_resume"        type="checkbox"> <b>Tenant Resume</b> </label> <p id="tenant-resume-description">A tenant's resume is like an employment resume, and generated from their CityEcho profile. It includes their details and past history in a standard, easy-to-read format.</p> </li>
+							<li> <label class="of-checkbox"> <input category="listing" field="id_copy"              type="checkbox"> Photo ID             </label> </li>
+							<li> <label class="of-checkbox"> <input category="listing" field="personal_references"  type="checkbox"> References           </label> </li>
+							<li> <label class="of-checkbox"> <input category="listing" field="credit_report"        type="checkbox"> Credit Report        </label> </li>
+							<li> <label class="of-checkbox"> <input category="listing" field="letter_of_employment" type="checkbox"> Letter of Employment </label> </li>
+							<li> <label class="of-checkbox"> <input category="listing" field="pay_stub"             type="checkbox"> Recent Pay Stub      </label> </li>
+							<li> <label class="of-checkbox"> <input category="listing" field="tenant_insurance"     type="checkbox"> Tenant Insurance     </label> </li>
 						</ul>
 						
 						<button class="next-step button-common">Next</button>
@@ -563,6 +555,7 @@ ${file('_header.html')}
 						
 						<hr>
 						
+						<!-- TODO: Save this to lease_length_months_min and lease_length_months_max -->
 						<h3>Lease Terms</h3>
 						<ul>
 							<li> <label> <input type="checkbox" value="12"> 1 Year Minimum </label> </li>
@@ -573,16 +566,18 @@ ${file('_header.html')}
 						
 						<hr>
 						
-						<h3 class="inline-header">Available as of</h3> <input type="pikadate"> <br>
-						<h3 class="inline-header">Until (optional)</h3> <input type="pikadate">
+						<h3 class="inline-header">Available as of</h3> <input category="listing" field="available_on" type="pikadate"> <br>
+						<h3 class="inline-header">Until (optional)</h3> <input category="listing" field="available_until" type="pikadate">
 						
 						<hr>
 						
+						<!-- TODO: Save to showing_times. -->
 						<h3>Showing Preferences (optional)</h3>
 						<ul>
 							<li> <label> <input type="checkbox"> No preferences </label> </li>
-							<li> <label> <input type="checkbox" value="weekdays" > Mon-Fri, 9am-5pm </label> </li>
-							<li> <label> <input type="checkbox" value="weekends" > Mon-Fri, 6pm-8pm and weekends </label> </li>
+							<li> <label> <input type="checkbox"> Mon-Fri, 9am-5pm </label> </li>
+							<li> <label> <input type="checkbox"> Mon-Fri, 6pm-8pm </label> </li>
+							<li> <label> <input type="checkbox"> Weekends </label> </li>
 						</ul>
 						
 						<button class="next-step button-common">Next</button>
@@ -611,7 +606,7 @@ ${file('_header.html')}
 							<textarea category="listing" field="listing_description_summary" ce-max-chars="250"></textarea>
 						</div>
 						
-						<button class="next-step button-common">Next</button>
+						<button class="next-step button-common">View Listing</button>
 					</div>
 				</div>
 				
@@ -665,421 +660,6 @@ ${file('_header.html')}
 			</div>
 		</div>
 		
-		<div id="place-data" style="display:none;">
-			<h1>Core Information</h1>
-			<p>These fields are all required to make a posting on CityEcho. We've tried to keep it as short as we can.</p>
-			
-			<!-- "Who" is the logged-in user. -->
-			<!-- "What" -->
-			<div>
-				<div>How many bedrooms does it have?</div>
-				<input type="number" step="1" min="0" value="1" max="99" category="listing" field="bedrooms">
-			</div>
-			
-			<div>
-				<div>Bathrooms?</div>
-				<div>Define “half bathroom”.</div>
-				<input type="number" step="0.5" min="0" value="1" max="99" category="listing" field="bathrooms">
-				<label><input type="checkbox" category="listing" field="shared_bathroom"> shared</label>
-			</div>		
-			
-			<div>
-				<div>How much is rent?</div>
-				$<input key category="listing" field="monthly_rent"> per month
-			</div>
-			
-			<div>
-				<div>How big is it?</div>
-				<input category="listing" field="square_feet"> square feet
-			</div>
-			
-			<!-- "Where" -->
-			<div>
-				<div>What is the street address of the place? We'll look up the postal code and map location of the property.</div>
-				<label>Street Address <input id="x-street-address-search"></label>
-				<div id="x-street-address-feedback" class="feedback"></div>
-			</div>
-			
-			<!-- "Why" -->
-			<p>Now to write the ad.</p>
-			
-			<div>
-				<div>Place Name:</div>
-				<input key category="listing" field="listing_title">
-			</div>
-			
-			<div>
-				<div>Ad Summary:</div>
-				<div>(Just a few sentences for the search-by-map pane, please.)</div>
-				<textarea category="listing" field="listing_description_summary"></textarea>
-			</div>
-			
-			<div>
-				<div>Long-Form Description:</div>
-				<div>This is the text that will appear on your listing page.</div>
-				<textarea category="listing" field="listing_description_full"></textarea>
-			</div>
-			
-			
-			<h1>Optional Information</h1>
-			<p>Find a better match for your place by providing us with more information. You do not need to fill this all in!</p>
-			
-			<h2>Property Details</h2>
-			
-			<div>
-				<div>When was the place built?</div>
-				<input category="listing" field="year_built">
-			</div>
-			
-			<div>
-				<div>What condition is the property in?</div>
-				<select category="listing" field="listing_condition">
-					<option value=""       >              </option>
-					<option value="new"    >new and shiny </option>
-					<option value="decent" >good          </option>
-					<option value="livable">livable       </option>
-					<option value="old"    >old and shabby</option>
-				</select>
-			</div>
-			
-			
-			<h2>Amenities</h2>
-			
-			<div>
-				<div>Does it have a storage room?</div>
-				<select category="listing" field="storage">
-					<option value="" >   </option>
-					<option value="1">yes</option>
-					<option value="0">no </option>
-				</select>
-			</div>
-			
-			<div>
-				<div>How is laundry done?</div>
-				<select category="listing" field="laundry">
-					<option value=""        >        </option>
-					<option value="in suite">in suite</option>
-					<option value="shared"  >shared  </option>
-					<option value="coin-op" >coin-op </option>
-					<option value="off site">off site</option>
-				</select>
-			</div>
-			
-			<div>
-				<div>What's the parking situation?</div>
-				<table>
-					<tr> 
-						<td></td> 
-						<th>garage</th> 
-						<th>covered</th> 
-						<th>driveway</th> 
-						<th>street</th> 
-					</tr>
-					<tr> 
-						<th>Number of Parking Spots</th> 
-						<td><input type="number" min="0" step="1" max="99" category="listing" field="parking_garage"></td> 
-						<td><input type="number" min="0" step="1" max="99" category="listing" field="parking_covered"></td> 
-						<td><input type="number" min="0" step="1" max="99" category="listing" field="parking_driveway"></td> 
-						<td><input type="number" min="0" step="1" max="99" category="listing" field="parking_street"></td> 
-					</tr>
-				</table>
-			</div>
-			
-			<div>
-				<div>Is the property weelchair accessible?</div>
-				<select category="listing" field="wheelchair_accessible">
-					<option value="" >   </option>
-					<option value="1">yes</option>
-					<option value="0">no </option>
-				</select>
-			</div>
-			
-			<div>
-				<div>Do we have air conditioning for the summer months?</div>
-				<select category="listing" field="air_conditioning">
-					<option value="" >   </option>
-					<option value="1">yes</option>
-					<option value="0">no </option>
-				</select>
-			</div>
-			
-			<div>
-				<div>Flooring Type: (carpet? hardwood?)</div>
-				<input id="flooring">
-			</div>
-			
-			<div>
-				<div>Does the property have a…</div>
-				<label>
-					<select category="listing" field="dishwasher">
-						<option value=""   >   </option>
-						<option value="1">yes</option>
-						<option value="0">no </option>
-					</select>
-					dishwasher?
-				</label>
-				<label>
-					<select category="listing" field="bathtub">
-						<option value=""   >   </option>
-						<option value="1">yes</option>
-						<option value="0">no </option>
-					</select>
-					bathtub?
-				</label>
-				<label>
-					<select category="listing" field="gym">
-						<option value=""   >   </option>
-						<option value="1">yes</option>
-						<option value="0">no </option>
-					</select>
-					gym?
-				</label>
-				<label>
-					<select category="listing" field="pool">
-						<option value=""   >   </option>
-						<option value="1">yes</option>
-						<option value="0">no </option>
-					</select>
-					pool?
-				</label>
-				<label>
-					<select category="listing" field="hot_tub">
-						<option value=""   >   </option>
-						<option value="1">yes</option>
-						<option value="0">no </option>
-					</select>
-					hot tub?
-				</label>
-				<label>
-					<select category="listing" field="fireplace">
-						<option value=""   >   </option>
-						<option value="1">yes</option>
-						<option value="0">no </option>
-					</select>
-					fireplace?
-				</label>
-			</div>
-			
-			<div>
-				<div>Outside, are we looking at a…</div>
-				<label>
-					<select category="listing" field="balcony">
-						<option value=""   >   </option>
-						<option value="1">yes</option>
-						<option value="0">no </option>
-					</select>
-					balcony?
-				</label>
-				<label>
-					<select category="listing" field="patio">
-						<option value=""   >   </option>
-						<option value="1">yes</option>
-						<option value="0">no </option>
-					</select>
-					patio?
-				</label>
-				<label>
-					<select category="listing" field="private_yard">
-						<option value=""   >   </option>
-						<option value="1">yes</option>
-						<option value="0">no </option>
-					</select>
-					private yard?
-				</label>
-				<label>
-					<select category="listing" field="shared_yard">
-						<option value=""   >   </option>
-						<option value="1">yes</option>
-						<option value="0">no </option>
-					</select>
-					shared yard?
-				</label>
-			</div>
-			
-			<div>
-				<div>Is wifi provided?</div>
-				<select category="listing" field="telecom_wifi">
-					<option value="" >   </option>
-					<option value="1">yes</option>
-					<option value="0">no </option>
-				</select>
-			</div>
-			
-			<div>
-				<div>Is cable TV provided?</div>
-				<select category="listing" field="telecom_cable">
-					<option value="" >   </option>
-					<option value="1">yes</option>
-					<option value="0">no </option>
-				</select>
-			</div>
-				
-				
-			<h2>Lease Terms</h2>
-			
-			<div>
-				<div>What lease length are you willing to sign?</div>
-				Between <input type="number" min="0" step="1" category="listing" field="lease_length_months_min"> months and <input type="number" min="0" step="1" category="listing" field="lease_length_months_max">, inclusive.
-			</div>
-			
-			<div>
-				<div>How are the utility bills paid for?</div>
-				<select category="listing" field="utility">
-					<option value=""            >                                  </option>
-					<option value="self-managed">self-managed, the tenant will pay</option>
-					<option value="shared"      >shared, the tenants will all pay </option>
-					<option value="included"    >included in the rent              </option>
-				</select>
-			</div>
-			
-			<div>
-				<div>What is the required security deposit?</div>
-				<select category="listing" field="security_deposit">
-					<option value=""               >            </option>
-					<option value="half-month rent">½-month rent</option>
-					<option value="one month rent" >1-month rent</option>
-					<option value="two months rent">2-month rent</option>
-				</select>
-			</div>
-			
-			<div>
-				<div>Pet deposit?</div>
-				<select category="listing" field="pet_deposit">
-					<option value=""               >            </option>
-					<option value="half-month rent">½-month rent</option>
-					<option value="one month rent" >1-month rent</option>
-					<option value="two months rent">2-month rent</option>
-				</select>
-			</div>
-			
-			<div>
-				<div>Is there a move-in fee?</div>
-				Yes, $<input category="listing" field="move_in_fee">.
-			</div>
-			
-			<div>
-				<div>Special conditions or offers:</div>
-				<textarea category="listing" field="special_discount"></textarea>
-				<div>For example, if you have a bunch of people paying you rent all at once, you might say “$20.00 off rent if paid two weeks in advance” so you had a few days to process everyone's payments.</div>
-			</div>
-			
-			
-			<h2>Tenant Documents</h2>
-			
-			<div>
-				<div>Personal references are required.</div>
-				<select category="listing" field="personal_references">
-					<option value="" >   </option>
-					<option value="1">yes</option>
-					<option value="0">no </option>
-				</select>
-			</div>
-			
-			<div>
-				<div>A copy of the applicant's ID is required.</div>
-				<select category="listing" field="id_copy">
-					<option value="" >   </option>
-					<option value="1">yes</option>
-					<option value="0">no </option>
-				</select>
-			</div>
-			
-			<div>
-				<div>A letter of employment is required.</div>
-				<select category="listing" field="letter_of_employment">
-					<option value="" >   </option>
-					<option value="1">yes</option>
-					<option value="0">no </option>
-				</select>
-			</div>
-			
-			<div>
-				<div>A recent pay stub is required.</div>
-				<select category="listing" field="pay_stub">
-					<option value="" >   </option>
-					<option value="1">yes</option>
-					<option value="0">no </option>
-				</select>
-			</div>
-			
-			<div>
-				<div>A credit report is required.</div>
-				<select category="listing" field="credit_report">
-					<option value="" >   </option>
-					<option value="1">yes</option>
-					<option value="0">no </option>
-				</select>
-			</div>
-			
-			
-			<h2>House Rules</h2>
-			
-			
-			<div>
-				<div>Is it OK to keep pets?</div>
-				<select category="listing" field="pets_allowed">
-					<option value=""     >     </option>
-					<option value="yes"  >yes  </option>
-					<option value="no"   >no   </option>
-					<option value="maybe">maybe</option>
-				</select>
-			</div>
-			
-			<div>
-				<div>Do you mind if people smoke inside?</div>
-				<select category="listing" field="smoking_allowed_inside">
-					<option value="" >   </option>
-					<option value="1">yes</option>
-					<option value="0">no </option>
-				</select>
-			</div>
-			
-			<div>
-				<div>Do you accept co-applications?</div>
-				<select category="listing" field="coapply">
-					<option value="" >   </option>
-					<option value="1">yes</option>
-					<option value="0">no </option>
-				</select>
-			</div>
-			
-			<div>
-				<div>Subleasing:</div>
-				<select category="listing" field="subleasing">
-					<option value=""     >     </option>
-					<option value="yes"  >yes  </option>
-					<option value="no"   >no   </option>
-					<option value="maybe">maybe</option>
-				</select>
-			</div>
-			
-			<div>
-				<div>Is Airbnb allowed?</div>
-				<select category="listing" field="airbnb">
-					<option value="" >   </option>
-					<option value="1">yes</option>
-					<option value="0">no </option>
-				</select>
-			</div>
-			
-			<div>
-				<div>What is the target noise level?</div>
-				<select category="listing" field="noise_level">
-					<option value=""         >                           </option>
-					<option value="silent"   >always peaceful            </option>
-					<option value="quiet"    >quiet at night             </option>
-					<option value="moderate" >noise is OK, within reason </option>
-					<option value="loud"     >it's OK to be loud         </option>
-					<option value="very loud">rock the block at 11'oclock</option>
-				</select>
-			</div>
-			
-			<h1>List the Place!</h1>
-			<p>When will the place be vacant?</p>
-			Find a tenant to move in on <input type="pikadate">. (This lists the property on the search page for all to see.)
-			<br> - <b>or</b> - <br> 
-			<label><input type="checkbox"> do not find a tenant now</label>
-		</div>
 	</body>
 </html>
 

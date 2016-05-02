@@ -45,25 +45,20 @@ ${file('_header.html')}
 						type: 'div', 
 						attrs: { class:'rental-square' },
 						children: [{
-							type: 'img', 
-							attrs: { src:'/images/place-picture-9.jpg' },
+							type: 'a',
+							attrs: { href:{category:'listing', field:'id', prefix:'/edit-property?id='} },
+							children: [{
+								type: 'img', 
+								attrs: { src:'/images/place-picture-9.jpg' },
+							}],
 						},{
 							type: 'div',
 							attrs: { class:'fields' },
 							children: [{
-								type: 'div',
-								attrs: { class:'title' },
-								children: [{
-									type: 'textarea',
-									category: 'listing',
-									field: 'listing_title',
-								}],
-							},{
-								type: 'div', 
-								attrs: { class:'line' },
-							},{
 								type: 'a',
-								attrs: { class:'edit-link', href:{category:'listing', field:'id', prefix:'/place?id='} },
+								attrs: { class:'title', href:{category:'listing', field:'id', prefix:'/edit-property?id='} },
+								category: 'listing',
+								field: 'listing_title',
 							},{
 								type: 'div', 
 								attrs: { class:'line' },

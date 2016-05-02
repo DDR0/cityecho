@@ -35,13 +35,19 @@ DOMContentLoadedPromise.then(function() {
 
 //Sync listing stage selection with other stages.
 DOMContentLoadedPromise.then(function() {
+	function activateStep(event) {
+		var button = event.target;
+		document.body.setAttribute('step', button.getAttribute('value'));
+		document.getElementById('step-content').scrollTop = 0;
+	}
+	
 	var stepButtons = document.querySelectorAll('input[name="step"]');
 	[].forEach.call(stepButtons, function(button) {
-		button.addEventListener('change', function() {
-			document.body.setAttribute('step', button.getAttribute('value'));
-			document.getElementById('step-content').scrollTop = 0;
-		});
+		button.addEventListener('change', activateStep);
 	});
+	
+	//Firefox saves form element values across page reloads. For example, if you had selected the Photos step and reloaded the page, the page would load with the Photos step selected but the actual step displayed would be Basics.
+	activateStep({target: document.querySelector('input[name="step"]:checked')});
 });
 
 
@@ -103,13 +109,18 @@ DOMContentLoadedPromise.then(function() {
 	var fields = document.querySelectorAll("[populated-by]");
 	[].forEach.call(fields, function(field) {
 		var urlValue = params[field.getAttribute('populated-by')];
-		if(!field.value && urlValue) { field.value = urlValue; }
-		saveDirectField(field);
+		if(!field.value && urlValue) { 
+			field.value = urlValue;
+			saveDirectField(field);
+		}
 	});
-	//Clear any URL params.
+	
+	//Clear any URL params, used to set some field values from a previous page. Keep ID if available, though.
+	var baseURL = document.location.href.match(/.*?\?/).shift().slice(0,-1);
 	if(Object.keys(params).length) {
 		history.replaceState({}, '', 
-			document.location.href.match(/.*?\?/).shift().slice(0,-1)); }
+			baseURL + (params.id ? '?id='+params.id : '') ); 
+	}
 	
 	//Load cached values.
 	store.glob('property/'+currentPlaceId()+'/field/').forEach(function(entry) {
@@ -118,7 +129,7 @@ DOMContentLoadedPromise.then(function() {
 		if(input) { 
 			input.value = entry.value; 
 		} else {
-			console.info('Could not find input to populate: ' + field);
+			console.info('No input to populate with ' + field + '.');
 		}
 	});
 	
@@ -230,11 +241,6 @@ DOMContentLoadedPromise.then(function() {
 	);
 	
 	function saveDirectField(input, onlyIfUnsaved) {
-		if(input.getAttribute('category') !== 'listing') { 
-			console.error('TODO: On the individual listing page, all inputs must save to listing. Category/field: ' + input.getAttribute('field') + '/' + input.getAttribute('field')); 
-			return;
-		}
-		
 		store.set('property/'+currentPlaceId()+'/field/'+input.getAttribute('field'), input.value);
 		if(currentPlaceId() === 'new') {
 			input.setAttribute('status', 'unsaved');
@@ -258,6 +264,9 @@ DOMContentLoadedPromise.then(function() {
 		}
 	}
 	
+	//Typo check.
+	var unsaveableFields = document.querySelector('#step-content').querySelectorAll('input:not([field]), textarea:not([field]), select:not([field])');
+	unsaveableFields.length && console.warn('Unsavable inputs:', unsaveableFields);
 	
 	
 	//Set up "next" buttons.
@@ -265,6 +274,7 @@ DOMContentLoadedPromise.then(function() {
 		var activeRadioButton = document.querySelector('#step-bar input:checked');
 		var nextRadioButton = activeRadioButton.parentElement.nextElementSibling.querySelector('input');
 		console.log(activeRadioButton, nextRadioButton);
+		nextRadioButton.parentElement.scrollIntoView(false); //Ugly & jumpy, but keeps the current step visible.
 		nextRadioButton.checked = true;
 		nextRadioButton.dispatchEvent(new Event('change'));
 	}
@@ -280,7 +290,6 @@ DOMContentLoadedPromise.then(function() {
 		document.querySelectorAll('.max-chars-display'),
 		function(counter) {
 			var target = document.querySelector(counter.getAttribute('for'));
-			console.log(target);
 			function countChars() {
 				var maxChars = parseInt(target.getAttribute('ce-max-chars'), 10);
 				counter.textContent = '' + (maxChars - target.value.length) + ' characters left';
