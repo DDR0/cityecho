@@ -645,6 +645,11 @@ function _setSingleListingValue(params, auth) {
 	if(!tableName) { throw new Error(`Unknown category/field: ${params.category}/${params.field}. If this is unexpected, try adding an entry to fieldDatabaseTable.`); }
 	//tableName, category, and field are now trusted, having been verified by fieldDatabaseTable.
 	
+	//JSON data needs to be in string form for SQL.
+	if(typeof params.value === 'object') {
+		params.value = JSON.stringify(params.value); 
+	}
+	
 	return pswExec(`
 		update 
 			${tableName} listing_table

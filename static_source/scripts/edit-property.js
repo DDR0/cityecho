@@ -240,8 +240,10 @@ DOMContentLoadedPromise.then(function() {
 		}
 	);
 	
-	function saveDirectField(input, onlyIfUnsaved) {
-		store.set('property/'+currentPlaceId()+'/field/'+input.getAttribute('field'), input.value);
+	//Takes an input element[, a flag to only save if the value is unsaved[, and a function to get the value of the element]] 
+	function saveDirectField(input, onlyIfUnsaved, value) {
+		value = value === undefined ? input.value : value;
+		store.set('property/'+currentPlaceId()+'/field/'+input.getAttribute('field'), value);
 		if(currentPlaceId() === 'new') {
 			input.setAttribute('status', 'unsaved');
 		} else {
@@ -254,7 +256,7 @@ DOMContentLoadedPromise.then(function() {
 			getJsonPromise('post', '/api/0.1/setSingleValue', {
 				category: 'listing',
 				field: input.getAttribute('field'),
-				value: (+input.value) || input.value, //converts "10" to 10 but "10a" to "10a", which is different than parseFloat.
+				value: (+value) || value, //converts "10" to 10 but "10a" to "10a", which is different than parseFloat.
 				id: currentPlaceId(),
 			}).then(function() {
 				if(statusVersion === +input.getAttribute('status-version')) {
@@ -264,17 +266,26 @@ DOMContentLoadedPromise.then(function() {
 		}
 	}
 	
-	//Typo check.
-	var unsaveableFields = document.querySelector('#step-content').querySelectorAll('input:not([field]), textarea:not([field]), select:not([field])');
-	unsaveableFields.length && console.warn('Unsavable inputs:', unsaveableFields);
-	
+	[].forEach.call(document.querySelectorAll('[field="near"] input'), function(input, index, checkboxes) {
+		input.addEventListener('change', function saveNearOptions(event) {
+			saveDirectField(
+				document.querySelector('[field="near"]'), 
+				false, 
+				[].filter.call(checkboxes, function(c) { return c.checked; }).map(function(c) { return c.value; })
+			);
+		});
+	});
 	
 	//Set up "next" buttons.
 	function nextSection() {
 		var activeRadioButton = document.querySelector('#step-bar input:checked');
 		var nextRadioButton = activeRadioButton.parentElement.nextElementSibling.querySelector('input');
-		console.log(activeRadioButton, nextRadioButton);
-		nextRadioButton.parentElement.scrollIntoView(false); //Ugly & jumpy, but keeps the current step visible.
+		
+		//The next step's selector may be hidden out of view if we click the 'next' button.
+		nextRadioButton.parentElement.scrollIntoViewIfNeeded ? 
+			nextRadioButton.parentElement.scrollIntoViewIfNeeded(true) :
+			nextRadioButton.parentElement.scrollIntoView(false);
+		
 		nextRadioButton.checked = true;
 		nextRadioButton.dispatchEvent(new Event('change'));
 	}
