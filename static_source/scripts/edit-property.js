@@ -51,41 +51,37 @@ DOMContentLoadedPromise.then(function() {
 });
 
 
-//Load server-stored values.
-if(currentPlaceId() !== 'new') {
-	Promise.all([
-		DOMContentLoadedPromise,
-		getJsonPromise('get', '/api/0.1/getListingById?id=' + currentPlaceId())
-	])
-	.then(function(values) {
-		console.log(values[1]);
-		var listingData = values[1];
-		
-		document.body.setAttribute('edit-mode', 
-			loggedInAs(listingData.owner_account_id));
-		
-		Object.keys(listingData).forEach(function(key) {
-			var input = document.querySelector('[field="'+key+'"]');
-			if(!input) { return; }
-			
-			if(input.getAttribute('status') === 'unsaved' || input.getAttribute('status') === 'pending') { return; }
-			
-			store.set('property/'+currentPlaceId()+'/field/'+key, listingData[key]);
-			input.value = listingData[key];
-			input.setAttribute('status', 'saved');
-			
-			//input.setAttribute('null-record', listingData[key] === null); //This lets us hide CSS if the view is 'read'.
+//Set up composite inputs before loading the server-stored values.
+DOMContentLoadedPromise.then(function() {
+	var checkboxListFields = ['near', 'showing_times', 'included_in_rent'];
+	checkboxListFields.forEach(function(field) {
+		Object.defineProperty(document.querySelector('[field="' + field + '"]'), 'value', {
+			get: function() { 
+				//This value is JSON because the server transforms actual objects into a Buffer.
+				var checkboxList = this;
+				return JSON.stringify(
+					[].filter.call(
+						checkboxList.querySelectorAll('input'), 
+						function(checkbox) { return checkbox.checked; }
+					).map(function(checkbox) { return checkbox.value; })
+				); 
+			},
+			set: function(value) { 
+				var near = [];
+				var checkboxList = this;
+				try { near = JSON.parse(value||'[]'); } catch(e) { console.error('Invalid JSON for near.'); }
+				[].forEach.call(
+					checkboxList.querySelectorAll('input'),
+					function(checkbox) { checkbox.checked = near.indexOf(checkbox.value)+1; }
+				);
+			},
 		});
-		
-		store.set('property/'+currentPlaceId()+'/field/owner_account_id', listingData['owner_account_id']);
-		
-		document.dispatchEvent(new Event('ceCreatedListing'));
 	});
-}
+});
 
 
 
-//Set up the date picker.
+//Set up the rest of the logic.
 DOMContentLoadedPromise.then(function() {
 	var dateInputs = document.querySelectorAll('input[type=pikadate]');
 	[].forEach.call(dateInputs, function(dateInput) {
@@ -116,7 +112,7 @@ DOMContentLoadedPromise.then(function() {
 	});
 	
 	//Clear any URL params, used to set some field values from a previous page. Keep ID if available, though.
-	var baseURL = document.location.href.match(/.*?\?/).shift().slice(0,-1);
+	var baseURL = (document.location.href.match(/.*?\?/)||['']).shift().slice(0,-1);
 	if(Object.keys(params).length) {
 		history.replaceState({}, '', 
 			baseURL + (params.id ? '?id='+params.id : '') ); 
@@ -138,6 +134,9 @@ DOMContentLoadedPromise.then(function() {
 	var streetAddressSearchInput = document.getElementById('street-address-search');
 	var autocomplete = new google.maps.places.Autocomplete(streetAddressSearchInput, { types: ['address'] });
 	autocomplete.addListener('place_changed', storeNewPlaceData);
+	
+	
+	
 	function storeNewPlaceData() {
 		var placeAddress = autocomplete.getPlace();
 		var placeFeedback = document.getElementById('street-address-feedback');
@@ -172,6 +171,15 @@ DOMContentLoadedPromise.then(function() {
 		
 		placeFeedback.removeAttribute('error');
 		
+		//if(parseQueryUrl().id) {
+		//	getJsonPromise('post', '/api/0.1/setSingleValue', {
+		//		category: 'listing',
+		//		field: 'address',
+		//		value: 5, 
+		//		id: parseQueryUrl().id,
+		//	});
+		//}
+		
 		checkShouldCreateProperty();
 	}
 	
@@ -186,6 +194,7 @@ DOMContentLoadedPromise.then(function() {
 			requiredSimpleInputs.push(input);
 		}
 	);
+	
 	function checkShouldCreateProperty() {
 		if(parseQueryUrl().id) { return; }
 		
@@ -207,6 +216,9 @@ DOMContentLoadedPromise.then(function() {
 			});
 		}
 	}
+	
+	
+	
 	function transitionToEditModeFromCreateMode(newId) {
 		console.log('your new id is', newId);
 		
@@ -231,7 +243,7 @@ DOMContentLoadedPromise.then(function() {
 	//autocomplete, save the forms
 	//Each form has 4 status states: untouched (null), unsaved, pending, and saved.
 	[].forEach.call(
-		document.querySelectorAll('input[field], textarea[field], select[field]'),
+		document.querySelectorAll('[category][field]'),
 		function(input) {
 			if(input.getAttribute('key') !== null) { return; } //Required inputs are handled by a separate mechanism.
 			
@@ -241,9 +253,8 @@ DOMContentLoadedPromise.then(function() {
 	);
 	
 	//Takes an input element[, a flag to only save if the value is unsaved[, and a function to get the value of the element]] 
-	function saveDirectField(input, onlyIfUnsaved, value) {
-		value = value === undefined ? input.value : value;
-		store.set('property/'+currentPlaceId()+'/field/'+input.getAttribute('field'), value);
+	function saveDirectField(input, onlyIfUnsaved) {
+		store.set('property/'+currentPlaceId()+'/field/'+input.getAttribute('field'), input.value);
 		if(currentPlaceId() === 'new') {
 			input.setAttribute('status', 'unsaved');
 		} else {
@@ -256,7 +267,7 @@ DOMContentLoadedPromise.then(function() {
 			getJsonPromise('post', '/api/0.1/setSingleValue', {
 				category: 'listing',
 				field: input.getAttribute('field'),
-				value: (+value) || value, //converts "10" to 10 but "10a" to "10a", which is different than parseFloat.
+				value: input.type === 'checkbox' ? input.checked : (+input.value) || input.value, //converts "10" to 10 but "10a" to "10a", which is different than parseFloat.
 				id: currentPlaceId(),
 			}).then(function() {
 				if(statusVersion === +input.getAttribute('status-version')) {
@@ -266,15 +277,7 @@ DOMContentLoadedPromise.then(function() {
 		}
 	}
 	
-	[].forEach.call(document.querySelectorAll('[field="near"] input'), function(input, index, checkboxes) {
-		input.addEventListener('change', function saveNearOptions(event) {
-			saveDirectField(
-				document.querySelector('[field="near"]'), 
-				false, 
-				[].filter.call(checkboxes, function(c) { return c.checked; }).map(function(c) { return c.value; })
-			);
-		});
-	});
+	
 	
 	//Set up "next" buttons.
 	function nextSection() {
@@ -315,6 +318,44 @@ DOMContentLoadedPromise.then(function() {
 			target.addEventListener('change', countChars);
 		}
 	);
+	
+	
+	
+	//Suggest listing lease month min is never more than max.
+	var ll_min = document.querySelector('[category="listing"][field="lease_length_months_min"]');
+	var ll_max = document.querySelector('[category="listing"][field="lease_length_months_max"]');
+	ll_min.addEventListener('change', function() {
+		if(parseInt(ll_min.value) > parseInt(ll_max.value)) {
+			var tmp = ll_max.value;
+			ll_max.value = ll_min.value;
+			ll_min.value = tmp;
+		}
+	});
+	ll_max.addEventListener('change', function() {
+		if(parseInt(ll_max.value) < parseInt(ll_min.value)) {
+			var tmp = ll_min.value;
+			ll_min.value = ll_max.value;
+			ll_max.value = tmp;
+		}
+	});
+	
+	
+	
+	//Make the 'all inclusive' checkbox stay in sync with its sub-checkboxes.
+	var included_in_rent_subfields = document.querySelectorAll('[field="included_in_rent"] input:not([value="all inclusive"])');
+	var included_in_rent_all_inclusive = document.querySelector('[field="included_in_rent"] input[value="all inclusive"]');
+	included_in_rent_all_inclusive.addEventListener('change', function(event) {
+		[].forEach.call(included_in_rent_subfields, function(subfield) {
+			subfield.checked = event.target.checked;
+		});
+	});
+	[].forEach.call(included_in_rent_subfields, function(subfield, _, subfields) {
+		subfield.addEventListener('change', function() {
+			included_in_rent_all_inclusive.checked = [].reduce.call(subfields, function(a,b) {
+				return a && b.checked;
+			}, true);
+		});
+	});
 });
 
 
@@ -322,4 +363,42 @@ DOMContentLoadedPromise.then(function() {
 //Search a place's address_components for a matching primary type, and return the address_component.
 function getPlaceComponent(googlePlace, type) {
 	return googlePlace.address_components.filter(function(addr_obj) { return addr_obj.types[0] === type; }).pop(); 
+}
+
+
+
+//Finally, now that all the logic is set up, load the server-stored values.
+if(currentPlaceId() !== 'new') {
+	Promise.all([
+		DOMContentLoadedPromise,
+		getJsonPromise('get', '/api/0.1/getListingById?id=' + currentPlaceId())
+	])
+	.then(function(values) {
+		console.log(values[1]);
+		var listingData = values[1];
+		
+		document.body.setAttribute('edit-mode', 
+			loggedInAs(listingData.owner_account_id));
+		
+		Object.keys(listingData).forEach(function(key) {
+			var input = document.querySelector('[field="'+key+'"]');
+			if(!input) { return; }
+			
+			if(input.getAttribute('status') === 'unsaved' || input.getAttribute('status') === 'pending') { return; }
+			
+			store.set('property/'+currentPlaceId()+'/field/'+key, listingData[key]);
+			if(input.type === 'checkbox') {
+				input.checked = !!listingData[key];
+			} else {
+				input.value = listingData[key];
+			}
+			input.setAttribute('status', 'saved');
+			
+			//input.setAttribute('null-record', listingData[key] === null); //This lets us hide CSS if the view is 'read'.
+		});
+		
+		store.set('property/'+currentPlaceId()+'/field/owner_account_id', listingData['owner_account_id']);
+		
+		document.dispatchEvent(new Event('ceCreatedListing'));
+	});
 }

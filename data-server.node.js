@@ -140,6 +140,7 @@ function establishDBWriteConnection() {
 // This works around the issue of having to manually check query success in each callback. Probably,
 //   during normal use, this wouldn't be an issue because you'd perform one query to get the results you need.
 const psrExec = (query, params)=>{
+	massageParamsIn(params);
 	return new Promise((resolve, reject)=>{
 		conf.db.logQueries && log.info({query, params:params||{}, type:'read'}, 'sql query');
 		conRead.execute(query, params, (e,val)=>e ? reject(e) : resolve(val) );
@@ -153,6 +154,7 @@ const psrFunc = func=>{
 };
 const pswExec = (query, params)=>{
 	return new Promise((resolve, reject)=>{
+		massageParamsIn(params);
 		conf.db.logQueries && log.info({query, params:params||{}, type:'write'}, 'sql query');
 		conWrite.execute(query, params, (e,val)=>e ? reject(e) : resolve(val) );
 	});
@@ -163,6 +165,16 @@ const pswFunc = func=>{
 		conWrite[func]((e,val)=>e ? reject(e) : resolve(val) );
 	});
 };
+
+//sql chokes on stuff like true -> boolean, because boolean is a one-bit field that can be set to 0 or 1. Json is returned as a buffer containing the json string.
+function massageParamsIn(params) {
+	Object.keys(params).forEach(function(key) {
+		//Cast booleans to numbers, sql chokes on booleans.
+		if(typeof params[key] === 'boolean') { return params[key] = +params[key]; }
+		//An empty string is not converted to a number automatically, and MySQL can't insert an empty string into a numeric column.
+		else if(params[key] === '') { params[key] = null; }
+	});
+}
 
 /* Since these are at the *connection* level, we have to init a new connection for each HTTP request 
 	we want to use these with. This is because HTTP requests are async, so we could theoretically 
@@ -491,14 +503,17 @@ function getListingsByAccount(params) { return psrExec(`
 function getListingById(params) { 
 	return psrExec(`
 		select 
-			a.owner_account_id, a.listing_title, a.listing_description_summary, a.monthly_rent, a.monthly_rent_currency, a.lat, a.lng, a.type_of_rental, a.type_of_space, a.available_not_taken, a.available_on, a.available_until, a.for_sale, a.status_change_date, a.status_change_target, a.management_type, a.floor_number, a.unit_number, a.showing_times,
+			a.owner_account_id, a.listing_title, a.listing_description_summary, a.monthly_rent, a.monthly_rent_currency, a.lat, a.lng, a.type_of_rental, a.type_of_space, a.available_not_taken, a.for_sale, a.status_change_date, a.status_change_target, a.management_type, a.floor_number, a.unit_number, a.showing_times,
 			b.listing_description_full, b.square_feet, b.square_feet_breakdown, b.year_built, b.listing_condition, b.smart_home, b.green_building, b.near,
-			c.street_address_1, c.street_address_2, c.city, c.province, c.postal_code,
+			c.address, c.city, c.province, c.postal_code,
 			d.furnishings, d.laundry, d.parking_spots, d.parking_type, d.heating_type, d.cooling_type, d.kitchen_type, d.bedrooms, d.home_office, d.full_bathrooms, d.half_bathrooms, d.shared_bathroom, d.bathtub, d.dishwasher, d.fireplace, d.storage, d.gym, d.pool, d.hot_tub, d.yard, d.patio_or_balcony, d.wheelchair_accessible, d.other_amenities, 
-			e.lease_length_months_min, e.lease_length_months_max, e.utility, e.included_in_rent, e.included_in_rent_other, e.security_deposit, e.security_deposit_currency, e.pet_deposit, e.pet_deposit_currency, e.move_in_fee, e.move_in_fee_currency, e.other_fees, e.other_fees_currency, e.other_fees_description, e.payment_echopay, e.payment_manual, e.payment_echopay_id, e.coapply, e.telecom_wifi, e.telecom_cable, e.special_discount, e.special_discount_expires,
+			e.lease_length_months_min, e.lease_length_months_max, e.utility, e.included_in_rent, e.included_in_rent_other, e.security_deposit, e.security_deposit_currency, e.pet_deposit, e.pet_deposit_currency, e.move_in_fee, e.move_in_fee_currency, e.other_fees, e.other_fees_currency, e.other_fees_description, e.payment_echopay, e.payment_manual, e.payment_echopay_id, e.coapply, e.telecom_wifi, e.telecom_cable, e.special_discount,
 			f.pets_allowed, f.smoking_allowed_inside, f.roommate_ok, f.sublease_ok, f.airbnb_ok, f.parties_ok, f.noise_level, f.seniors_only, 
 			g.tenant_resume, g.id_copy, g.personal_references, g.credit_report, g.letter_of_employment, g.pay_stub, g.tenant_insurance,
-			if(a.available_not_taken, 'occupied', 'vacant') as status
+			if(a.available_not_taken, 'occupied', 'vacant') as status,
+			date_format(e.special_discount_expires, @@date_format) as special_discount_expires, #Date format must match pikaday\`s format. Dates are being formatted as datetimes here.
+			date_format(a.available_on, @@date_format) as available_on,
+			date_format(a.available_until, @@date_format) as available_until
 		from
 			listing_primary_info a,
 			listing_desc b,
@@ -558,8 +573,7 @@ const fieldDatabaseTable = (category, field) => ({ //proto must be null or else 
 		'smart_home':                  'listing_desc',
 		'green_building':              'listing_desc',
 		'near':                        'listing_desc',
-		'street_address_1':            'listing_address',
-		'street_address_2':            'listing_address',
+		'address':                     'listing_address',
 		'city':                        'listing_address',
 		'province':                    'listing_address',
 		'postal_code':                 'listing_address',
@@ -582,8 +596,7 @@ const fieldDatabaseTable = (category, field) => ({ //proto must be null or else 
 		'gym':                         'listing_amenities',
 		'pool':                        'listing_amenities',
 		'hot_tub':                     'listing_amenities',
-		'private_yard':                'listing_amenities',
-		'shared_yard':                 'listing_amenities',
+		'yard':                        'listing_amenities',
 		'patio':                       'listing_amenities',
 		'balcony':                     'listing_amenities',
 		'wheelchair_accessible':       'listing_amenities',
@@ -644,11 +657,6 @@ function _setSingleListingValue(params, auth) {
 	const tableName = fieldDatabaseTable(params.category, params.field);
 	if(!tableName) { throw new Error(`Unknown category/field: ${params.category}/${params.field}. If this is unexpected, try adding an entry to fieldDatabaseTable.`); }
 	//tableName, category, and field are now trusted, having been verified by fieldDatabaseTable.
-	
-	//JSON data needs to be in string form for SQL.
-	if(typeof params.value === 'object') {
-		params.value = JSON.stringify(params.value); 
-	}
 	
 	return pswExec(`
 		update 

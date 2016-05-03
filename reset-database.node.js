@@ -162,8 +162,8 @@ psFunc('ping')
 		management_type varchar(20),
 		floor_number tinyint,
 		unit_number varchar(50),
-		showing_times json, #some combo of ['weekdays', 'weeknights', 'weekends']
-		# TODO: Add pictures list, json.
+		showing_times varchar(2000), #some combo of ['weekdays', 'weeknights', 'weekends']
+		# TODO: Add pictures list.
 		
 		primary key(id),
 		foreign key(owner_account_id) references accounts(id)
@@ -178,15 +178,14 @@ psFunc('ping')
 		listing_condition varchar(50),
 		smart_home bool,
 		green_building bool,
-		near json,
+		near varchar(2000),
 		
 		foreign key(id) references listing_primary_info(id)
 	);
 	
 	create table listing_address (
 		id char(20) not null, 
-		street_address_1 varchar(500),
-		street_address_2 varchar(500) default "",
+		address varchar(500),
 		city varchar(200),
 		province varchar(200),
 		postal_code varchar(50),
@@ -228,7 +227,7 @@ psFunc('ping')
 		lease_length_months_min tinyint unsigned,
 		lease_length_months_max tinyint unsigned,
 		utility char(12), #'self-managed', 'included', or 'shared'
-		included_in_rent json,
+		included_in_rent varchar(2000),
 		included_in_rent_other varchar(2000),
 		security_deposit decimal(7,2),
 		security_deposit_currency char(5) default "CAD",

@@ -5,6 +5,7 @@ ${file('_head_fields.html')}
 		<title>Post a Listing - Cityecho Demo</title>
 				
 		<link rel="stylesheet" type="text/css" href="/styles/pikaday.0a654ac2f282fac11f66b4f380fe1d0468312f7e.css.css">
+		<script src="/scripts/libraries/moment.2.11.2.js"></script>
 		<script src="/scripts/libraries/pikaday.0a654ac2f282fac11f66b4f380fe1d0468312f7e.js"></script>
 		
 		<script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyA2L9sXIChuxVO4kkrjMi1MqqCLyIR_Rno&libraries=places"></script>
@@ -462,9 +463,8 @@ ${file('_header.html')}
 								<input category="listing" field="monthly_rent" class="cad">
 								<p class="side-info">Average rent in Vancouver is $1,040.</p>
 								
-								<!-- TODO: Save the following to listing → included_in_rent. Note 'all inclusive'. -->
 								<h3>What's included in the rent:</h3>
-								<ul>
+								<ul category="listing" field="included_in_rent">
 									<li> <label class="of-checkbox"> <input type="checkbox" value="all inclusive"> <b>All Inclusive</b> </label> </li>
 									<li> <label class="of-checkbox"> <input type="checkbox" value="hot water" > Hot water </label> </li>
 									<li> <label class="of-checkbox"> <input type="checkbox" value="heating" > Heating </label> </li>
@@ -556,12 +556,28 @@ ${file('_header.html')}
 						
 						<!-- TODO: Save this to lease_length_months_min and lease_length_months_max -->
 						<h3>Lease Terms</h3>
-						<ul>
-							<li> <label> <input type="checkbox" value="12"> 1 Year Minimum </label> </li>
-							<li> <label> <input type="checkbox" value="6" > 6 Months </label> </li>
-							<li> <label> <input type="checkbox" value="3" > 3 Months </label> </li>
-							<li> <label> <input type="checkbox" value="1" > Month to month </label> </li>
-						</ul>
+						<div class="input-row">
+							<label>
+								Shortest Lease Length
+								<select category="listing" field="lease_length_months_min">
+									<option value="" selected> </option>
+									<option value="12"> 1 Year Minimum </option>
+									<option value="6" > 6 Months       </option>
+									<option value="3" > 3 Months       </option>
+									<option value="1" > Month to month </option>
+								</select>
+							</label>
+							<label>
+								Longest Lease Length 
+								<select category="listing" field="lease_length_months_max">
+									<option value="" selected> </option>
+									<option value="12"> 1 Year Minimum </option>
+									<option value="6" > 6 Months       </option>
+									<option value="3" > 3 Months       </option>
+									<option value="1" > Month to month </option>
+								</select>
+							</label>
+						</div>
 						
 						<hr>
 						
@@ -570,13 +586,11 @@ ${file('_header.html')}
 						
 						<hr>
 						
-						<!-- TODO: Save to showing_times. -->
 						<h3>Showing Preferences (optional)</h3>
-						<ul>
-							<li> <label> <input type="checkbox"> No preferences </label> </li>
-							<li> <label> <input type="checkbox"> Mon-Fri, 9am-5pm </label> </li>
-							<li> <label> <input type="checkbox"> Mon-Fri, 6pm-8pm </label> </li>
-							<li> <label> <input type="checkbox"> Weekends </label> </li>
+						<ul category="listing" field="showing_times">
+							<li> <label> <input type="checkbox" value="weekdays"> Mon-Fri, 9am-5pm </label> </li>
+							<li> <label> <input type="checkbox" value="weeknights"> Mon-Fri, 6pm-8pm </label> </li>
+							<li> <label> <input type="checkbox" value="weekends"> Weekends </label> </li>
 						</ul>
 						
 						<button class="next-step button-common">Next</button>
