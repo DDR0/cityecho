@@ -465,7 +465,7 @@ if('toString' in actions) {
 function getOpenListings(params) { return psrExec(`
 	select 
 		id, listing_title, listing_description_summary, monthly_rent, 
-		monthly_rent_currency, lat, lng, type_of_rental, for_sale
+		monthly_rent_currency, location, type_of_rental, for_sale
 	from
 		listing_primary_info
 	where 
@@ -477,7 +477,7 @@ function getOpenListings(params) { return psrExec(`
 //Select the basic info of all listings of an account.
 function getListingsByAccount(params) { return psrExec(`
 	select 
-		id, owner_account_id, listing_title, listing_description_summary, monthly_rent, monthly_rent_currency, lat, lng, type_of_rental, for_sale, if(available_not_taken, 'Occupied', 'Vacant') as status
+		id, owner_account_id, listing_title, listing_description_summary, monthly_rent, monthly_rent_currency, location, type_of_rental, for_sale, if(available_not_taken, 'Occupied', 'Vacant') as status
 	from
 		listing_primary_info
 	where 
@@ -489,7 +489,7 @@ function getListingsByAccount(params) { return psrExec(`
 // function getListingById(params) { 
 // 	return psrExec(`
 // 		select 
-// 			owner_account_id, listing_title, listing_description_summary, monthly_rent, monthly_rent_currency, lat, lng, type_of_rental, for_sale, if(available_not_taken, 'occupied', 'vacant') as status
+// 			owner_account_id, listing_title, listing_description_summary, monthly_rent, monthly_rent_currency, location, type_of_rental, for_sale, if(available_not_taken, 'occupied', 'vacant') as status
 // 		from
 // 			listing_primary_info
 // 		where 
@@ -503,7 +503,7 @@ function getListingsByAccount(params) { return psrExec(`
 function getListingById(params) { 
 	return psrExec(`
 		select 
-			a.owner_account_id, a.listing_title, a.listing_description_summary, a.monthly_rent, a.monthly_rent_currency, a.lat, a.lng, a.type_of_rental, a.type_of_space, a.available_not_taken, a.for_sale, a.status_change_date, a.status_change_target, a.management_type, a.floor_number, a.unit_number, a.showing_times,
+			a.owner_account_id, a.listing_title, a.listing_description_summary, a.monthly_rent, a.monthly_rent_currency, a.location, a.type_of_rental, a.type_of_space, a.available_not_taken, a.for_sale, a.status_change_date, a.status_change_target, a.management_type, a.floor_number, a.unit_number, a.showing_times,
 			b.listing_description_full, b.square_feet, b.square_feet_breakdown, b.year_built, b.listing_condition, b.smart_home, b.green_building, b.near,
 			c.address, c.city, c.province, c.postal_code,
 			d.furnishings, d.laundry, d.parking_spots, d.parking_type, d.heating_type, d.cooling_type, d.kitchen_type, d.bedrooms, d.home_office, d.full_bathrooms, d.half_bathrooms, d.shared_bathroom, d.bathtub, d.dishwasher, d.fireplace, d.storage, d.gym, d.pool, d.hot_tub, d.yard, d.patio_or_balcony, d.wheelchair_accessible, d.other_amenities, 
@@ -551,8 +551,7 @@ const fieldDatabaseTable = (category, field) => ({ //proto must be null or else 
 		'listing_description_summary': 'listing_primary_info',
 		'monthly_rent':                'listing_primary_info',
 		'monthly_rent_currency':       'listing_primary_info',
-		'lat':                         'listing_primary_info',
-		'lng':                         'listing_primary_info',
+		'location':                    'listing_primary_info',
 		'type_of_rental':              'listing_primary_info',
 		'type_of_space':               'listing_primary_info',
 		'available_not_taken':         'listing_primary_info',
@@ -645,7 +644,16 @@ function setSingleValue(params, auth) {
 	log.info({params, auth}, 'setting single value');
 	checkRequiredParamsExist(params, {'field':true, 'category':true, 'id':true, 'value':'defined'});
 	
-	if(params.category === 'listing') {
+	if(params.category === 'listing' && params.field === 'location') {
+		return pswExec(`
+			update listing_primary_info
+			set location = st_geomFromText('point(${parseFloat(params.value.x)} ${parseFloat(params.value.y)})')
+			where id = :id and owner_account_id = :owner_account_id;
+		`, {
+			id: params.id,
+			owner_account_id: auth.id||'',
+		});
+	} else if(params.category === 'listing') {
 		return _setSingleListingValue(params, auth);
 	} else {
 		throw new Error(`Category "${params.category}" is unknown.`);

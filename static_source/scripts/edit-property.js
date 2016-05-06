@@ -132,53 +132,16 @@ DOMContentLoadedPromise.then(function() {
 	
 	
 	var streetAddressSearchInput = document.getElementById('street-address-search');
-	var autocomplete = new google.maps.places.Autocomplete(streetAddressSearchInput, { types: ['address'] });
-	autocomplete.addListener('place_changed', storeNewPlaceData);
+	var streetAddressAutocomplete = new google.maps.places.Autocomplete(streetAddressSearchInput, { types: ['address'] });
+	streetAddressAutocomplete.addListener('place_changed', storeNewPlaceData);
 	
 	
 	
 	function storeNewPlaceData() {
-		var placeAddress = autocomplete.getPlace();
+		var placeAddress = streetAddressAutocomplete.getPlace();
 		var placeFeedback = document.getElementById('street-address-feedback');
 		
-		if(!placeAddress.types) {
-			store.set('property/'+currentPlaceId()+'/address', '');
-			store.set('property/'+currentPlaceId()+'/position', '');
-			placeFeedback.setAttribute('error', '');
-			placeFeedback.innerHTML = 'Unknown address.';
-			throw new Error('unknown place'); //TODO: Add fallback for manual entry.
-		}
-		
-		if(0 > placeAddress.types[0].indexOf('street_address')) {
-			store.set('property/'+currentPlaceId()+'/address', '');
-			store.set('property/'+currentPlaceId()+'/position', '');
-			placeFeedback.setAttribute('error', '');
-			placeFeedback.innerHTML = 'The address does not seem to be a specific property.';
-			throw new Error('bad place type');
-		}
-		
-		var comp = getPlaceComponent.bind(0, placeAddress);
-		store.set('property/'+currentPlaceId()+'/address', {
-			street_number: comp('street_number').long_name,
-			street_name: comp('route').short_name,
-			city: comp('locality').long_name,
-			province: comp('administrative_area_level_1').short_name,
-			country: comp('country').long_name,
-			postal_code: comp('postal_code').long_name,
-			string: streetAddressSearchInput.value,
-		});
-		store.set('property/'+currentPlaceId()+'/position', placeAddress.geometry.location.toJSON());
-		
-		placeFeedback.removeAttribute('error');
-		
-		//if(parseQueryUrl().id) {
-		//	getJsonPromise('post', '/api/0.1/setSingleValue', {
-		//		category: 'listing',
-		//		field: 'address',
-		//		value: 5, 
-		//		id: parseQueryUrl().id,
-		//	});
-		//}
+		//console.log(streetAddressSearchInput, streetAddressAutocomplete, placeAddress);
 		
 		checkShouldCreateProperty();
 	}

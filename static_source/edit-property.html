@@ -219,8 +219,13 @@ ${file('_header.html')}
 						<div class="input-row">
 							<label>
 								Street Address
-								<input id="street-address-search" placeholder="e.g. 6600 Constable Drive">
+								<input category="listing" field="address" id="street-address-search" placeholder="e.g. 6600 Constable Drive">
 							</label>
+							<div id="street_address_parts" style="display:none;">
+								<input category="listing" field="province">
+								<input category="listing" field="city">
+								<input category="listing" field="postal_code">
+							</div>
 						</div>
 						<div id="street-address-feedback" class="feedback"></div>
 						
