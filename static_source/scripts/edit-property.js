@@ -33,6 +33,21 @@ DOMContentLoadedPromise.then(function() {
 
 
 
+//Set image widget upload id.
+//NOTE: Image widget does not support deferred creation. The listing must be created before photos are uploaded.
+DOMContentLoadedPromise.then(function() {
+	function setImageWidgetId() {
+		[].forEach.call(document.querySelectorAll('.ce-photos'), function(widget) {
+			widget.setAttribute('for-id', parseQueryUrl().id||'');
+			widget.dispatchEvent(new Event('ceIdUpdate'));
+		});
+	}
+
+	setImageWidgetId();
+	document.addEventListener('ceGeneralUpdate', setImageWidgetId);
+});
+
+
 //Sync listing stage selection with other stages.
 DOMContentLoadedPromise.then(function() {
 	function activateStep(event) {
@@ -76,6 +91,16 @@ DOMContentLoadedPromise.then(function() {
 				);
 			},
 		});
+	});
+	
+	Object.defineProperty(document.querySelector(['[field="address"]']), 'value', {
+		get: function() {
+			return this._value;
+		},
+		set: function(value) {
+			this._value = value;
+			document.getElementById('street-address-search').value = value;
+		},
 	});
 });
 
@@ -141,9 +166,27 @@ DOMContentLoadedPromise.then(function() {
 		var placeAddress = streetAddressAutocomplete.getPlace();
 		var placeFeedback = document.getElementById('street-address-feedback');
 		
-		//console.log(streetAddressSearchInput, streetAddressAutocomplete, placeAddress);
+		var elem = document.querySelector('[field="address"]');
+		elem.value = streetAddressSearchInput.value;
+		elem.dispatchEvent(new Event('change'));
 		
-		checkShouldCreateProperty();
+		elem = document.querySelector('[field="location"]');
+		elem.value = {x: placeAddress.geometry.location.lat(), y: placeAddress.geometry.location.lng()};
+		elem.dispatchEvent(new Event('change'));
+		
+		elem = document.querySelector('[field="province"]');
+		elem.value = (getPlaceComponent(placeAddress, 'administrative_area_level_1') || {short_name:''}).short_name;
+		elem.dispatchEvent(new Event('change'));
+		
+		elem = document.querySelector('[field="city"]');
+		elem.value = (getPlaceComponent(placeAddress, 'locality') || {short_name:''}).short_name;
+		elem.dispatchEvent(new Event('change'));
+		
+		elem = document.querySelector('[field="postal_code"]');
+		elem.value = (getPlaceComponent(placeAddress, 'postal_code') || getPlaceComponent(placeAddress, 'postal_code_prefix') || {long_name:''}).long_name;
+		elem.dispatchEvent(new Event('change'));
+		
+		console.log(streetAddressSearchInput, streetAddressAutocomplete, placeAddress);
 	}
 	
 	

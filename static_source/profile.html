@@ -27,41 +27,35 @@ ${file('_header.html')}
 					<span>Available Properties</span> 
 				</label>
 				<label class="property-filter-preset">
-					<input type="radio" name="property-filter" value="occupied">    
-					<span>Occupied Properties</span>  
+					<input type="radio" name="property-filter" value="rented">    
+					<span>Rented Properties</span>  
 				</label>
-				<label class="property-filter-preset">
+				<!-- <label class="property-filter-preset">
 					<input type="radio" name="property-filter" value="unlisted">    
 					<span>Unlisted Properties</span>  
-				</label>
-				<a href="/edit-property?create-new" class="orange-button">Add Properties</a>
+				</label> -->
+				<a href="/edit-property?create-new" class="orange-button">Add A Property</a>
 				
 				<div id='rental-listing-pane'></div>
-				<script id='rental-listing-pane-template-editable' type="text/template"> {
-					type: 'div',
-					//This element is a hack because you can't really style a displayed-as-tr with any degree of success. We need a box around our styled-as-table rows, because the table layout gives us exactly the resizing behaviour we want.
-					attrs: { class:'rental-square-bounding-box' },
-					children: [{
+				<script id='rental-listing-pane-template-editable' type="text/template"> [{
 						type: 'div', 
 						attrs: { class:'rental-square' },
 						children: [{
 							type: 'a',
-							attrs: { href:{category:'listing', field:'id', prefix:'/edit-property?id='} },
-							children: [{
-								type: 'img', 
-								attrs: { src:'/images/place-picture-9.jpg' },
-							}],
+							attrs: { 
+								href: {field:'id', prefix:'/edit-property?id='}, 
+								style: {field:'img_url'},
+								class: 'image',
+								alt: 'edit property',
+							},
 						},{
 							type: 'div',
 							attrs: { class:'fields' },
 							children: [{
 								type: 'a',
-								attrs: { class:'title', href:{category:'listing', field:'id', prefix:'/edit-property?id='} },
+								attrs: { class:'title', href:{field:'id', prefix:'/edit-property?id='} },
 								category: 'listing',
 								field: 'listing_title',
-							},{
-								type: 'div', 
-								attrs: { class:'line' },
 							},{
 								type: 'div',
 								attrs: { class:'rent' },
@@ -69,22 +63,21 @@ ${file('_header.html')}
 									"Monthly Rent: $",
 								{
 									type: 'input',
-									attrs: { type:'text', value:{category:'listing', field:'monthly_rent'} }
+									attrs: { type:'text', value:{field:'monthly_rent'} }
 								}],
 							},{
 								type: 'div',
-								attrs: { class:'occupation', status:{category:'listing', field:'status'} },
+								attrs: { class:'occupation', status:{field:'status_description'} },
 								children: [
 									"Status: ",
 								{
 									type: 'button',
 									category: 'listing', 
-									field: 'status',
+									field: 'status_description',
 								}],
 							}],
 						}],
-					}],
-				} </script>
+					}]</script>
 			</div>
 			
 			

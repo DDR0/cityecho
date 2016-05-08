@@ -1,5 +1,5 @@
 /* eslint-env browser */
-/* global Promise, google, eventPromise, getJsonPromise, DOMContentLoadedPromise, loggedInAs, store, parseQueryUrl, renderFromTemplate, Pikaday*/
+/* global Promise, google, eventPromise, getJsonPromise, DOMContentLoadedPromise, loggedInAs, store, parseQueryUrl, renderFromTemplate, Pikaday, getImageUrl*/
 "use strict";
 
 
@@ -111,7 +111,9 @@ Promise.all([
 .then(function(promised) {
 	var listings = promised[1];
 	store.set('listings/by-owner/'+accountId, listings.map(function(l) { return l.id; }));
-	listings.forEach(function(listing) { store.set('listings/id/'+listing.id, listing); });
+	listings.forEach(function(listing) { 
+		store.set('listings/id/'+listing.id, listing); 
+	});
 	document.dispatchEvent(new Event('ceGeneralUpdate'));
 });
 
@@ -137,7 +139,25 @@ function updatePropertyDisplay() {
 	
 	if(!rentalIds) { return; }
 	
-	var rentals = rentalIds.map(function(id) { return store.get('listings/id/'+id); });
+	var rentals = rentalIds
+		.map(function(id) { return store.get('listings/id/'+id); })
+		.filter(function(rentalData) {
+			switch (document.querySelector('[name="property-filter"]:checked').value) {
+				case 'all': return true;
+				case 'available': return !!rentalData.available_not_taken;
+				case 'rented': return !rentalData.available_not_taken;
+				case 'unlisted': return !!rentalData.unlisted;
+			}
+		});
+	
+	rentals.forEach(function(rentalData) {
+		rentalData.img_url = 'background-image: url(\'' + (
+			rentalData.picture_id ? 
+				getImageUrl(rentalData.owner_account_id, rentalData.picture_id) :
+				'/images/no-image.min.svg'
+			) + '\');';
+		rentalData.status_description = rentalData.available_not_taken ? 'Available' : 'Rented';
+	});
 	
 	var propertyList = document.getElementById('property-tab');
 	propertyList.textContent = 'Properties ('+rentals.length+')';
@@ -148,6 +168,11 @@ function updatePropertyDisplay() {
 	initializeRentalStatusButtons(rentalPane);
 }
 
+DOMContentLoadedPromise.then(function() {
+	[].forEach.call(document.querySelectorAll('[name="property-filter"]'), function(filter) {
+		filter.addEventListener('change', updatePropertyDisplay);
+	});
+});
 
 
 

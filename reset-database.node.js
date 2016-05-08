@@ -95,14 +95,14 @@ psFunc('ping')
 `))
 .then(()=>psQuery(`
 	grant select on CityEcho.* to 'ce-api-reader'@'localhost';
-	grant select, insert, update on CityEcho.* to 'ce-api-writer'@'localhost';
+	grant select, insert, update, delete on CityEcho.* to 'ce-api-writer'@'localhost';
 `))
 
 
 
 // CREATE AND POPULATE TABLES
 .then(()=>psExec(`drop table if exists 
-	listing_application_documents, listing_house_rules, listing_lease_terms, listing_amenities, listing_address, listing_desc, listing_primary_info,
+	listing_application_documents, listing_house_rules, listing_lease_terms, listing_amenities, listing_address, listing_desc, listing_pictures, listing_primary_info,
 	searches,
 	accounts
 `)) //Reverse order, need to destroy tables in the order their primary keys are referenced.
@@ -162,10 +162,18 @@ psFunc('ping')
 		floor_number tinyint,
 		unit_number varchar(50),
 		showing_times varchar(2000), #some combo of ['weekdays', 'weeknights', 'weekends']
-		# TODO: Add pictures list.
+		pictures varchar(2000) not null default "[]",
+		unlisted bool not null default false,
 		
 		primary key(id),
 		foreign key(owner_account_id) references accounts(id)
+	);
+	
+	create table listing_pictures (
+		id char(20) not null,
+		picture_id char(20) not null,
+		
+		foreign key(id) references listing_primary_info(id)
 	);
 	
 	create table listing_desc (

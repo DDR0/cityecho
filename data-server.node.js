@@ -448,8 +448,10 @@ const actions = Object.freeze({
 		POST: {authed:true, action:getNewLoginToken},
 	},
 	
-	addPropertyPicture: {
+	propertyPictures: {
+		GET: {authed:false, action:getPropertyPictures},
 		POST: {authed:true, action:addPropertyPicture},
+		DELETE: {authed:true, action:deletePropertyPicture},
 	},
 });
 if('toString' in actions) {
@@ -476,34 +478,22 @@ function getOpenListings(params) { return psrExec(`
 
 //Select the basic info of all listings of an account.
 function getListingsByAccount(params) { return psrExec(`
-	select 
-		id, owner_account_id, listing_title, listing_description_summary, monthly_rent, monthly_rent_currency, location, type_of_rental, for_sale, if(available_not_taken, 'Occupied', 'Vacant') as status
-	from
-		listing_primary_info
-	where 
-		owner_account_id = :id;
+	select id, owner_account_id, listing_title, listing_description_summary, monthly_rent, monthly_rent_currency, location, type_of_rental, for_sale, available_not_taken, unlisted,
+	(	select picture_id 
+		from listing_pictures 
+		where listing_pictures.id = listing_primary_info.id 
+		limit 1
+	) as picture_id
+	from listing_primary_info
+	where owner_account_id = :id;
 `, params); }
-
-
-
-// function getListingById(params) { 
-// 	return psrExec(`
-// 		select 
-// 			owner_account_id, listing_title, listing_description_summary, monthly_rent, monthly_rent_currency, location, type_of_rental, for_sale, if(available_not_taken, 'occupied', 'vacant') as status
-// 		from
-// 			listing_primary_info
-// 		where 
-// 			id = :id;
-// 	`, params)
-// 	.then(r=>r[0]||{});
-//  }
 
 
 
 function getListingById(params) { 
 	return psrExec(`
 		select 
-			a.owner_account_id, a.listing_title, a.listing_description_summary, a.monthly_rent, a.monthly_rent_currency, a.location, a.type_of_rental, a.type_of_space, a.available_not_taken, a.for_sale, a.status_change_date, a.status_change_target, a.management_type, a.floor_number, a.unit_number, a.showing_times,
+			a.owner_account_id, a.listing_title, a.listing_description_summary, a.monthly_rent, a.monthly_rent_currency, a.location, a.type_of_rental, a.type_of_space, a.available_not_taken, a.for_sale, a.status_change_date, a.status_change_target, a.management_type, a.floor_number, a.unit_number, a.showing_times, a.unlisted,
 			b.listing_description_full, b.square_feet, b.square_feet_breakdown, b.year_built, b.listing_condition, b.smart_home, b.green_building, b.near,
 			c.address, c.city, c.province, c.postal_code,
 			d.furnishings, d.laundry, d.parking_spots, d.parking_type, d.heating_type, d.cooling_type, d.kitchen_type, d.bedrooms, d.home_office, d.full_bathrooms, d.half_bathrooms, d.shared_bathroom, d.bathtub, d.dishwasher, d.fireplace, d.storage, d.gym, d.pool, d.hot_tub, d.yard, d.patio_or_balcony, d.wheelchair_accessible, d.other_amenities, 
@@ -650,8 +640,8 @@ function setSingleValue(params, auth) {
 			set location = st_geomFromText('point(${parseFloat(params.value.x)} ${parseFloat(params.value.y)})')
 			where id = :id and owner_account_id = :owner_account_id;
 		`, {
-			id: params.id,
-			owner_account_id: auth.id||'',
+			id: params.id||null,
+			owner_account_id: auth.id||null,
 		});
 	} else if(params.category === 'listing') {
 		return _setSingleListingValue(params, auth);
@@ -816,6 +806,9 @@ function getNewLoginToken(params, auth) {
 
 
 
+function getPropertyPictures(params) {
+	return psrExec(`select picture_id as id from listing_pictures where id = :id;`, params);
+}
 
 function addPropertyPicture(params, auth) {
 	log.info('adding picture');
@@ -829,12 +822,27 @@ function addPropertyPicture(params, auth) {
 	}
 	
 	image = new Buffer(image.slice(imageHeader.length), 'base64');
-	var id = newDatabaseId(); //This gets jwt'd so that we can't do something like id='../../secret.txt' on the front-end.
+	if(image[0] !== 0xff || image[1] !== 0xd8 || image[2] !== 0xff || !(image[3] === 0xe0 || image[3] === 0xe1)) { //Sanity check jpeg 'magic bytes'.
+		throw new Error('Invalid JPEG.');
+	}
 	
-	return new Promise(resolve=>{
+	let id = newDatabaseId(); //This gets jwt'd so that we can't do something like id='../../secret.txt' on the front-end.
+	
+	return pswExec(`
+		select owner_account_id from listing_primary_info where id=:id;
+	`, { id:params.id })
+	.then(id=>new Promise((resolve, reject) => 
+		id[0].owner_account_id === auth.id ? 
+			resolve() : 
+			reject(new Error('not owner of target property')) 
+	))
+	.then(()=>pswExec(`
+		insert into listing_pictures (id, picture_id) values (:id, :picture_id);
+	`, { picture_id:id, id:params.id }))
+	.then(()=>new Promise(resolve=>{
 		try { fs.mkdir(`.image_cache/${auth.id}`, resolve); } catch (e) { resolve(); }
-	})
-	.then(new Promise(resolve=>fs.writeFile(
+	}))
+	.then(()=>new Promise(resolve=>fs.writeFile(
 		`.image_cache/${auth.id}/${id}.jpeg`, image, resolve )))
 	.then(()=>{ if(!conf.developmentMode) {
 		return new Promise((resolve, reject) => {
@@ -854,6 +862,20 @@ function addPropertyPicture(params, auth) {
 			});
 		});	
 	} })
-	.then(()=>signedToken.encode({id}))
-	.then(idToken=>({idToken})); //This leads to the url, on the front-end, of 'https://s3-us-west-2.amazonaws.com/cityecho-pictures/' + store.get('my/login/id') + '/' + detokenize(idToken).id + '.jpeg';
+	.then(()=>({id})); //This leads to the url, on the front-end, of something like 'https://s3-us-west-2.amazonaws.com/cityecho-pictures/' + store.get('my/login/id') + '/' + detokenize(idToken).id + '.jpeg';
+}
+
+function deletePropertyPicture(params, auth) {
+	return pswExec(`
+		delete from listing_pictures 
+			using listing_pictures inner join listing_primary_info 
+				on listing_pictures.id = listing_primary_info.id
+		where
+			listing_pictures.picture_id = :picture_id
+			and listing_primary_info.owner_account_id = :owner_account_id;
+	`, {
+		owner_account_id: auth.id||null,
+		picture_id: params.id||null,
+	})
+	.then((r)=>({success:!!r.affectedRows}));
 }

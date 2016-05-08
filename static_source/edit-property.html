@@ -18,7 +18,7 @@ ${file('_head_fields.html')}
 ${file('_header.html')}
 		
 		<div id="step-container-0">
-			<div id="context-header"><span>Entire Apartment in Richmond</span> - <span>Preview Listing</span></div>
+			<!-- <div id="context-header"><span>Entire Apartment in Richmond</span> - <span>Preview Listing</span></div> -->
 			<div id="step-container-1">
 			
 				<div id="step-bar">
@@ -219,12 +219,14 @@ ${file('_header.html')}
 						<div class="input-row">
 							<label>
 								Street Address
-								<input category="listing" field="address" id="street-address-search" placeholder="e.g. 6600 Constable Drive">
+								<input id="street-address-search" placeholder="e.g. 6600 Constable Drive">
 							</label>
-							<div id="street_address_parts" style="display:none;">
-								<input category="listing" field="province">
-								<input category="listing" field="city">
-								<input category="listing" field="postal_code">
+							<div style="display:none;">
+								<span category="listing" field="address"></span>
+								<span category="listing" field="location"></span>
+								<span category="listing" field="province"></span>
+								<span category="listing" field="city"></span>
+								<span category="listing" field="postal_code"></span>
 							</div>
 						</div>
 						<div id="street-address-feedback" class="feedback"></div>
@@ -434,7 +436,7 @@ ${file('_header.html')}
 						
 						<hr>
 						
-						<div class="ce-photos"></div>
+						<div class="ce-photos" api-method="propertyPictures"></div>
 						
 						<button class="next-step button-common">Next</button>
 					</div>

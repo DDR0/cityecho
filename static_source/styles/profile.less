@@ -111,7 +111,6 @@ h2 {
 #rental-listing-pane {
 	display: block;
 	position: relative;
-	background-color: #fdfdfd;
 	width: 60%;
 	left: 30%;
 	margin-top: 2rem;
@@ -122,41 +121,48 @@ h2 {
 
 .rental-square-bounding-box {
 	display: table;
-	border: 1px solid lighten(@border-grey, 25%);
-	border-radius: 1px;
-	padding: 1% 2%;
-	margin-top: 2%;
+	width: 100%;
 }
 
 .rental-square {
-	display: table-row;
+	display: flex;
 	position: relative;
 	box-sizing: border-box;
 	width: 100%;
-	padding: 1%;
-	margin-top: 1rem;
-	margin-bottom: 1rem;
-	border: 1px solid @border-grey;
+	vertical-align: middle;
+	border: 1px solid lighten(@border-grey, 25%);
+	border-radius: 1px;
+	background-color: #fdfdfd;
+	margin-top: ~'calc(3% + 5px)';
+	padding: 2% 3%;
 	
-	> * {
-		display: table-cell;
+	> .image {
+		display: block;
 		vertical-align: middle;
+		@image-height: 120px;
+		flex: 0 0 3/2*@image-height;
+		height: @image-height;
+		background-position: center;
+		background-size: cover;
 	}
 	
-	img {
-		@image-width: 120px;
-		height: @image-width;
-		width: 3/2*@image-width;
-	}
-	
-	.fields {
-		//width: ~'calc(100% - 2% - @{image-width})'; //2% for margin. Doesn't work, scales wrong.
-		width: 100%; //expand to take up as much room as the picture leaves us
+	> .fields {
+		padding-top: 5px;
+		flex: 1 1 100%;
+		min-width: 0; //Columns don't shrink below their minimum intrinsic width unless explicitly specified.
 		padding-left: 10px; //controls the spacing between text and image; added to border-spacing.
+		vertical-align: middle;
 		> * {
 			margin-top: 0.75rem;
 			margin-bottom: 0.75rem;
 		}
+	}
+	
+	.title {
+		white-space: nowrap;
+		text-overflow: ellipsis;
+		overflow: hidden;
+		display: block;
 	}
 }
 
@@ -165,7 +171,7 @@ h2 {
 .property-filter-preset {
 	.no-select;
 	position: fixed;
-	margin-left: ~'calc(20% - 120px)';
+	margin-left: ~'calc(20% - 130px)';
 	
 	//Quick filters
 	padding: 10px;
@@ -192,7 +198,7 @@ h2 {
 	.no-select;
 	
 	position: fixed;
-	margin-left: ~'calc(20% - 120px)';
+	margin-left: ~'calc(20% - 140px)';
 	margin-top: 300px;
 	
 	border-radius: 8px;
@@ -236,11 +242,11 @@ h2 {
 	background-color: #5fbc03;
 }
 
-.occupation[status="Occupied"] > button {
+.occupation[status="Rented"] > button {
 	.red-button
 }
 
-.occupation[status="Vacant"] > button {
+.occupation[status="Available"] > button {
 	.green-button
 }
 
