@@ -233,32 +233,32 @@ function respondToHttpRequest(req, res) {
 		
 		if(!haveDBReadConnection || !haveDBWriteConnection) { 
 			log.info({read:haveDBReadConnection?'up':'down', write:haveDBWriteConnection?'up':'down'}, 'DB connection error');
-			return shortResponse({status:500, msg:'{reason: "database connection error"}'});
+			return shortResponse({status:500, msg:'{"reason": "database connection error"}'});
 		}
 		
 		if(req.domain !== null) {
 			log.warn({reqId}, 'API accessor domain not null'); //Should be set to null by nginx.
-			return shortResponse({status:403, msg:'{reason: "incorrect API accessor"}'});
+			return shortResponse({status:403, msg:'{"reason": "incorrect API accessor"}'});
 		}
 		
 		if(req.headers.referer) {
 			const reqUrl = url.parse(req.headers.referer); //This ought to be the page that kicked off the request, and checking this /ought/ to prevent xsrf.
 			if(!conf.accessorDomainWhitelist.find(n=>n===reqUrl.hostname)) { 
 				log.warn({reqId, hostname:reqUrl.hostname}, 'unknown referrer domain');
-				return shortResponse({status:403, msg:'{reason: "unknown domain"}'});
+				return shortResponse({status:403, msg:'{"reason": "unknown domain"}'});
 			}
 		}
 		
 		const parsedUrl = parseQueryUrl(req.url);
 		if(!(parsedUrl.action in actions)) { 
 			log.info({reqId, action:parsedUrl.action}, 'unknown API action');
-			return shortResponse({status:500, msg:'{reason: "unknown action"}'});
+			return shortResponse({status:500, msg:'{"reason": "unknown action"}'});
 		}
 		const actionData = actions[parsedUrl.action];
 		
 		if(0 > Object.keys(actionData).indexOf(req.method)) {
 			log.info({reqId, action:parsedUrl.action, method:req.method}, 'unsupported HTTP method for action');
-			return shortResponse({status:405, msg:'{reason: "unsupported HTTP method"}'});
+			return shortResponse({status:405, msg:'{"reason": "unsupported HTTP method"}'});
 		}
 		
 		const _userToken = parseCookies(req.headers.cookie).authToken;
@@ -297,7 +297,7 @@ function respondToHttpRequest(req, res) {
 		})
 		.catch(reason=>{
 			if(reason.message === 'logged out') {
-				shortResponse({status:403, msg:'{reason: "logged out"}'});
+				shortResponse({status:403, msg:'{"reason": "logged out"}'});
 			} else {
 				log.error({reqId, action:parsedUrl.action, err:reason}, 'response promise failed'); //see reason.stack for error stack?
 				shortResponse({status:500, msg:'{}'});
@@ -414,7 +414,7 @@ function checkRequiredParamsExist(paramsObj, typedef) {
 const actions = Object.freeze({
 	__proto__: null, //This is quite important; we don't want to allow a url to call toString() or anything.
 	
-	open_listings: {
+	openListings: {
 		GET: {authed:false, action:getOpenListings},
 	},
 	version: {
@@ -465,14 +465,41 @@ if('toString' in actions) {
 //f(user-supplied-params, auth-token||{}) -> promise-of-data
 
 function getOpenListings(params) { return psrExec(`
-	select 
-		id, listing_title, listing_description_summary, monthly_rent, 
-		monthly_rent_currency, location, type_of_rental, for_sale
-	from
-		listing_primary_info
-	where 
-		available_not_taken = true #Don't share taken apartments.
-`); }
+		select 
+			a.id, a.owner_account_id, a.listing_title, a.listing_description_summary, a.monthly_rent, a.monthly_rent_currency, a.location, a.type_of_rental, a.type_of_space, a.available_not_taken, a.for_sale, a.status_change_date, a.status_change_target, a.management_type, a.floor_number, a.unit_number, a.showing_times, a.unlisted,
+			b.listing_description_full, b.square_feet, b.square_feet_breakdown, b.year_built, b.listing_condition, b.smart_home, b.green_building, b.near,
+			c.address, c.city, c.province, c.postal_code,
+			d.furnishings, d.laundry, d.parking_spots, d.parking_type, d.heating_type, d.cooling_type, d.kitchen_type, d.bedrooms, d.home_office, d.full_bathrooms, d.half_bathrooms, d.shared_bathroom, d.bathtub, d.dishwasher, d.fireplace, d.storage, d.gym, d.pool, d.hot_tub, d.yard, d.patio_or_balcony, d.wheelchair_accessible, d.other_amenities, 
+			e.lease_length_months_min, e.lease_length_months_max, e.utility, e.included_in_rent, e.included_in_rent_other, e.security_deposit, e.security_deposit_currency, e.pet_deposit, e.pet_deposit_currency, e.move_in_fee, e.move_in_fee_currency, e.other_fees, e.other_fees_currency, e.other_fees_description, e.payment_echopay, e.payment_manual, e.payment_echopay_id, e.coapply, e.telecom_wifi, e.telecom_cable, e.special_discount,
+			f.pets_allowed, f.smoking_allowed_inside, f.roommate_ok, f.sublease_ok, f.airbnb_ok, f.parties_ok, f.noise_level, f.seniors_only, 
+			g.tenant_resume, g.id_copy, g.personal_references, g.credit_report, g.letter_of_employment, g.pay_stub, g.tenant_insurance,
+			if(a.available_not_taken, 'occupied', 'vacant') as status,
+			date_format(e.special_discount_expires, @@date_format) as special_discount_expires, #Date format must match pikaday\`s format. Dates are being formatted as datetimes here.
+			date_format(a.available_on, @@date_format) as available_on,
+			date_format(a.available_until, @@date_format) as available_until,
+			(	select picture_id 
+				from listing_pictures 
+				where listing_pictures.id = a.id 
+				limit 1
+			) as picture_id
+		from
+			listing_primary_info a,
+			listing_desc b,
+			listing_address c,
+			listing_amenities d,
+			listing_lease_terms e,
+			listing_house_rules f,
+			listing_application_documents g
+		where 
+			a.available_not_taken = true and
+			b.id = a.id and 
+			c.id = a.id and 
+			d.id = a.id and 
+			e.id = a.id and 
+			f.id = a.id and 
+			g.id = a.id;
+	`, {}); 
+}
 
 
 
@@ -486,7 +513,8 @@ function getListingsByAccount(params) { return psrExec(`
 	) as picture_id
 	from listing_primary_info
 	where owner_account_id = :id;
-`, params); }
+`, params); 
+}
 
 
 
@@ -822,7 +850,8 @@ function addPropertyPicture(params, auth) {
 	}
 	
 	image = new Buffer(image.slice(imageHeader.length), 'base64');
-	if(image[0] !== 0xff || image[1] !== 0xd8 || image[2] !== 0xff || !(image[3] === 0xe0 || image[3] === 0xe1)) { //Sanity check jpeg 'magic bytes'.
+	console.info('IMG', (image[3]&0xf0));
+	if(image[0] !== 0xff || image[1] !== 0xd8 || image[2] !== 0xff || (image[3]&0xf0) !== 0xe0) { //Sanity check jpeggy 'magic bytes'.
 		throw new Error('Invalid JPEG.');
 	}
 	

@@ -2,6 +2,13 @@
 /* global Promise, google, DOMContentLoadedPromise, GoogleMapLoadedPromise, loggedInAs, store, renderFromTemplate, parseQueryUrl, getJsonPromise, toggleNaturalHeight */
 "use strict";
 
+var googleMap;
+var availableMapMarkers = [];
+
+var currentSearchId = function() {
+	return parseQueryUrl().tab || 'new';
+};
+
 DOMContentLoadedPromise.then(function() { 
 	document.dispatchEvent(new Event('ceTabDataUpdated')); 
 });
@@ -12,15 +19,19 @@ document.addEventListener('ceTabDataUpdated', function() {
 	renderTabBar();
 });
 
+document.addEventListener('cePropertyDataUpdated', function() {
+	
+});
+
 function checkForExistingSearches() {
 	console.log("TODO: Load searches from API, possibly creating an initial one in the process. Don't forget to copy from new-search to whatever the ID returned is!");
 }
 
 
 
-//=============
-//   TAB BAR   
-//=============
+//=============//
+//   TAB BAR   //
+//=============//
 
 function renderTabBar() {
 	var id = store.get('my/login/id');
@@ -121,35 +132,139 @@ function attachEventsToTab(li) {
 
 
 
-//=================
-//   SEARCH PANE   
-//=================
+//===========//
+//   PANES   //
+//===========//
 
-document.addEventListener('ceTabChange', updatePaneForTabFocus);
-function updatePaneForTabFocus() {
+document.addEventListener('ceTabChange', updateFilterPane);
+function updateFilterPane() {
+	filter();
 	[].forEach.call(document.querySelectorAll('.input-row'), function(inputRow) {
 		inputRow.querySelector('script') && renderFromTemplate({
 			target: inputRow.querySelector('.inputs'), 
 			template: inputRow.querySelector('script'),
 		}, {});
 	});
+}
+
+
+document.addEventListener('cePropertyDataUpdated', loadMapMarkers);
+function loadMapMarkers() {
+	availableMapMarkers = (store.get('openListings')||[])
+		.map(function(listingId) { return store.find('property/'+listingId+'/'); })
+		.map(function(rental) {
+			return new google.maps.Marker({ //Airbnb probably uses google.maps.OverlayView
+				position: { 
+					lat: +rental.location.x,
+					lng: +rental.location.y,
+				},
+				map: null, //assigned later, by filterMapMarkers
+				title: rental.title,
+				icon: 'images/test-custom-pin.png',
+				ceMarkerData: rental,
+			});
+		});
+	filter();
+}
+
+var _mapsReady = false;
+var _filterCalled = false;
+document.addEventListener('googleMapsStarted', function() { //Delay filtering for google maps.
+	_mapsReady = true;
+	if(_filterCalled) { filter(); }
+});
+function filter() {
+	_filterCalled = true;
+	if(!_mapsReady) { return; }
+	
+	var ratings = availableMapMarkers.map(function(marker) {
+		return {marker: marker, weight:1.0};
+	}).sort(function(a,b) {
+		switch(true) {
+			case a < b: return -1;
+			case a===b: return  0;
+			case a > b: return +1;
+		}
+	});
+	
+	ratings.forEach(function(rating) {
+		if(rating.weight > 0) {
+			rating.marker.setMap(googleMap);
+		} else {
+			rating.marker.setMap(null);
+		}
+	});
 	
 	renderFromTemplate({
 		targetId: 'property-tiles',
 		templateId: 'property-tile-template',
-	}, [{}, {}, {}, {}, {}]);
+	}, ratings.map(function(rating) { 
+		var dat = rating.marker.ceMarkerData;
+		dat.ratingNumber = dat.rating === null ? 0 : dat.rating;
+		dat.ratingText = dat.rating === null ? 'no rating' : dat.rating/2+' stars';
+		console.log(dat);
+		return dat;
+	}));
+}
+
+
+
+//======================//
+//   RENT RANGE INPUT   //
+//======================//
+
+function maxOpenListing() {
+	return (store.get('openListings')||[])
+		.map(function(propertyId) { return parseFloat(
+			store.get('property/'+propertyId+'/field/monthly_rent') 
+		); })
+		.reduce(function(maxSoFar, val) { 
+			return maxSoFar < val ? val : maxSoFar; 
+		}, -Infinity);
+}
+function minOpenListing() {
+	return (store.get('openListings')||[])
+		.map(function(propertyId) { return parseFloat(
+			store.get('property/'+propertyId+'/field/monthly_rent') 
+		); })
+		.reduce(function(minSoFar, val) { 
+			return minSoFar > val ? val : minSoFar; 
+		}, +Infinity);
+}
+function binOpenListings(cfg) {
+	var listingRents = (store.get('openListings')||[])
+		.map(function(propertyId) { return parseFloat(
+			store.get('property/'+propertyId+'/field/monthly_rent') 
+		); });
+	var bins = new Array(cfg.bins);
+	for(var i=0; i<cfg.bins; i++) { bins[i]=0; }
+	var maxBin = 0;
+		
+	listingRents.forEach(function(rent) {
+		var bin = Math.floor((rent-cfg.start)/(cfg.end-cfg.start)*cfg.bins);
+		if(bin<0) { bin=0; }
+		if(bin>=cfg.bins) { bin=cfg.bins-1; }
+		++bins[bin];
+		if(bins[bin]>maxBin) { maxBin=bins[bin]; }
+	});
+	
+	return bins.map(function(bin) { return bin/maxBin; });
 }
 
 var rentRange = (function() {
 	var baselineAtPercent = 0.60;
 	var padding = 50;
+	var barHeight = 35;
 	
+	var minRange = minOpenListing();
+	var maxRange = maxOpenListing();
 	var state = {
-		range: {min:400, max:2800},
-		selected: {min: 400, max:2800},
-		bars: [0, 0, 0, 0, 14, 24, 32, 35, 32, 39, 34, 25, 16, 12, 0],
+		range: {min:minRange, max:maxRange},
+		selected: {min: minRange, max:maxRange},
+		bars: binOpenListings({start:minRange, end:maxRange, bins:15}), //[0, 0, 0, 0, 14, 24, 32, 35, 32, 39, 34, 25, 16, 12, 0],
 		context: null,
 	};
+	console.log(state.bars);
 	
 	//Helper functions to get and set the slider positions in css pixel coordinates. They are actually based on state.selected value, so the math is a bit hairy.
 	function getSliderPosition(key) {
@@ -200,10 +315,11 @@ var rentRange = (function() {
 		c.beginPath();
 		c.moveTo(padding, baseline);
 		for(var bar = 0; bar < numBars; bar++) {
-			c.lineTo(padding + Math.round(bar*barWidth) + 0.5, baseline - state.bars[bar]),
-			c.lineTo(padding + Math.round(bar*barWidth) + barWidth + 0.5, baseline - state.bars[bar]);
+			c.lineTo(padding + Math.round(bar*barWidth) + 0.5, baseline - state.bars[bar]*barHeight),
+			c.lineTo(padding + Math.round(bar*barWidth) + barWidth + 0.5, baseline - state.bars[bar]*barHeight);
 		}
-		c.lineTo(padding + numBars*barWidth + barWidth, baseline+state.bars[numBars]);
+		c.lineTo(padding + numBars*barWidth + barWidth, baseline+state.bars[numBars]*barHeight);
+		c.lineTo(padding + (numBars-1)*barWidth + barWidth, baseline); //Why is there a -1 needed here?
 		
 		c.strokeStyle = '#979797', c.lineWidth = 2;
 		c.fillStyle = '#d8d8d8';
@@ -301,7 +417,6 @@ DOMContentLoadedPromise.then(function() {
 
 
 
-var googleMap;
 GoogleMapLoadedPromise.then(function() {
 	//Use the native grab cursor if available.
 	var nativeGrab = function() {
@@ -311,8 +426,8 @@ GoogleMapLoadedPromise.then(function() {
 	}();
 	
 	googleMap = new google.maps.Map(document.getElementById('search-results-map'), {
-		center: { lat:43.6532, lng:-79.3832 },
-		zoom: 14,
+		center: { lat:49.2827, lng:-123.1207 },
+		zoom: 11,
 		draggableCursor: nativeGrab?'grab':undefined, //The default cursor is really tiny here.
 		draggingCursor: nativeGrab?'grabbing':undefined,
 	});
@@ -331,4 +446,27 @@ DOMContentLoadedPromise.then(function() {
 	
 	document.querySelector('#toggle-filters').addEventListener('click', 
 		toggleNaturalHeight.bind(0, document.querySelector('#more-filters')) );
+});
+
+
+
+//=======================//
+//   SEARCH DATA LOGIC   //
+//=======================//
+
+Promise.all([
+	DOMContentLoadedPromise,
+	getJsonPromise('get', '/api/0.1/openListings')
+]).then(function(res) {
+	var properties = res[1];
+	
+	store.set('openListings', properties.map(function(p) {return p.id;}));
+	
+	properties.forEach(function(property) {
+		Object.keys(property).forEach(function(key) {
+			store.set('property/'+property.id+'/field/'+key, property[key]);
+		});
+	});
+	
+	document.dispatchEvent(new Event('cePropertyDataUpdated')); 
 });

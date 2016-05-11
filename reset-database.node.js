@@ -14,11 +14,16 @@ const sqlStatementLogging = false; //Print out each statement as it's queued to 
 
 //Generate a hard-to-guess user ID. In this setup script, an ID may be passed to generate the same ID twice in a run.
 const crypto = require('crypto');
-const dbId = refKey=>_dbIds[refKey]||(_dbIds[refKey] =
-	Array.from(
-		new Uint32Array(new Uint8Array(crypto.randomBytes(4*3)).buffer), 
-		s=>('00000'+s.toString(36)).slice(-6)
-	).join('') );
+const randomIds = false;
+const numIdsGenerated = 0;
+let _randStr = 'k9jkufp3q65di56uxzm0ojsdw4916bmlobakdet3s28r537gei7ntny4esxuvj4dchkcigg7xzjzmez36qeb7moy2zi12vi7'.split(''); //Loop over this random string, generating deterministic IDs so resource identifiers stay the same across DB resets.
+const dbId = !randomIds ? 
+	refKey => _dbIds[refKey] || (_dbIds[refKey] = Array.apply(null, Array(20)).map((()=>(_randStr.push(_randStr.shift()),_randStr[0]))).join('')) :
+	refKey => _dbIds[refKey] || (_dbIds[refKey] =
+		Array.from(
+			new Uint32Array(new Uint8Array(crypto.randomBytes(4*3)).buffer), 
+			s=>('00000'+s.toString(36)).slice(-6)
+		).join('') );
 const _dbIds = {}; //Cache; filled in by dbId. This lets us insert data dependant on an ID without having to query for it. Very importantly, this method isn't used by the API server.
 
 const sql = require('mysql2');
@@ -298,7 +303,20 @@ psFunc('ping')
 		('${dbId('lst7')}', '${dbId('acc0')}', :now, 'Brand \\"new\\" townhome in Kitslano',                           'it has a nice entrance',                    '3200.00', st_geomFromText('point(49.28322 -123.12454)'), 'apartment', 'private entrance', true,                null,     '2015-12-18',       'available',          'personal'),
 		('${dbId('lst8')}', '${dbId('acc0')}', :now, 'New condo in Coquitlam with great amenities and new appliances', 'it has a den',                              '1900.00', st_geomFromText('point(49.28576 -123.12262)'), 'apartment', 'shared entrance',  false,               null,     '2015-01-01',       'available',          null),
 		('${dbId('lst9')}', '${dbId('acc0')}', :now, 'Fully furnished basement suite with washer and dryer',           'it has 7.1 surround sound capable theater',  '952.73', st_geomFromText('point(49.27998 -123.12382)'), 'apartment', null,               true,                null,     '2015-12-18',       'available',          null);
-		
+	
+	insert into listing_pictures
+		(id,                   picture_id)
+	values
+		('zi12vi7k9jkufp3q65di', '6gbooa2xbbmdu8quxg'),
+		('i7ntny4esxuvj4dchkci', 'x03mz70dmnrhtilibn'),
+		('hkcigg7xzjzmez36qeb7', 'auoii3repvw37i6nwo'),
+		('bakdet3s28r537gei7nt', 'ktcyy2bciv23wsmr6j'),
+		('56uxzm0ojsdw4916bmlo', '4kgyp4qafdm49ipwub'),
+		('56uxzm0ojsdw4916bmlo', 'h1eo014452xy1qor1s'),
+		('56uxzm0ojsdw4916bmlo', 'l0yfrt4parcinvx6td'),
+		('37gei7ntny4esxuvj4dc', '9212fmgbvdslbwdoo0'),
+		('37gei7ntny4esxuvj4dc', 'b1wlvcrpqpk1tioxrp');
+	
 	insert into listing_desc
 		(id,                listing_description_full,                                   square_feet, year_built, listing_condition, near)
 	values

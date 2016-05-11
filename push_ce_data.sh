@@ -16,7 +16,7 @@ echo
 
 echo "sending static website assets"
 #Transfer over the static assets. Exclude the static/images/uploaded folder, it's a hack for not uploading uploaded images to aws.
-rsync --info=progress2 --copy-links --update --delete --recursive static/ ce1:~/cityecho/static/ --exclude images/uploaded
+rsync --info=progress2 --copy-links --update --delete --recursive static/ ce1:~/cityecho/static/ --exclude images/image_cache
 echo "all done"
 echo
 echo "api logs, on the server, are at: sudo journalctl --follow -u ce-api"

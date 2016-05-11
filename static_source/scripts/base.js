@@ -83,6 +83,13 @@ var store = (function() {
 				.filter(function(path) { return path.slice(0,pathBit.length) === pathBit; })
 				.map(function(path) { return {'path':path, 'value':accessors.get(path)}; });
 		},
+		find: function(pathBit) {
+			var found = {};
+			Object.keys(localStorage)
+				.filter(function(path) { return path.slice(0,pathBit.length) === pathBit; })
+				.forEach(function(path) { found[path.split('/').pop()] = accessors.get(path); });
+			return found;
+		},
 		clear: function(pathBit) {
 			pathBit = new RegExp('^'+pathBit);
 			Object.keys(localStorage)

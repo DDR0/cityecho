@@ -380,7 +380,6 @@ if(currentPlaceId() !== 'new') {
 		getJsonPromise('get', '/api/0.1/getListingById?id=' + currentPlaceId())
 	])
 	.then(function(values) {
-		console.log(values[1]);
 		var listingData = values[1];
 		
 		document.body.setAttribute('edit-mode', 
