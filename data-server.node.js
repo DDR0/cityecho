@@ -815,6 +815,7 @@ function createAccount(params) {
 					newId: newDatabaseId(),
 					email: params.email,
 					password: hashedPass,
+					now: new Date,
 				} ) )
 			.then(()=>getLoginToken(params))
 			.then(loginToken => {
