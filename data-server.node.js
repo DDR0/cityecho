@@ -143,26 +143,34 @@ const psrExec = (query, params)=>{
 	massageParamsIn(params);
 	return new Promise((resolve, reject)=>{
 		conf.db.logQueries && log.info({query, params:params||{}, type:'read'}, 'sql query');
-		conRead.execute(query, params, (e,val)=>e ? reject(e) : resolve(val) );
+		try {
+			conRead.execute(query, params, (e,val)=>e ? reject(e) : resolve(val) );
+		} catch(e) { reject(e); }
 	});
 };
 const psrFunc = func=>{
 	return new Promise((resolve, reject)=>{
 		conf.db.logQueries && log.info({func, type:'read'}, `sql funcion`);
-		conRead[func]((e,val)=>e ? reject(e) : resolve(val) );
+		try {
+			conRead[func]((e,val)=>e ? reject(e) : resolve(val) );
+		} catch(e) { reject(e); }
 	});
 };
 const pswExec = (query, params)=>{
 	return new Promise((resolve, reject)=>{
 		massageParamsIn(params);
 		conf.db.logQueries && log.info({query, params:params||{}, type:'write'}, 'sql query');
-		conWrite.execute(query, params, (e,val)=>e ? reject(e) : resolve(val) );
+		try {
+			conWrite.execute(query, params, (e,val)=>e ? reject(e) : resolve(val) );
+		} catch(e) { reject(e); }
 	});
 };
 const pswFunc = func=>{
 	return new Promise((resolve, reject)=>{
 		conf.db.logQueries && log.info({func, type:'write'}, `sql funcion`);
-		conWrite[func]((e,val)=>e ? reject(e) : resolve(val) );
+		try {
+			conWrite[func]((e,val)=>e ? reject(e) : resolve(val) );
+		} catch(e) { reject(e); }
 	});
 };
 
@@ -704,14 +712,24 @@ function _setSingleListingValue(params, auth) {
 
 function createListing(params, auth) {
 	log.info({params, auth}, 'creating new listing');
-	checkRequiredParamsExist(params, { 
-		'listing_title':true, 
-		'monthly_rent':true, 
-		'lat':true, 
-		'lng':true, 
-		'type_of_rental':true, 
-	});
 	
+	//required parameters
+	checkRequiredParamsExist(params, { 
+		'type_of_rental':true, 
+		'listing_title':true, //generated client-side
+		'monthly_rent':true, 
+		'location':true,
+		'image':true,
+	});
+	checkRequiredParamsExist(params.location, {x:true, y:true});
+	
+	//optional parameters
+	params.address = params.address || null;
+	params.city = params.city || null;
+	params.province = params.province || null;
+	params.postal_code = params.postal_code || null;
+	
+	//generated parameters
 	params.newId = newDatabaseId();
 	params.ownerId = auth.id;
 	params.now = new Date();
@@ -719,11 +737,13 @@ function createListing(params, auth) {
 	var initialRowsCreated = false;
 	return pswExec(`
 		insert into listing_primary_info
-			(id,     owner_account_id, creation_date, monthly_rent,  type_of_rental,  lat,  lng)
+			(id,     owner_account_id, creation_date, listing_title,  monthly_rent,  type_of_rental,  
+			location)
 		values
-			(:newId, :ownerId,         :now,          :monthly_rent, :type_of_rental, :lat, :lng);
+			(:newId, :ownerId,         :now,          :listing_title, :monthly_rent, :type_of_rental, 
+			st_geomFromText('point(${parseFloat(params.location.x)} ${parseFloat(params.location.y)})') );
 	`, params)
-	.then(r=>initialRowsCreated = !!r.affectedRows)
+	.then(r=>initialRowsCreated = assertTruthy(r.affectedRows))
 	.then(Promise.all([
 		pswExec(`
 			insert into listing_application_documents (id) values (:newId);
@@ -738,11 +758,15 @@ function createListing(params, auth) {
 			insert into listing_amenities (id) values (:newId);
 		`, params),
 		pswExec(`
-			insert into listing_address (id) values (:newId);
+			insert into listing_address 
+				(id,     address,  city,  province,  postal_code) 
+			values 
+				(:newId, :address, :city, :province, :postal_code);
 		`, params),
 		pswExec(`
 			insert into listing_desc (id) values (:newId);
 		`, params),
+		addPropertyPicture({id:params.newId, image:params.image}, auth),
 	]) )
 	.then(res => {
 		if(!res || !initialRowsCreated) { throw new Error('Could not create property.'); }

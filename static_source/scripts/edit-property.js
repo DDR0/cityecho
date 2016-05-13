@@ -1,5 +1,5 @@
 /* eslint-env browser */
-/* global Promise, google, Pikaday, eventPromise, DOMContentLoadedPromise, loggedInAs, store, parseQueryUrl, getJsonPromise */
+/* global Promise, google, Pikaday, eventPromise, DOMContentLoadedPromise, loggedInAs, store, parseQueryUrl, getJsonPromise, getPlaceComponent */
 "use strict";
 
 
@@ -363,13 +363,6 @@ DOMContentLoadedPromise.then(function() {
 		});
 	});
 });
-
-
-
-//Search a place's address_components for a matching primary type, and return the address_component.
-function getPlaceComponent(googlePlace, type) {
-	return googlePlace.address_components.filter(function(addr_obj) { return addr_obj.types[0] === type; }).pop(); 
-}
 
 
 
