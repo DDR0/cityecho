@@ -14,17 +14,17 @@ DOMContentLoadedPromise.then(function() {
 		var data = {};
 		
 		data.type_of_rental = (document.querySelector('input[name="property-type"]:checked')||{}).value;
-		if(!data.type_of_rental) { throw new Error('no property'); }
+		if(!data.type_of_rental) { throw new Error('no property selected'); }
 		
 		data.type_of_space = (document.querySelector('input[name="space-type"]:checked')||{}).value;
-		if(!data.type_of_space) { throw new Error('no space'); }
+		if(!data.type_of_space) { throw new Error('no space selected'); }
 		
 		data.monthly_rent = document.getElementById('rent').value;
-		if(!data.monthly_rent) { throw new Error('no rent'); }
+		if(!data.monthly_rent) { throw new Error('no rent given'); }
 		
 		var gettingLocationData = new Promise(function(resolve, reject) {
 			var placeAddress = streetAddressAutocomplete.getPlace();
-			if(!placeAddress) { return reject(new Error('no address')); }
+			if(!placeAddress) { return reject(new Error('no address searched')); }
 			
 			var c;
 			c = document.getElementById('street-address-search').value;
@@ -52,7 +52,7 @@ DOMContentLoadedPromise.then(function() {
 		
 		var gettingImageUrl = new Promise(function loadImage(resolve, reject) {
 			var image = document.getElementById('image').files[0];
-			if(!image) { return reject(new Error('no image')); }
+			if(!image) { return reject(new Error('no image selected')); }
 			var reader = new FileReader();
 			reader.addEventListener('load', function() {
 				var image = document.createElement('img');
@@ -73,8 +73,12 @@ DOMContentLoadedPromise.then(function() {
 		})
 		.then(function(response) {
 			if(!response.id) { throw new Error('Place could not be created.'); }
-			document.location.href = '/edit-property?id=' + response.id
+			document.location.href = '/edit-property?id=' + response.id;
 		});
 		
 	});
+});
+
+window.addEventListener('error', function(error) {
+	alert(error.message); 
 });

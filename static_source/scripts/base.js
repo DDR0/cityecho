@@ -17,7 +17,7 @@ var GoogleMapLoadedPromise = new Promise(function(resolve) { window.initGoogleMa
 // Returns a function, that, as long as it continues to be invoked, will not
 // be triggered. The function will be called after it stops being called for
 // N milliseconds. If `immediate` is passed, trigger the function on the
-// leading edge, instead of the trailing. (From underscore.js; modified.)
+// leading edge, instead of the trailing. (Modified; from underscore.js.)
 function debounce(wait, func, immediate) {
 	var timeout;
 	return function() {
@@ -212,6 +212,10 @@ function renderFromTemplate(options, data) {
 				);
 			}
 		});
+		
+		if(templateObj.text) {
+			elem.appendChild(document.createTextNode(datum[templateObj.text.field]));
+		}
 		
 		if (templateObj.field || templateObj.category) {
 			if (!templateObj.field) throw new Error('Template missing "field" for element at '+path+'.');

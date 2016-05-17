@@ -1,5 +1,5 @@
 /* eslint-env browser */
-/* global Promise, google, DOMContentLoadedPromise, GoogleMapLoadedPromise, loggedInAs, store, renderFromTemplate, parseQueryUrl, getJsonPromise, toggleNaturalHeight */
+/* global Promise, google, debounce, DOMContentLoadedPromise, GoogleMapLoadedPromise, loggedInAs, store, renderFromTemplate, parseQueryUrl, getJsonPromise, toggleNaturalHeight */
 "use strict";
 
 var googleMap;
@@ -147,24 +147,50 @@ function updateFilterPane() {
 	});
 }
 
-
 document.addEventListener('cePropertyDataUpdated', loadMapMarkers);
-function loadMapMarkers() {
+function loadMapMarkers() {	
 	availableMapMarkers = (store.get('openListings')||[])
 		.map(function(listingId) { return store.find('property/'+listingId+'/'); })
 		.map(function(rental) {
-			return new google.maps.Marker({ //Airbnb probably uses google.maps.OverlayView
+			var marker = { //Airbnb probably uses google.maps.OverlayView
+				map: null, //Filled in later if the marker is to be displayed on the map.
+				optimized: false, //Markers sometimes have faint lines through them if optimization is enabled. I guess the browser is rendering the icons to tiles, and then displaying the tiles on the map. On high-dpi screens, this fails at the seams where the tiles meet because the browsers interpolate between the tile pixel (a solid colour, where our markers have been rendered) and transparent, the off-tile color.
 				position: { 
 					lat: +rental.location.x,
 					lng: +rental.location.y,
 				},
-				map: null, //assigned later, by filterMapMarkers
-				title: rental.title,
-				icon: 'images/test-custom-pin.png',
+				icon: {},
 				ceMarkerData: rental,
+			};
+			var showIcon = Math.random() < 0.5;
+			
+			marker.ceSetIcon = drawMapMarker.bind(0,marker);
+			marker.ceSetIcon(100, showIcon, false);
+			
+			var googleMarker = new google.maps.Marker(marker);
+			googleMarker.addListener('click', function() {
+				window.location.href = '/property-details?id=' + rental.id;
 			});
+			googleMarker.addListener('mouseover', function() {
+				marker.ceSetIcon(100, showIcon, true);
+				googleMarker.setIcon(marker.icon);
+			});
+			googleMarker.addListener('mouseout', function() {
+				marker.ceSetIcon(100, showIcon, false);
+				googleMarker.setIcon(marker.icon);
+			});
+			
+			googleMarker.ceSetMapIfChanged = function(newMap) {
+				if(newMap !== marker.map) {
+					marker.map = newMap;
+					googleMarker.setMap(newMap);
+				}
+			};
+			
+			return googleMarker;
 		});
-	filter();
+		
+	filter(); //Now that we've got map markers, run the initial filter on them. This usually displays everything.
 }
 
 var _mapsReady = false;
@@ -173,12 +199,22 @@ document.addEventListener('googleMapsStarted', function() { //Delay filtering fo
 	_mapsReady = true;
 	if(_filterCalled) { filter(); }
 });
-function filter() {
+var filter = debounce(10, function filter() {
 	_filterCalled = true;
 	if(!_mapsReady) { return; }
 	
 	var ratings = availableMapMarkers.map(function(marker) {
-		return {marker: marker, weight:1.0};
+		var weight = 0;
+		var dat = marker.ceMarkerData;
+		
+		//under rent: -10pts/$100
+		//over rent: -10pts/$100
+		if(+dat.monthly_rent < rentRange.state.selected.min) {
+			weight -= (rentRange.state.selected.min - +dat.monthly_rent)/10; } 
+		if(+dat.monthly_rent > rentRange.state.selected.max) {
+			weight -= (+dat.monthly_rent - rentRange.state.selected.max)/10; } 
+		
+		return {marker:marker, weight:weight};
 	}).sort(function(a,b) {
 		switch(true) {
 			case a < b: return -1;
@@ -188,23 +224,89 @@ function filter() {
 	});
 	
 	ratings.forEach(function(rating) {
-		if(rating.weight > 0) {
-			rating.marker.setMap(googleMap);
+		if(rating.weight >= 0) {
+			rating.marker.ceSetMapIfChanged(googleMap);
 		} else {
-			rating.marker.setMap(null);
+			rating.marker.ceSetMapIfChanged(null);
 		}
 	});
 	
 	renderFromTemplate({
 		targetId: 'property-tiles',
 		templateId: 'property-tile-template',
-	}, ratings.map(function(rating) { 
-		var dat = rating.marker.ceMarkerData;
-		dat.ratingNumber = dat.rating === null ? 0 : dat.rating;
-		dat.ratingText = dat.rating === null ? 'no rating' : dat.rating/2+' stars';
-		console.log(dat);
-		return dat;
-	}));
+	}, ratings
+		.filter(function(rating) { return rating.weight >= 0; })
+		.map(function(rating) { 
+			var dat = rating.marker.ceMarkerData;
+			dat.ratingNumber = dat.rating === null ? 0 : dat.rating;
+			dat.ratingText = dat.rating === null ? 'no rating' : dat.rating/2+' stars';
+			dat.rentText = '$' + dat.monthly_rent.split('.')[0] + ' / Mo';
+			//console.log(dat);
+			return dat;
+		})
+	);
+});
+
+function drawMapMarker(marker, matchPercentage, showImportantIcon, highlight) {
+	var height = 50;
+	var margin = 2;
+	var dollarFont = "bold 22px sans";
+	var numberFont = "bold 24px sans";
+	
+	var c = document.createElement('canvas').getContext('2d');
+	
+	c.font = numberFont; //12px sans, explicitly scaled for the high dpi canvas.
+	c.canvas.width = c.measureText(marker.ceMarkerData.monthly_rent).width + showImportantIcon*10;
+	c.canvas.height = height + height/5;
+	
+	//Pin Background
+	c.beginPath();
+	c.moveTo(0+margin, 0+margin);
+	c.lineTo(c.canvas.width-margin, 0+margin);
+	c.lineTo(c.canvas.width-margin, height-margin);
+	c.lineTo(c.canvas.width/2+height/5, height-margin);
+	c.lineTo(c.canvas.width/2, height+height/5-margin);
+	c.lineTo(c.canvas.width/2-height/5, height-margin);
+	c.lineTo(0+margin, height-margin);
+	c.lineTo(0+margin, 0+margin);
+	c.shadowBlur = 2;
+	c.shadowColor = 'black';
+	c.fillStyle = highlight ? '#f67' : '#e56';
+	c.fill();
+	c.shadowBlur = 0;
+	
+	//Pin Text
+	c.fillStyle = '#fff';
+	c.font = dollarFont;
+	c.fillText('$', 12, 30);
+	c.font = numberFont;
+	c.fillText(parseInt(marker.ceMarkerData.monthly_rent), 27, 35);
+	
+	//Pin "Zap" Icon
+	if(showImportantIcon) {
+		c.translate(c.canvas.width-17,26);
+		c.rotate(0.1);
+		c.scale(3,3*2.5);
+		
+		c.beginPath();
+		c.moveTo(0,0);
+		c.lineTo(1,0);
+		c.lineTo(0,1);
+		c.lineTo(0,0);
+		c.lineTo(-1,0);
+		c.lineTo(0,-1);
+		c.lineTo(0,0);
+		c.fillStyle = '#FCD97F';
+		c.strokeStyle = '#FCD97F';
+		c.lineWidth = 0.4;
+		c.fill();
+		c.stroke();
+	}
+	
+	marker.icon = {
+		url: c.canvas.toDataURL(),
+		scaledSize: new google.maps.Size(c.canvas.width/2, c.canvas.height/2), //Scale for high-dpi monitors. Works on FF but not Chromium.
+	};
 }
 
 
@@ -258,13 +360,13 @@ var rentRange = (function() {
 	
 	var minRange = minOpenListing();
 	var maxRange = maxOpenListing();
+	
 	var state = {
 		range: {min:minRange, max:maxRange},
-		selected: {min: minRange, max:maxRange},
+		selected: {min:minRange, max:maxRange}, //defineProperty here, so if they're changed they're propagated to the canvas element and the change event is fired.
 		bars: binOpenListings({start:minRange, end:maxRange, bins:15}), //[0, 0, 0, 0, 14, 24, 32, 35, 32, 39, 34, 25, 16, 12, 0],
 		context: null,
 	};
-	console.log(state.bars);
 	
 	//Helper functions to get and set the slider positions in css pixel coordinates. They are actually based on state.selected value, so the math is a bit hairy.
 	function getSliderPosition(key) {
@@ -298,7 +400,9 @@ var rentRange = (function() {
 			state[key] = values[key];
 		});
 		render();
+		filter();
 	}
+	
 	function render() {
 		if(state.context === null) return;
 		var c = state.context;
@@ -399,12 +503,13 @@ var rentRange = (function() {
 		
 		setSliderPosition(closerSlider, event.offsetX);
 		render();
+		filter();
 		
 		event.stopPropagation(); 
 		event.preventDefault();
 	}
 	
-	return { set:set, render:render, handleTo:handleTo };
+	return { set:set, render:render, handleTo:handleTo, state:state, };
 })();
 
 DOMContentLoadedPromise.then(function() {
@@ -427,7 +532,7 @@ GoogleMapLoadedPromise.then(function() {
 	
 	googleMap = new google.maps.Map(document.getElementById('search-results-map'), {
 		center: { lat:49.2827, lng:-123.1207 },
-		zoom: 11,
+		zoom: 14,
 		draggableCursor: nativeGrab?'grab':undefined, //The default cursor is really tiny here.
 		draggingCursor: nativeGrab?'grabbing':undefined,
 	});

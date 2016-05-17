@@ -346,7 +346,7 @@ ${file('_header.html')}
 					<div id="property-tiles"></div>
 					<script id="property-tile-template" type="text/template">
 						{ type:'div', attrs:{class:'picture-display'}, children:[
-							{ type:'span', attrs:{class:'cost'}, children:["$1400 / Mo."] },
+							{ type:'span', attrs:{class:'cost'}, text:{field:'rentText'} },
 							{ type:'button', attrs:{class:'favourite'}, children:[
 								{ type:'img', attrs:{alt:'favourite', src:"/images/icons/heart.min.svg"} },
 							] },
