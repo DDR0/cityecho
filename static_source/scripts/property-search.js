@@ -250,13 +250,12 @@ var filter = debounce(10, function filter() {
 function drawMapMarker(marker, matchPercentage, showImportantIcon, highlight) {
 	var height = 50;
 	var margin = 2;
-	var dollarFont = "bold 22px sans";
 	var numberFont = "bold 24px sans";
 	
 	var c = document.createElement('canvas').getContext('2d');
 	
 	c.font = numberFont; //12px sans, explicitly scaled for the high dpi canvas.
-	c.canvas.width = c.measureText(marker.ceMarkerData.monthly_rent).width + showImportantIcon*10;
+	c.canvas.width = c.measureText('$'+parseInt(marker.ceMarkerData.monthly_rent)).width + showImportantIcon*15 + 15*2;
 	c.canvas.height = height + height/5;
 	
 	//Pin Background
@@ -277,10 +276,8 @@ function drawMapMarker(marker, matchPercentage, showImportantIcon, highlight) {
 	
 	//Pin Text
 	c.fillStyle = '#fff';
-	c.font = dollarFont;
-	c.fillText('$', 12, 30);
 	c.font = numberFont;
-	c.fillText(parseInt(marker.ceMarkerData.monthly_rent), 27, 35);
+	c.fillText('$'+parseInt(marker.ceMarkerData.monthly_rent), 15, 35);
 	
 	//Pin "Zap" Icon
 	if(showImportantIcon) {
