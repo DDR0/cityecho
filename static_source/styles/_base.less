@@ -22,6 +22,7 @@ html {
 }
 *, *:before, *:after {
 	box-sizing: inherit;
+	max-height: 999999px; //Disable "font boosting" on Chrome, where it makes some text significantly larger to boost readability. (On our site, this has the opposite effect.) Font boosting only is applied to elements which are fully automatically heighted, so by setting a max-height on everything no element is ever boosted.
 }
 
 
