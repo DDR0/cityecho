@@ -1,5 +1,5 @@
 /* eslint-env browser */
-/* global Promise, google, debounce, DOMContentLoadedPromise, GoogleMapLoadedPromise, loggedInAs, store, renderFromTemplate, parseQueryUrl, getJsonPromise, toggleNaturalHeight */
+/* global Promise, google, debounce, DOMContentLoadedPromise, GoogleMapLoadedPromise, loggedInAs, store, renderFromTemplate, parseQueryUrl, getJsonPromise, toggleNaturalHeight, Pikaday */
 "use strict";
 
 var googleMap;
@@ -136,19 +136,27 @@ function attachEventsToTab(li) {
 //   PANES   //
 //===========//
 
-document.addEventListener('ceTabChange', updateFilterPane);
-function updateFilterPane() {
+document.addEventListener('ceTabChange', function updateFilterPane() {
 	filter();
+	
 	[].forEach.call(document.querySelectorAll('.input-row'), function(inputRow) {
 		inputRow.querySelector('script') && renderFromTemplate({
 			target: inputRow.querySelector('.inputs'), 
 			template: inputRow.querySelector('script'),
 		}, {});
 	});
-}
+	
+	var dateInputs = document.querySelectorAll('input[type=pikadate]');
+	[].forEach.call(dateInputs, function(dateInput) {
+		dateInput.pikaday = new Pikaday({ 
+			field: dateInput, 
+			minDate: new Date(), 
+			numberOfMonths: 2,//+(innerWidth>1175),
+		});
+	});	
+});
 
-document.addEventListener('cePropertyDataUpdated', loadMapMarkers);
-function loadMapMarkers() {	
+document.addEventListener('cePropertyDataUpdated', function loadMapMarkers() {	
 	availableMapMarkers = (store.get('openListings')||[])
 		.map(function(listingId) { return store.find('property/'+listingId+'/'); })
 		.map(function(rental) {
@@ -191,7 +199,7 @@ function loadMapMarkers() {
 		});
 		
 	filter(); //Now that we've got map markers, run the initial filter on them. This usually displays everything.
-}
+});
 
 var _mapsReady = false;
 var _filterCalled = false;
@@ -206,6 +214,8 @@ var filter = debounce(10, function filter() {
 	var ratings = availableMapMarkers.map(function(marker) {
 		var weight = 0;
 		var dat = marker.ceMarkerData;
+		
+		//TODO: Include (and call) filter function here.
 		
 		//under rent: -10pts/$100
 		//over rent: -10pts/$100

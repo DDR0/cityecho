@@ -113,11 +113,14 @@ hr {
 		flex: 0 0 140px;
 		letter-spacing: 0.3px;
 	}
-	input {
+	input, select {
 		border: solid 1px #979797;
 		padding: 6px;
 		font-size: @font-small;
 		letter-spacing: 0.5px;
+	}
+	select {
+		padding: 5px; //Selects are apparently naturally 2px taller than inputs.
 	}
 	.input-row {
 		border-bottom: 2px solid #dedede;
@@ -145,10 +148,19 @@ hr {
 		&[show-initially-rows="2"] {
 			height: 2 * 28px;
 		}
+		&[show-initially-rows="1-labelled-select"] {
+			height: 46px;
+		}
+	}
+	label.of-box, label.of-checkbox {
+		font-size: @font-small;
+		vertical-align: top;
+	}
+	label.of-box > input, label.of-box > select {
+		width: 100%;
 	}
 	label.of-checkbox {
 		display: inline-flex;
-		font-size: @font-small;
 		align-items: center;
 		text-align: left;
 		white-space: pre-line;

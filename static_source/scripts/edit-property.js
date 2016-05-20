@@ -113,7 +113,7 @@ DOMContentLoadedPromise.then(function() {
 		dateInput.pikaday = new Pikaday({ 
 			field: dateInput, 
 			minDate: new Date(), 
-			numberOfMonths: 2+(innerWidth>1175),
+			numberOfMonths: 2,//+(innerWidth>1175),
 		});
 	});
 	
