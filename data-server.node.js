@@ -461,6 +461,14 @@ const actions = Object.freeze({
 		POST: {authed:true, action:addPropertyPicture},
 		DELETE: {authed:true, action:deletePropertyPicture},
 	},
+	
+	propertySearch: {
+		GET: {authed:false, action:getPropertySearch},
+	},
+	myPropertySearches: {
+		GET: {authed:true, action:getMyPropertySearches},
+	},
+		
 });
 if('toString' in actions) {
 	throw new Error('Can\'t start server: The “actions” map contains some built-in properties, such as toString, which could probably be used to exfilterate data. Please make sure that window.actions has no prototype.');
@@ -563,108 +571,8 @@ function getListingById(params) {
 
 
 //A list of database fields the user may edit.
-const fieldDatabaseTable = (category, field) => ({ //proto must be null or else built-in objects would be allowed to be looked up
-	__proto__: null,
-	'account': {
-		__proto__: null,
-		'name': 'accounts',
-		'email': 'accounts',
-	},
-	'listing': {
-		__proto__: null,
-		'creation_date':               'listing_primary_info',
-		'listing_title':               'listing_primary_info',
-		'listing_description_summary': 'listing_primary_info',
-		'monthly_rent':                'listing_primary_info',
-		'monthly_rent_currency':       'listing_primary_info',
-		'location':                    'listing_primary_info',
-		'type_of_rental':              'listing_primary_info',
-		'type_of_space':               'listing_primary_info',
-		'available_not_taken':         'listing_primary_info',
-		'available_on':                'listing_primary_info',
-		'available_until':             'listing_primary_info',
-		'for_sale':                    'listing_primary_info',
-		'status_change_date':          'listing_primary_info',
-		'status_change_target':        'listing_primary_info',
-		'management_type':             'listing_primary_info',
-		'floor_number':                'listing_primary_info',
-		'unit_number':                 'listing_primary_info',
-		'showing_times':               'listing_primary_info',
-		'listing_description_full':    'listing_desc',
-		'square_feet':                 'listing_desc',
-		'square_feet_breakdown':       'listing_desc',
-		'year_built':                  'listing_desc',
-		'listing_condition':           'listing_desc',
-		'smart_home':                  'listing_desc',
-		'green_building':              'listing_desc',
-		'near':                        'listing_desc',
-		'address':                     'listing_address',
-		'city':                        'listing_address',
-		'province':                    'listing_address',
-		'postal_code':                 'listing_address',
-		'furnishings':                 'listing_amenities',
-		'laundry':                     'listing_amenities',
-		'parking_spots':               'listing_amenities',
-		'parking_type':                'listing_amenities',
-		'storage':                     'listing_amenities',
-		'heating_type':                'listing_amenities',
-		'cooling_type':                'listing_amenities',
-		'kitchen_type':                'listing_amenities',
-		'bedrooms':                    'listing_amenities',
-		'home_office':                 'listing_amenities',
-		'full_bathrooms':              'listing_amenities',
-		'half_bathrooms':              'listing_amenities',
-		'shared_bathroom':             'listing_amenities',
-		'bathtub':                     'listing_amenities',
-		'fireplace':                   'listing_amenities',
-		'dishwasher':                  'listing_amenities',
-		'gym':                         'listing_amenities',
-		'pool':                        'listing_amenities',
-		'hot_tub':                     'listing_amenities',
-		'yard':                        'listing_amenities',
-		'patio':                       'listing_amenities',
-		'balcony':                     'listing_amenities',
-		'wheelchair_accessible':       'listing_amenities',
-		'other_amenities':             'listing_amenities',
-		'lease_length_months_min':     'listing_lease_terms',
-		'lease_length_months_max':     'listing_lease_terms',
-		'utility':                     'listing_lease_terms',
-		'included_in_rent':            'listing_lease_terms',
-		'included_in_rent_other':      'listing_lease_terms',
-		'security_deposit':            'listing_lease_terms',
-		'security_deposit_currency':   'listing_lease_terms',
-		'pet_deposit':                 'listing_lease_terms',
-		'pet_deposit_currency':        'listing_lease_terms',
-		'move_in_fee':                 'listing_lease_terms',
-		'move_in_fee_currency':        'listing_lease_terms',
-		'other_fees':                  'listing_lease_terms',
-		'other_fees_currency':         'listing_lease_terms',
-		'other_fees_description':      'listing_lease_terms',
-		'payment_echopay':             'listing_lease_terms',
-		'payment_manual':              'listing_lease_terms',
-		'payment_echopay_id':          'listing_lease_terms',
-		'coapply':                     'listing_lease_terms',
-		'telecom_wifi':                'listing_lease_terms',
-		'telecom_cable':               'listing_lease_terms',
-		'special_discount':            'listing_lease_terms',
-		'special_discount_expires':    'listing_lease_terms',
-		'pets_allowed':                'listing_house_rules',
-		'smoking_allowed_inside':      'listing_house_rules',
-		'roommate_ok':                 'listing_house_rules',
-		'sublease_ok':                 'listing_house_rules',
-		'airbnb_ok':                   'listing_house_rules',
-		'parties_ok':                  'listing_house_rules',
-		'noise_level':                 'listing_house_rules',
-		'seniors_only':                'listing_house_rules',
-		'tenant_resume':               'listing_application_documents',
-		'id_copy':                     'listing_application_documents',
-		'personal_references':         'listing_application_documents',
-		'credit_report':               'listing_application_documents',
-		'letter_of_employment':        'listing_application_documents',
-		'pay_stub':                    'listing_application_documents',
-		'tenant_insurance':            'listing_application_documents',
-	},
-}[category]||{})[field];
+const fieldDatabaseTable = (category, field) => 
+	(conf.individuallySettableFields[category]||{})[field];
 
 function setSingleValue(params, auth) {
 	log.info({params, auth}, 'setting single value');
@@ -682,7 +590,20 @@ function setSingleValue(params, auth) {
 	} else if(params.category === 'listing') {
 		return _setSingleListingValue(params, auth);
 	} else {
-		throw new Error(`Category "${params.category}" is unknown.`);
+		const tableName = fieldDatabaseTable(params.category, params.field);
+		const fieldName = params.field;
+		if(!tableName) { throw new Error(`Unknown category/field: ${params.category}/${params.field}. If this is unexpected, try adding an entry to fieldDatabaseTable.`); }
+		//tableName and fieldName are now trusted, tableName would have been undefined if either didn't exist.
+		
+		return pswExec(`
+			update ${tableName}
+			set ${fieldName} = :value
+			where id = :id and owner_account_id = :owner_account_id;
+		`, {
+			id: params.id||null,
+			owner_account_id: auth.id||null,
+			value: params.value,
+		});
 	}
 }
 
@@ -933,3 +854,45 @@ function deletePropertyPicture(params, auth) {
 	})
 	.then((r)=>({success:!!r.affectedRows}));
 }
+
+
+
+function getPropertySearch(params, auth) {
+	return psrExec(`
+		select 
+			id, owner_account_id, name, start_date, end_date, bedrooms, full_bathrooms, half_bathrooms, space_house, space_apartment, space_townhouse, min_monthly_rent, min_monthly_rent_currency, max_monthly_rent, max_monthly_rent_currency, bldg_apartment, bldg_townhouse, bldg_house, unfurnished, partly_furnished, fully_furnished, near, parking_spots, parking_type, laundry, dishwasher, yard, kitchen, fireplace, gym, pool, hot_tub, patio_or_balcony, pets_allowed, home_office, roommate_ok, wheelchair_accessible, telecom_wifi, airbnb_ok, parties_ok, smart_home, green_building, professional_manager, professional_caretaker, seniors_only, lease_length_months, payment_mode, self_managed_utilities, all_inclusive_rent, split_rent_payment, special_discount, rent_includes_wifi, rent_includes_hot_water, rent_includes_heating, rent_includes_gas, rent_includes_electricity
+		from 
+			property_searches 
+		where 
+			id = :id;
+	`, params)
+	.then(r=>r[0]||{});
+}
+
+function getMyPropertySearches(params, auth) {
+	console.log('act srch', auth.id);
+	return psrExec(`
+		select 
+			id, owner_account_id, name, start_date, end_date, bedrooms, full_bathrooms, half_bathrooms, space_house, space_apartment, space_townhouse, min_monthly_rent, min_monthly_rent_currency, max_monthly_rent, max_monthly_rent_currency, bldg_apartment, bldg_townhouse, bldg_house, unfurnished, partly_furnished, fully_furnished, near, parking_spots, parking_type, laundry, dishwasher, yard, kitchen, fireplace, gym, pool, hot_tub, patio_or_balcony, pets_allowed, home_office, roommate_ok, wheelchair_accessible, telecom_wifi, airbnb_ok, parties_ok, smart_home, green_building, professional_manager, professional_caretaker, seniors_only, lease_length_months, payment_mode, self_managed_utilities, all_inclusive_rent, split_rent_payment, special_discount, rent_includes_wifi, rent_includes_hot_water, rent_includes_heating, rent_includes_gas, rent_includes_electricity
+		from 
+			property_searches 
+		where 
+			owner_account_id = :id;
+	`, auth);
+}
+
+
+
+//TODO: This should be using domains - also deprecated, but eh, nothing better's come along yet.
+// //Finally, set up error handling.
+// process.on('uncaughtException', (err) => {
+// 	console.error(err.stack);
+// 	if(err.message === "Cannot read property 'toString' of undefined") {
+// 		//There is one specific error that seems to be otherwise uncatchable in
+// 		//  this file. It's thrown by mysql2, and is caused when a named 
+// 		//  placeholder in a query isn't found in the map passed in.
+// 		console.warn('Continuing like we are, after an unhanded error, is officially dangerous!');
+// 	} else {
+// 		process.exit(-2);
+// 	}
+// });

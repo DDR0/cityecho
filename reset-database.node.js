@@ -108,7 +108,7 @@ psFunc('ping')
 // CREATE AND POPULATE TABLES
 .then(()=>psExec(`drop table if exists 
 	listing_application_documents, listing_house_rules, listing_lease_terms, listing_amenities, listing_address, listing_desc, listing_pictures, listing_primary_info,
-	searches,
+	property_searches,
 	accounts
 `)) //Reverse order, need to destroy tables in the order their primary keys are referenced.
 
@@ -404,7 +404,7 @@ psFunc('ping')
 
 
 .then(()=>psExec(`
-	create table searches (
+	create table property_searches (
 		id char(20) not null, 
 		owner_account_id char(20) not null,
 		creation_date datetime not null,
@@ -468,13 +468,17 @@ psFunc('ping')
 	)
 `))
 .then(()=>psExec(`
-	insert into searches 
-		(id,                 owner_account_id, creation_date, name)
+	insert into property_searches 
+		(id,                owner_account_id,  creation_date, name,      start_date, end_date, bedrooms, full_bathrooms, half_bathrooms, space_house, space_apartment, space_townhouse, min_monthly_rent, max_monthly_rent, bldg_apartment, bldg_townhouse, bldg_house, unfurnished, partly_furnished, fully_furnished, near, parking_spots, parking_type)
 	values 
-		('${dbId('srh0')}', '${dbId('acc0')}', :now,          'search1'),
-		('${dbId('srh1')}', '${dbId('acc1')}', :now,          'searchA'),
-		('${dbId('srh2')}', '${dbId('acc1')}', :now,          'searchB')
-`, {now:new Date()} ))
+		('${dbId('srh0')}', '${dbId('acc0')}', :now,          'search1', :start,     :end,     1,        1,              null,           true,        true,            true,            600,              800,              true,           true,           true,       false,       true,             true,            null, null,          null),
+		('${dbId('srh1')}', '${dbId('acc1')}', :now,          'searchA', :start,     :end,     1,        2,              null,           true,        true,            true,            600,              800,              true,           true,           true,       false,       true,             true,            null, null,          null),
+		('${dbId('srh2')}', '${dbId('acc1')}', :now,          'searchB', :start,     :end,     null,     null,           null,           true,        true,            true,            600,              800,              true,           true,           true,       false,       true,             true,            null, null,          null)
+`, {
+	now: new Date(),
+	start: new Date(),
+	end: (function() { var d = new Date(); d.setUTCMonth(d.getUTCMonth() + 1); return d; })(),
+} ))
 
 
 

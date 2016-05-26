@@ -9,23 +9,34 @@ var currentSearchId = function() {
 	return parseQueryUrl().tab || 'new';
 };
 
-DOMContentLoadedPromise.then(function() { 
-	document.dispatchEvent(new Event('ceTabDataUpdated')); 
+
+
+Promise.all([
+	DOMContentLoadedPromise,
+	getJsonPromise('get', '/api/0.1/myPropertySearches')
+])
+.then(function(promised) {
+	var propertySearches = promised[1];
+	
+	store.set(
+		'property-searches/by-owner/'+store.get('my/login/id'), 
+		propertySearches.map(function(ps) { return ps.id; })
+	);
+	
+	propertySearches.forEach(function(search) { 
+		store.set('property-searches/id/'+search.id, search); 
+	});
+	
+	document.dispatchEvent(new Event('ceTabDataUpdated'));
 });
-//get json promise tab data here, fire ceTabDataUpdated again…
 
 document.addEventListener('ceTabDataUpdated', function() {
-	checkForExistingSearches(),
-	renderTabBar();
+	if((store.get('property-searches/by-owner/'+store.get('my/login/id'))||[]).length) {
+		renderTabBar();
+	} else {
+		addNewTab();
+	}
 });
-
-document.addEventListener('cePropertyDataUpdated', function() {
-	
-});
-
-function checkForExistingSearches() {
-	console.log("TODO: Load searches from API, possibly creating an initial one in the process. Don't forget to copy from new-search to whatever the ID returned is!");
-}
 
 
 
@@ -35,18 +46,13 @@ function checkForExistingSearches() {
 
 function renderTabBar() {
 	var id = store.get('my/login/id');
-	var searchIds = store.get('searches/by-user/'+id) || ['new-search']; 
-	//Alternate approach: just abort here if we don't have any tabs. Call addNewTab()?
-	var tabData = searchIds.map(function(id) { 
-		return store.get('searches/id/'+id) || {id:id, name:''}; });
+	var searchIds = store.get('property-searches/by-owner/'+id)||[];
+	if(!searchIds.length) { return console.error('No properties listed, this UI can\'t ever be empty either! Aborting…'); } //Add new tab should have been called by now.
 	
-	//TODO: actually load tabData
-	tabData = [
-		{id:'search-1', name:'Search 1'},
-		{id:'search-2', name:'Search 2'},
-		{id:'search-3', name:'Search 3'},
-		{id:'search-4', name:'Search 4'},
-	];
+	var tabData = searchIds
+		.map(function(id) { return store.get('property-searches/id/'+id); })
+		.filter(function(search) { return search; });
+	if(searchIds.length != tabData.length) { console.error('Data Integrety Error: Some saved searches are missing.'); }
 	
 	var tabList = renderFromTemplate({targetId:'tab-list', templateId:'tab-list-template'}, tabData);
 	
