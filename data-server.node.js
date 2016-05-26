@@ -14,6 +14,9 @@ const jwt = require('jsonwebtoken'); //Use signedToken.encode/decode instead of 
 const scrypt = require('scrypt');
 const fs = require('fs');
 const spawn = require('child_process').spawn;
+const querystring = require('querystring');
+const domain = require('domain');
+const crypto = require('crypto');
 
 log.info({nodeVersion:process.version, developmentMode:conf.developmentMode}, 'cityecho api started');
 
@@ -23,13 +26,10 @@ const dump = (tag,dat)=>dat?
 
 const assertTruthy = val=>{ if(val) return val; else throw new Error('falsey'); };
 
-{
-	const crypto = require('crypto');
-	var newDatabaseId = ()=>Array.from(
-		new Uint32Array(new Uint8Array(crypto.randomBytes(4*3)).buffer), 
-		s=>('00000'+s.toString(36)).slice(-6)
-	).join('');
-}
+const newDatabaseId = ()=>Array.from(
+	new Uint32Array(new Uint8Array(crypto.randomBytes(4*3)).buffer), 
+	s=>('00000'+s.toString(36)).slice(-6)
+).join('');
 
 
 
@@ -143,34 +143,50 @@ const psrExec = (query, params)=>{
 	massageParamsIn(params);
 	return new Promise((resolve, reject)=>{
 		conf.db.logQueries && log.info({query, params:params||{}, type:'read'}, 'sql query');
-		try {
-			conRead.execute(query, params, (e,val)=>e ? reject(e) : resolve(val) );
-		} catch(e) { reject(e); }
+		const d = domain.create();
+		d.on('error', reject);
+		d.run(() => {
+			try {
+				conRead.execute(query, params, (e,val)=>e ? reject(e) : resolve(val) );
+			} catch(e) { reject(e); }
+		});
 	});
 };
 const psrFunc = func=>{
 	return new Promise((resolve, reject)=>{
 		conf.db.logQueries && log.info({func, type:'read'}, `sql funcion`);
-		try {
-			conRead[func]((e,val)=>e ? reject(e) : resolve(val) );
-		} catch(e) { reject(e); }
+		const d = domain.create();
+		d.on('error', reject);
+		d.run(() => {
+			try {
+				conRead[func]((e,val)=>e ? reject(e) : resolve(val) );
+			} catch(e) { reject(e); }
+		});
 	});
 };
 const pswExec = (query, params)=>{
 	return new Promise((resolve, reject)=>{
 		massageParamsIn(params);
 		conf.db.logQueries && log.info({query, params:params||{}, type:'write'}, 'sql query');
-		try {
-			conWrite.execute(query, params, (e,val)=>e ? reject(e) : resolve(val) );
-		} catch(e) { reject(e); }
+		const d = domain.create();
+		d.on('error', reject);
+		d.run(() => {
+			try {
+				conWrite.execute(query, params, (e,val)=>e ? reject(e) : resolve(val) );
+			} catch(e) { reject(e); }
+		});
 	});
 };
 const pswFunc = func=>{
 	return new Promise((resolve, reject)=>{
 		conf.db.logQueries && log.info({func, type:'write'}, `sql funcion`);
-		try {
-			conWrite[func]((e,val)=>e ? reject(e) : resolve(val) );
-		} catch(e) { reject(e); }
+		const d = domain.create();
+		d.on('error', reject);
+		d.run(() => {
+			try {
+				conWrite[func]((e,val)=>e ? reject(e) : resolve(val) );
+			} catch(e) { reject(e); }
+		});
 	});
 };
 
@@ -354,33 +370,29 @@ function getRequestBodyContent(req, paramsObject) {
 
 
 
-{
-	const querystring = require('querystring');
+var parseQueryUrl = function(urlStr) {
+	if(!urlStr) { throw new Error('undefined url'); }
 	
-	var parseQueryUrl = function(urlStr) {
-		if(!urlStr) { throw new Error('undefined url'); }
-		
-		const urlObj = url.parse(urlStr);
-		
-		const path_parts = urlObj.pathname.split('/');
-		if(path_parts[0] !== '' || path_parts[1] !== 'api' || path_parts[2] !== '0.1') {
-			throw new Error('bad api url'); //bad accessor?
-		}
-		if(path_parts.length !== 4) {
-			throw new Error('malformed api url'); //must have 1 or 2 parts
-		}
-		
-		const query_parts = querystring.parse(urlObj.query);
-		Object.keys(query_parts).forEach(value => {
-			if(Array.isArray(query_parts[value])) { throw new Error('duplicate query string parameters'); }
-		});
-		
-		return {
-			action: path_parts[3],
-			params: query_parts,
-		};
+	const urlObj = url.parse(urlStr);
+	
+	const path_parts = urlObj.pathname.split('/');
+	if(path_parts[0] !== '' || path_parts[1] !== 'api' || path_parts[2] !== '0.1') {
+		throw new Error('bad api url'); //bad accessor?
+	}
+	if(path_parts.length !== 4) {
+		throw new Error('malformed api url'); //must have 1 or 2 parts
+	}
+	
+	const query_parts = querystring.parse(urlObj.query);
+	Object.keys(query_parts).forEach(value => {
+		if(Array.isArray(query_parts[value])) { throw new Error('duplicate query string parameters'); }
+	});
+	
+	return {
+		action: path_parts[3],
+		params: query_parts,
 	};
-}
+};
 
 function parseCookies(cookieStr) {
 	cookieStr = cookieStr || '';
@@ -883,16 +895,3 @@ function getMyPropertySearches(params, auth) {
 
 
 
-//TODO: This should be using domains - also deprecated, but eh, nothing better's come along yet.
-// //Finally, set up error handling.
-// process.on('uncaughtException', (err) => {
-// 	console.error(err.stack);
-// 	if(err.message === "Cannot read property 'toString' of undefined") {
-// 		//There is one specific error that seems to be otherwise uncatchable in
-// 		//  this file. It's thrown by mysql2, and is caused when a named 
-// 		//  placeholder in a query isn't found in the map passed in.
-// 		console.warn('Continuing like we are, after an unhanded error, is officially dangerous!');
-// 	} else {
-// 		process.exit(-2);
-// 	}
-// });
