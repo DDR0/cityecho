@@ -808,8 +808,7 @@ function addPropertyPicture(params, auth) {
 	}
 	
 	image = new Buffer(image.slice(imageHeader.length), 'base64');
-	console.info('IMG', (image[3]&0xf0));
-	if(image[0] !== 0xff || image[1] !== 0xd8 || image[2] !== 0xff || (image[3]&0xf0) !== 0xe0) { //Sanity check jpeggy 'magic bytes'.
+	if(image[0] !== 0xff || image[1] !== 0xd8 || image[2] !== 0xff || (image[3]&0xf0) !== 0xe0) { //Sanity check for jpeggy 'magic bytes'.
 		throw new Error('Invalid JPEG.');
 	}
 	
@@ -882,7 +881,6 @@ function getPropertySearch(params, auth) {
 }
 
 function getMyPropertySearches(params, auth) {
-	console.log('act srch', auth.id);
 	return psrExec(`
 		select 
 			id, owner_account_id, name, start_date, end_date, bedrooms, full_bathrooms, half_bathrooms, space_house, space_apartment, space_townhouse, min_monthly_rent, min_monthly_rent_currency, max_monthly_rent, max_monthly_rent_currency, bldg_apartment, bldg_townhouse, bldg_house, unfurnished, partly_furnished, fully_furnished, near, parking_spots, parking_type, laundry, dishwasher, yard, kitchen, fireplace, gym, pool, hot_tub, patio_or_balcony, pets_allowed, home_office, roommate_ok, wheelchair_accessible, telecom_wifi, airbnb_ok, parties_ok, smart_home, green_building, professional_manager, professional_caretaker, seniors_only, lease_length_months, payment_mode, self_managed_utilities, all_inclusive_rent, split_rent_payment, special_discount, rent_includes_wifi, rent_includes_hot_water, rent_includes_heating, rent_includes_gas, rent_includes_electricity
@@ -892,6 +890,3 @@ function getMyPropertySearches(params, auth) {
 			owner_account_id = :id;
 	`, auth);
 }
-
-
-

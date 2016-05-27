@@ -4,6 +4,7 @@
 
 var googleMap;
 var availableMapMarkers = [];
+var currentTabId = '';
 
 var currentSearchId = function() {
 	return parseQueryUrl().tab || 'new';
@@ -99,7 +100,7 @@ function attachEventsToTab(li) {
 	li.addEventListener('mousedown', function(event) {
 		event.stopPropagation();
 		if(li.hasAttribute('selected')) { return; }
-		document.querySelector('[selected]').removeAttribute('selected');
+		li.parentElement.querySelector('[selected]').removeAttribute('selected');
 		li.setAttribute('selected', '');
 		document.dispatchEvent(new Event('ceTabChange'));
 	});
@@ -143,13 +144,18 @@ function attachEventsToTab(li) {
 //===========//
 
 document.addEventListener('ceTabChange', function updateFilterPane() {
+	currentTabId = document.querySelector('#tab-list > [selected]').getAttribute('ce-id');
+	
 	filter();
+	
+	var currentTabData = store.get('property-searches/id/'+currentTabId);
+	console.log(currentTabData.bedrooms);
 	
 	[].forEach.call(document.querySelectorAll('.input-row'), function(inputRow) {
 		inputRow.querySelector('script') && renderFromTemplate({
 			target: inputRow.querySelector('.inputs'), 
 			template: inputRow.querySelector('script'),
-		}, {});
+		}, currentTabData);
 	});
 	
 	var dateInputs = document.querySelectorAll('input[type=pikadate]');
@@ -160,6 +166,11 @@ document.addEventListener('ceTabChange', function updateFilterPane() {
 			numberOfMonths: 2,//+(innerWidth>1175),
 		});
 	});	
+	
+	rentRange.set({selected: {
+		min: +currentTabData.min_monthly_rent || rentRange.state.range.min, 
+		max: +currentTabData.max_monthly_rent || rentRange.state.range.max,
+	}});
 });
 
 document.addEventListener('cePropertyDataUpdated', function loadMapMarkers() {	

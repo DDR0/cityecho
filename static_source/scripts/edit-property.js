@@ -380,19 +380,7 @@ if(currentPlaceId() !== 'new') {
 		
 		Object.keys(listingData).forEach(function(key) {
 			var input = document.querySelector('[field="'+key+'"]');
-			if(!input) { return; }
-			
-			if(input.getAttribute('status') === 'unsaved' || input.getAttribute('status') === 'pending') { return; }
-			
-			store.set('property/'+currentPlaceId()+'/field/'+key, listingData[key]);
-			if(input.type === 'checkbox') {
-				input.checked = !!listingData[key];
-			} else {
-				input.value = listingData[key];
-			}
-			input.setAttribute('status', 'saved');
-			
-			//input.setAttribute('null-record', listingData[key] === null); //This lets us hide CSS if the view is 'read'.
+			input && input.setAttribute('status', 'saved');
 		});
 		
 		store.set('property/'+currentPlaceId()+'/field/owner_account_id', listingData['owner_account_id']);
