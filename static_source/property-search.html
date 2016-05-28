@@ -16,11 +16,11 @@ ${file('_header.html')}
 		
 		<ul id="tab-list"></ul>
 		<script id="tab-list-template" type="text/template">
-			{type:'li', attrs:{'search-id': {category:'search', field:'id'}}, children: [
+			{type:'li', attrs:{'search-id': {category:'property_search', field:'id'}}, children: [
 				{type:'button', children: [
 					{ type:'img', attrs:{class:'close', alt:'close', src:'/images/icons/x.svg'} },
 				]},
-				{type:'button', category:'search', field:'name'},
+				{type:'button', category:'property_search', field:'name'},
 			]}
 		</script>
 		
@@ -32,11 +32,11 @@ ${file('_header.html')}
 						<div class="inputs"></div>
 						<script type="text/template">[
 							{ type:'label', attrs:{class:'of-box'}, children:[
-								{ type: 'input', attrs: {type:'pikadate', category:'search', field:'start_date', placeholder:moment().format('YYYY-MM-DD')} },
+								{ type: 'input', attrs: {type:'pikadate', category:'property_search', field:'start_date', placeholder:moment().format('YYYY-MM-DD')} },
 								"earliest date",
 							] },
 							{ type:'label', attrs:{class:'of-box'}, children:[
-								{ type: 'input', attrs: {type:'pikadate', category:'search', field:'end_date', placeholder:moment().add(1, 'month').format('YYYY-MM-DD')} },
+								{ type: 'input', attrs: {type:'pikadate', category:'property_search', field:'end_date', placeholder:moment().add(1, 'month').format('YYYY-MM-DD')} },
 								"latest date",
 							] },
 							{ type:'span' },
@@ -48,15 +48,15 @@ ${file('_header.html')}
 						<div class="inputs"></div>
 						<script type="text/template">[
 							{ type:'label', attrs:{class:'of-box'}, children:[
-								{ type: 'input', attrs: {category:'search', field:'bedrooms'} },
+								{ type: 'input', attrs: {category:'property_search', field:'bedrooms'} },
 								"bedrooms",
 							] },
 							{ type:'label', attrs:{class:'of-box'}, children:[
-								{ type: 'input', attrs: {category:'search', field:'full_bathrooms'} },
+								{ type: 'input', attrs: {category:'property_search', field:'full_bathrooms'} },
 								"full bathrooms",
 							] },
 							{ type:'label', attrs:{class:'of-box'}, children:[
-								{ type: 'input', attrs: {category:'search', field:'half_bathrooms'} },
+								{ type: 'input', attrs: {category:'property_search', field:'half_bathrooms'} },
 								"half bathrooms",
 							] },
 						]</script>
@@ -67,15 +67,15 @@ ${file('_header.html')}
 						<div class="inputs"></div>
 						<script type="text/template">[
 							{ type:'label', attrs:{class:'of-checkbox'}, children:[
-								{ type:'input', attrs:{type:'checkbox', category:'search', field:'space_house'} },
+								{ type:'input', attrs:{type:'checkbox', category:'property_search', field:'space_house'} },
 								"Entire\\nHouse/Condo",
 							] },
 							{ type:'label', attrs:{class:'of-checkbox'}, children:[
-								{ type:'input', attrs:{type:'checkbox', category:'search', field:'space_apartment'} },
+								{ type:'input', attrs:{type:'checkbox', category:'property_search', field:'space_apartment'} },
 								"Suite with\\nPrivate Entrance",
 							] },
 							{ type:'label', attrs:{class:'of-checkbox'}, children:[
-								{ type:'input', attrs:{type:'checkbox', category:'search', field:'space_townhouse'} },
+								{ type:'input', attrs:{type:'checkbox', category:'property_search', field:'space_townhouse'} },
 								"Shared\\nLiving Space",
 							] },
 						]</script>
@@ -85,8 +85,8 @@ ${file('_header.html')}
 						<h2>Rent Range</h2>
 						<canvas id="rent-range" class="inputs">Error: Could not draw selector. Try using <a href="https://www.mozilla.org/en-US/firefox/new/">Firefox</a>, perhaps?</canvas>
 						<!-- TODO: hook these into the #rent-range logic, r/w -->
-						<label class="hidden">minimum rent:<input id="rent-range-min" category="search" field="min_monthly_rent"></label>
-						<label class="hidden">maximum rent:<input id="rent-range-max" category="search" field="max_monthly_rent"></label>
+						<label class="hidden">minimum rent:<input id="rent-range-min" category="property_search" field="min_monthly_rent"></label>
+						<label class="hidden">maximum rent:<input id="rent-range-max" category="property_search" field="max_monthly_rent"></label>
 					</div>
 					
 					<div id="more-filters">
@@ -97,15 +97,15 @@ ${file('_header.html')}
 							<div class="inputs"></div>
 							<script type="text/template">[
 								{ type:'label', attrs:{class:'of-checkbox'}, children:[
-									{ type:'input', attrs:{type:'checkbox', category:'search', field:'bldg_apartment'} },
+									{ type:'input', attrs:{type:'checkbox', category:'property_search', field:'bldg_apartment'} },
 									"Apartment/Condo",
 								] },
 								{ type:'label', attrs:{class:'of-checkbox'}, children:[
-									{ type:'input', attrs:{type:'checkbox', category:'search', field:'bldg_townhouse'} },
+									{ type:'input', attrs:{type:'checkbox', category:'property_search', field:'bldg_townhouse'} },
 									"Townhouse",
 								] },
 								{ type:'label', attrs:{class:'of-checkbox'}, children:[
-									{ type:'input', attrs:{type:'checkbox', category:'search', field:'bldg_house'} },
+									{ type:'input', attrs:{type:'checkbox', category:'property_search', field:'bldg_house'} },
 									"House/Duplex",
 								] },
 							]</script>
@@ -116,15 +116,15 @@ ${file('_header.html')}
 							<div class="inputs"></div>
 							<script type="text/template">[
 								{ type:'label', attrs:{class:'of-checkbox'}, children:[
-									{ type:'input', attrs:{type:'checkbox', category:'search', field:'unfurnished'} },
+									{ type:'input', attrs:{type:'checkbox', category:'property_search', field:'unfurnished'} },
 									"Unfurnished",
 								] },
 								{ type:'label', attrs:{class:'of-checkbox'}, children:[
-									{ type:'input', attrs:{type:'checkbox', category:'search', field:'partly_furnished'} },
+									{ type:'input', attrs:{type:'checkbox', category:'property_search', field:'partly_furnished'} },
 									"Partly Furnished",
 								] },
 								{ type:'label', attrs:{class:'of-checkbox'}, children:[
-									{ type:'input', attrs:{type:'checkbox', category:'search', field:'fully_furnished'} },
+									{ type:'input', attrs:{type:'checkbox', category:'property_search', field:'fully_furnished'} },
 									"Fully Furnished",
 								] },
 							]</script>
@@ -132,7 +132,7 @@ ${file('_header.html')}
 						
 						<div class="input-row">
 							<h2>Surrounding</h2>
-							<div class="inputs" show-initially-rows="1" category="search" field="near"></div>
+							<div class="inputs" show-initially-rows="1" category="property_search" field="near"></div>
 							<button class="toggle-rows"><img src="/images/icons/wedge-up.svg" alt="toggle more rows"></button>
 							<script type="text/template">[
 								{ type:'label', attrs:{class:'of-checkbox'}, children:[
@@ -195,11 +195,11 @@ ${file('_header.html')}
 							<button class="toggle-rows"><img src="/images/icons/wedge-up.svg" alt="toggle more rows"></button>
 							<script type="text/template">[
 								{ type:'label', attrs:{class:'of-box'}, children:[
-									{ type: 'input', attrs:{type:'number', category:'search', field:'parking_spots', min:'0'} },
+									{ type: 'input', attrs:{type:'number', category:'property_search', field:'parking_spots', min:'0'} },
 									"parking spaces",
 								] },
 								{ type:'label', attrs:{class:'of-box'}, children:[
-									{ type:'select', attrs:{category:'search', field:'parking_type'}, children:[
+									{ type:'select', attrs:{category:'property_search', field:'parking_type'}, children:[
 										{ type:'option', attrs:{value:''        }, children:[''        ] },
 										{ type:'option', attrs:{value:'garage'  }, children:['Garage'  ] },
 										{ type:'option', attrs:{value:'covered' }, children:['Covered' ] },
@@ -211,42 +211,42 @@ ${file('_header.html')}
 								{ type:'span' },
 								
 								{ type:'label', attrs:{class:'of-checkbox'}, children:[
-									{ type:'input', attrs:{type:'checkbox', category:'search', field:'laundry'} },
+									{ type:'input', attrs:{type:'checkbox', category:'property_search', field:'laundry'} },
 									"In-Suite Laundry",
 								] },
 								{ type:'label', attrs:{class:'of-checkbox'}, children:[
-									{ type:'input', attrs:{type:'checkbox', category:'search', field:'dishwasher'} },
+									{ type:'input', attrs:{type:'checkbox', category:'property_search', field:'dishwasher'} },
 									"Dishwasher",
 								] },
 								{ type:'label', attrs:{class:'of-checkbox'}, children:[
-									{ type:'input', attrs:{type:'checkbox', category:'search', field:'yard'} },
+									{ type:'input', attrs:{type:'checkbox', category:'property_search', field:'yard'} },
 									"Yard",
 								] },
 								
 								{ type:'label', attrs:{class:'of-checkbox'}, children:[
-									{ type:'input', attrs:{type:'checkbox', category:'search', field:'kitchen'} },
+									{ type:'input', attrs:{type:'checkbox', category:'property_search', field:'kitchen'} },
 									"Full Kitchen",
 								] },
 								{ type:'label', attrs:{class:'of-checkbox'}, children:[
-									{ type:'input', attrs:{type:'checkbox', category:'search', field:'fireplace'} },
+									{ type:'input', attrs:{type:'checkbox', category:'property_search', field:'fireplace'} },
 									"Fireplace",
 								] },
 								{ type:'label', attrs:{class:'of-checkbox'}, children:[
-									{ type:'input', attrs:{type:'checkbox', category:'search', field:'gym'} },
+									{ type:'input', attrs:{type:'checkbox', category:'property_search', field:'gym'} },
 									"Gym",
 								] },
 								
 								
 								{ type:'label', attrs:{class:'of-checkbox'}, children:[
-									{ type:'input', attrs:{type:'checkbox', category:'search', field:'pool'} },
+									{ type:'input', attrs:{type:'checkbox', category:'property_search', field:'pool'} },
 									"Pool",
 								] },
 								{ type:'label', attrs:{class:'of-checkbox'}, children:[
-									{ type:'input', attrs:{type:'checkbox', category:'search', field:'hot_tub'} },
+									{ type:'input', attrs:{type:'checkbox', category:'property_search', field:'hot_tub'} },
 									"Hot-tub",
 								] },
 								{ type:'label', attrs:{class:'of-checkbox'}, children:[
-									{ type:'input', attrs:{type:'checkbox', category:'search', field:'patio_or_balcony'} },
+									{ type:'input', attrs:{type:'checkbox', category:'property_search', field:'patio_or_balcony'} },
 									"Patio / Balcony",
 								] },
 							]</script>
@@ -258,54 +258,54 @@ ${file('_header.html')}
 							<button class="toggle-rows"><img src="/images/icons/wedge-up.svg" alt="toggle more rows"></button>
 							<script type="text/template">[
 								{ type:'label', attrs:{class:'of-checkbox'}, children:[
-									{ type:'input', attrs:{type:'checkbox', category:'search', field:'pets_allowed'} },
+									{ type:'input', attrs:{type:'checkbox', category:'property_search', field:'pets_allowed'} },
 									"Pet Friendly",
 								] },
 								{ type:'label', attrs:{class:'of-checkbox'}, children:[
-									{ type:'input', attrs:{type:'checkbox', category:'search', field:'home_office'} },
+									{ type:'input', attrs:{type:'checkbox', category:'property_search', field:'home_office'} },
 									"Home Office Ready",
 								] },
 								{ type:'label', attrs:{class:'of-checkbox'}, children:[
-									{ type:'input', attrs:{type:'checkbox', category:'search', field:'roommate_ok'} },
+									{ type:'input', attrs:{type:'checkbox', category:'property_search', field:'roommate_ok'} },
 									"Roommate Friendly",
 								] },
 								
 								{ type:'label', attrs:{class:'of-checkbox'}, children:[
-									{ type:'input', attrs:{type:'checkbox', category:'search', field:'wheelchair_accessible'} },
+									{ type:'input', attrs:{type:'checkbox', category:'property_search', field:'wheelchair_accessible'} },
 									"Wheelchair Accessible",
 								] },
 								{ type:'label', attrs:{class:'of-checkbox'}, children:[
-									{ type:'input', attrs:{type:'checkbox', category:'search', field:'telecom_wifi'} },
+									{ type:'input', attrs:{type:'checkbox', category:'property_search', field:'telecom_wifi'} },
 									"Internet Ready",
 								] },
 								{ type:'label', attrs:{class:'of-checkbox'}, children:[
-									{ type:'input', attrs:{type:'checkbox', category:'search', field:'airbnb_ok'} },
+									{ type:'input', attrs:{type:'checkbox', category:'property_search', field:'airbnb_ok'} },
 									"Airbnb Allowed",
 								] },
 								
 								{ type:'label', attrs:{class:'of-checkbox'}, children:[
-									{ type:'input', attrs:{type:'checkbox', category:'search', field:'parties_ok'} },
+									{ type:'input', attrs:{type:'checkbox', category:'property_search', field:'parties_ok'} },
 									"Parties OK",
 								] },
 								{ type:'label', attrs:{class:'of-checkbox'}, children:[
-									{ type:'input', attrs:{type:'checkbox', category:'search', field:'smart_home'} },
+									{ type:'input', attrs:{type:'checkbox', category:'property_search', field:'smart_home'} },
 									"Smart Home",
 								] },
 								{ type:'label', attrs:{class:'of-checkbox'}, children:[
-									{ type:'input', attrs:{type:'checkbox', category:'search', field:'green_building'} },
+									{ type:'input', attrs:{type:'checkbox', category:'property_search', field:'green_building'} },
 									"Green Building",
 								] },
 								
 								{ type:'label', attrs:{class:'of-checkbox'}, children:[
-									{ type:'input', attrs:{type:'checkbox', category:'search', field:'professional_manager'} }, //maps to management_type
+									{ type:'input', attrs:{type:'checkbox', category:'property_search', field:'professional_manager'} }, //maps to management_type
 									"Professional Manager",
 								] },
 								{ type:'label', attrs:{class:'of-checkbox'}, children:[
-									{ type:'input', attrs:{type:'checkbox', category:'search', field:'professional_caretaker'} },
+									{ type:'input', attrs:{type:'checkbox', category:'property_search', field:'professional_caretaker'} },
 									"On-site Caretaker",
 								] },
 								{ type:'label', attrs:{class:'of-checkbox'}, children:[
-									{ type:'input', attrs:{type:'checkbox', category:'search', field:'seniors_only'} },
+									{ type:'input', attrs:{type:'checkbox', category:'property_search', field:'seniors_only'} },
 									"Seniors Only (55+)",
 								] },
 							]</script>
@@ -317,7 +317,7 @@ ${file('_header.html')}
 							<button class="toggle-rows"><img src="/images/icons/wedge-up.svg" alt="toggle more rows"></button>
 							<script type="text/template">[
 								{ type:'label', attrs:{class:'of-box'}, children:[
-									{ type:'select', attrs:{category:'search', field:'lease_length_months'}, children:[
+									{ type:'select', attrs:{category:'property_search', field:'lease_length_months'}, children:[
 										{ type:'option', attrs:{value:''  }, children:[''              ] },
 										{ type:'option', attrs:{value:'12'}, children:['1 Year Minimum'] },
 										{ type:'option', attrs:{value:'6' }, children:['6 Months'      ] },
@@ -328,7 +328,7 @@ ${file('_header.html')}
 									"lease length",
 								] },
 								{ type:'label', attrs:{class:'of-box'}, children:[
-									{ type:'select', attrs:{category:'search', field:'payment_mode'}, children:[
+									{ type:'select', attrs:{category:'property_search', field:'payment_mode'}, children:[
 										{ type:'option', attrs:{value:''       }, children:[''               ] },
 										{ type:'option', attrs:{value:'online' }, children:['Online Payment' ] },
 										{ type:'option', attrs:{value:'offline'}, children:['Offline Payment'] },
@@ -336,7 +336,7 @@ ${file('_header.html')}
 									"online payment",
 								] },
 								{ type:'label', attrs:{class:'of-box'}, children:[
-									{ type:'select', attrs:{category:'search', field:'self_managed_utilities'}, children:[
+									{ type:'select', attrs:{category:'property_search', field:'self_managed_utilities'}, children:[
 										{ type:'option', attrs:{value:''                      }, children:[''                      ] },
 										{ type:'option', attrs:{value:'self managed utilities'}, children:['Self Managed Utilities'] },
 									] },
@@ -344,37 +344,37 @@ ${file('_header.html')}
 								] },
 								
 								{ type:'label', attrs:{class:'of-checkbox'}, children:[
-									{ type:'input', attrs:{type:'checkbox', category:'search', field:'all_inclusive_rent'} },
+									{ type:'input', attrs:{type:'checkbox', category:'property_search', field:'all_inclusive_rent'} },
 									"All-Inclusive Rent",
 								] },
 								{ type:'label', attrs:{class:'of-checkbox'}, children:[
-									{ type:'input', attrs:{type:'checkbox', category:'search', field:'split_rent_payment'} },
+									{ type:'input', attrs:{type:'checkbox', category:'property_search', field:'split_rent_payment'} },
 									"Split Rent Payment",
 								] },
 								{ type:'label', attrs:{class:'of-checkbox'}, children:[
-									{ type:'input', attrs:{type:'checkbox', category:'search', field:'special_discount'} },
+									{ type:'input', attrs:{type:'checkbox', category:'property_search', field:'special_discount'} },
 									"Special Offer",
 								] },
 								
 								{ type:'label', attrs:{class:'of-checkbox'}, children:[
-									{ type:'input', attrs:{type:'checkbox', category:'search', field:'rent_includes_wifi'} },
+									{ type:'input', attrs:{type:'checkbox', category:'property_search', field:'rent_includes_wifi'} },
 									"Wifi",
 								] },
 								{ type:'label', attrs:{class:'of-checkbox'}, children:[
-									{ type:'input', attrs:{type:'checkbox', category:'search', field:'rent_includes_hot_water'} },
+									{ type:'input', attrs:{type:'checkbox', category:'property_search', field:'rent_includes_hot_water'} },
 									"Hot Water",
 								] },
 								{ type:'label', attrs:{class:'of-checkbox'}, children:[
-									{ type:'input', attrs:{type:'checkbox', category:'search', field:'rent_includes_heating'} },
+									{ type:'input', attrs:{type:'checkbox', category:'property_search', field:'rent_includes_heating'} },
 									"Heating",
 								] },
 								
 								{ type:'label', attrs:{class:'of-checkbox'}, children:[
-									{ type:'input', attrs:{type:'checkbox', category:'search', field:'rent_includes_gas'} },
+									{ type:'input', attrs:{type:'checkbox', category:'property_search', field:'rent_includes_gas'} },
 									"Gas",
 								] },
 								{ type:'label', attrs:{class:'of-checkbox'}, children:[
-									{ type:'input', attrs:{type:'checkbox', category:'search', field:'rent_includes_electricity'} },
+									{ type:'input', attrs:{type:'checkbox', category:'property_search', field:'rent_includes_electricity'} },
 									"Electricity",
 								] },
 							]</script>

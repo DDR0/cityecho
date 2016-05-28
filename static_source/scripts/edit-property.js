@@ -271,7 +271,7 @@ DOMContentLoadedPromise.then(function() {
 			
 			input.setAttribute('status', 'pending');
 			getJsonPromise('post', '/api/0.1/setSingleValue', {
-				category: 'listing',
+				category: 'listing', //input.getAttribute('category'),
 				field: input.getAttribute('field'),
 				value: input.type === 'checkbox' ? input.checked : (+input.value) || input.value, //converts "10" to 10 but "10a" to "10a", which is different than parseFloat.
 				id: currentPlaceId(),

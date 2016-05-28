@@ -171,6 +171,46 @@ document.addEventListener('ceTabChange', function updateFilterPane() {
 		min: +currentTabData.min_monthly_rent || rentRange.state.range.min, 
 		max: +currentTabData.max_monthly_rent || rentRange.state.range.max,
 	}});
+	
+	
+	
+	//autocomplete, save the forms - copied from edit-property verbatim
+	//Each form has 4 status states: untouched (null), unsaved, pending, and saved.
+	[].forEach.call(
+		document.querySelectorAll('[category][field]'),
+		function(input) {
+			if(input.getAttribute('key') !== null) { return; } //Required inputs are handled by a separate mechanism.
+			
+			input.addEventListener('change', saveDirectField.bind(0, input, false));
+			document.addEventListener('listingCreated', saveDirectField.bind(0, input, true));
+		}
+	);
+	
+	//Takes an input element[, a flag to only save if the value is unsaved[, and a function to get the value of the element]] 
+	function saveDirectField(input, onlyIfUnsaved) {
+		store.set('property/'+currentTabId+'/field/'+input.getAttribute('field'), input.value);
+		if(currentTabId === 'new') {
+			input.setAttribute('status', 'unsaved');
+		} else {
+			if(onlyIfUnsaved && input.getAttribute('status') !== 'unsaved') { return; }
+			
+			var statusVersion = 1 + +input.getAttribute('status-version'); //In the case of a double-submit, only mark the field as saved after the last submitted save request has returned.
+			input.setAttribute('status-version', statusVersion);
+			
+			input.setAttribute('status', 'pending');
+			getJsonPromise('post', '/api/0.1/setSingleValue', {
+				category: input.getAttribute('category'),
+				field: input.getAttribute('field'),
+				value: input.type === 'checkbox' ? input.checked : (+input.value) || input.value, //converts "10" to 10 but "10a" to "10a", which is different than parseFloat.
+				id: currentTabId,
+			}).then(function() {
+				if(statusVersion === +input.getAttribute('status-version')) {
+					input.setAttribute('status', 'saved'); 
+				}
+			});
+		}
+	}
+	
 });
 
 document.addEventListener('cePropertyDataUpdated', function loadMapMarkers() {	
@@ -401,6 +441,10 @@ var rentRange = (function() {
 		function $fromPx(px) {
 			return (px*2 - padding) / (state.context.canvas.clientWidth*2 - padding*2) * (state.range.max - state.range.min) + state.range.min;
 		}
+		
+		var originalMin = state.selected.min;
+		var originalMax = state.selected.max;
+		
 		state.selected[key] = Math.round($fromPx(cssPxOffset)/50)*50;
 		
 		//rules
@@ -416,6 +460,15 @@ var rentRange = (function() {
 		state.selected.min = Math.min(state.selected.min, state.range.max-100);
 		state.selected.max = Math.min(state.selected.max, state.range.max);
 		state.selected.max = Math.max(state.selected.max, state.range.min+100);
+		
+		if(originalMin !== state.selected.min) {
+			document.getElementById('rent-range-min').dispatchEvent(new Event('change'));
+		}
+		if(originalMax !== state.selected.max) {
+			document.getElementById('rent-range-max').dispatchEvent(new Event('change'));
+		}
+		
+		return originalMin !== state.selected.min || originalMax !== state.selected.max;
 	}
 	
 	function set(values) {
@@ -525,9 +578,10 @@ var rentRange = (function() {
 		var maxSliderDist = Math.abs(event.offsetX - maxSlider);
 		var closerSlider = minSliderDist < maxSliderDist ? 'min' : 'max';
 		
-		setSliderPosition(closerSlider, event.offsetX);
-		render();
-		filter();
+		if(setSliderPosition(closerSlider, event.offsetX)) {
+			render();
+			filter();
+		}
 		
 		event.stopPropagation(); 
 		event.preventDefault();
@@ -542,6 +596,15 @@ DOMContentLoadedPromise.then(function() {
 	canvas.addEventListener('mousemove', rentRange.handleTo);
 	canvas.addEventListener('mousedown', rentRange.handleTo);
 	window.addEventListener('resize', rentRange.render);
+	
+	Object.defineProperty(document.getElementById('rent-range-min'), 'value', {
+		get: function() { return rentRange.state.selected.min; },
+		set: function(val) { rentRange.state.selected.min = +val; },
+	});
+	Object.defineProperty(document.getElementById('rent-range-max'), 'value', {
+		get: function() { return rentRange.state.selected.max; },
+		set: function(val) { rentRange.state.selected.max = +val; },
+	});
 });
 
 
