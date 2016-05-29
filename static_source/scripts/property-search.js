@@ -149,13 +149,20 @@ document.addEventListener('ceTabChange', function updateFilterPane() {
 	filter();
 	
 	var currentTabData = store.get('property-searches/id/'+currentTabId);
-	console.log(currentTabData.bedrooms);
 	
 	[].forEach.call(document.querySelectorAll('.input-row'), function(inputRow) {
-		inputRow.querySelector('script') && renderFromTemplate({
-			target: inputRow.querySelector('.inputs'), 
-			template: inputRow.querySelector('script'),
-		}, currentTabData);
+		if(inputRow.querySelector('script')) {
+			var pane = renderFromTemplate({
+				target: inputRow.querySelector('.inputs'), 
+				template: inputRow.querySelector('script'),
+			}, currentTabData);
+			[].forEach.call(pane, function(child) {
+				[].forEach.call(child.querySelectorAll('[category][field]'),
+				function(input) {
+					input.addEventListener('change', saveDirectField.bind(0, input, false));
+				});
+			});
+		}
 	});
 	
 	var dateInputs = document.querySelectorAll('input[type=pikadate]');
@@ -170,48 +177,33 @@ document.addEventListener('ceTabChange', function updateFilterPane() {
 	rentRange.set({selected: {
 		min: +currentTabData.min_monthly_rent || rentRange.state.range.min, 
 		max: +currentTabData.max_monthly_rent || rentRange.state.range.max,
-	}});
-	
-	
-	
-	//autocomplete, save the forms - copied from edit-property verbatim
-	//Each form has 4 status states: untouched (null), unsaved, pending, and saved.
-	[].forEach.call(
-		document.querySelectorAll('[category][field]'),
-		function(input) {
-			if(input.getAttribute('key') !== null) { return; } //Required inputs are handled by a separate mechanism.
-			
-			input.addEventListener('change', saveDirectField.bind(0, input, false));
-			document.addEventListener('listingCreated', saveDirectField.bind(0, input, true));
-		}
-	);
-	
-	//Takes an input element[, a flag to only save if the value is unsaved[, and a function to get the value of the element]] 
-	function saveDirectField(input, onlyIfUnsaved) {
-		store.set('property/'+currentTabId+'/field/'+input.getAttribute('field'), input.value);
-		if(currentTabId === 'new') {
-			input.setAttribute('status', 'unsaved');
-		} else {
-			if(onlyIfUnsaved && input.getAttribute('status') !== 'unsaved') { return; }
-			
-			var statusVersion = 1 + +input.getAttribute('status-version'); //In the case of a double-submit, only mark the field as saved after the last submitted save request has returned.
-			input.setAttribute('status-version', statusVersion);
-			
-			input.setAttribute('status', 'pending');
-			getJsonPromise('post', '/api/0.1/setSingleValue', {
-				category: input.getAttribute('category'),
-				field: input.getAttribute('field'),
-				value: input.type === 'checkbox' ? input.checked : (+input.value) || input.value, //converts "10" to 10 but "10a" to "10a", which is different than parseFloat.
-				id: currentTabId,
-			}).then(function() {
-				if(statusVersion === +input.getAttribute('status-version')) {
-					input.setAttribute('status', 'saved'); 
-				}
-			});
-		}
-	}
-	
+	}});	
 });
+
+//Takes an input element[, a flag to only save if the value is unsaved[, and a function to get the value of the element]] 
+function saveDirectField(input, onlyIfUnsaved) {
+	store.set('property/'+currentTabId+'/field/'+input.getAttribute('field'), input.value);
+	if(currentTabId === 'new') {
+		input.setAttribute('status', 'unsaved');
+	} else {
+		if(onlyIfUnsaved && input.getAttribute('status') !== 'unsaved') { return; }
+		
+		var statusVersion = 1 + +input.getAttribute('status-version'); //In the case of a double-submit, only mark the field as saved after the last submitted save request has returned.
+		input.setAttribute('status-version', statusVersion);
+		
+		input.setAttribute('status', 'pending');
+		getJsonPromise('post', '/api/0.1/setSingleValue', {
+			category: input.getAttribute('category'),
+			field: input.getAttribute('field'),
+			value: input.type === 'checkbox' ? input.checked : (+input.value) || input.value, //converts "10" to 10 but "10a" to "10a", which is different than parseFloat.
+			id: currentTabId,
+		}).then(function() {
+			if(statusVersion === +input.getAttribute('status-version')) {
+				input.setAttribute('status', 'saved'); 
+			}
+		});
+	}
+}
 
 document.addEventListener('cePropertyDataUpdated', function loadMapMarkers() {	
 	availableMapMarkers = (store.get('openListings')||[])
@@ -224,25 +216,26 @@ document.addEventListener('cePropertyDataUpdated', function loadMapMarkers() {
 					lat: +rental.location.x,
 					lng: +rental.location.y,
 				},
-				icon: {},
 				ceMarkerData: rental,
+				icon: null,
+				ceShowImportantIcon: null,
+				ceHighlight: null,
 			};
-			var showIcon = Math.random() < 0.5;
-			
-			marker.ceSetIcon = drawMapMarker.bind(0,marker);
-			marker.ceSetIcon(100, showIcon, false);
 			
 			var googleMarker = new google.maps.Marker(marker);
+			googleMarker.ceSetIcon = function(showImportantIcon, highlight) {
+				drawMapMarker(marker, showImportantIcon, highlight);
+				googleMarker.setIcon(marker.icon);
+			};
+			
 			googleMarker.addListener('click', function() {
 				window.location.href = '/property-details?id=' + rental.id;
 			});
 			googleMarker.addListener('mouseover', function() {
-				marker.ceSetIcon(100, showIcon, true);
-				googleMarker.setIcon(marker.icon);
+				googleMarker.ceSetIcon(undefined, true);
 			});
 			googleMarker.addListener('mouseout', function() {
-				marker.ceSetIcon(100, showIcon, false);
-				googleMarker.setIcon(marker.icon);
+				googleMarker.ceSetIcon(undefined, false);
 			});
 			
 			googleMarker.ceSetMapIfChanged = function(newMap) {
@@ -268,30 +261,45 @@ var filter = debounce(10, function filter() {
 	_filterCalled = true;
 	if(!_mapsReady) { return; }
 	
+	var goal = [].reduce.call(document.querySelectorAll('#search-filter [field]'), function(accumulator, inputElement) {
+		accumulator[inputElement.getAttribute('field')] = inputElement.value || inputElement.checked;
+		return accumulator;
+	}, {});
+	
 	var ratings = availableMapMarkers.map(function(marker) {
 		var weight = 0;
-		var dat = marker.ceMarkerData;
+		var list = marker.ceMarkerData;
 		
-		//TODO: Include (and call) filter function here.
+		//TODO: Filter dates.
+		//debugger;
 		
-		//under rent: -10pts/$100
-		//over rent: -10pts/$100
-		if(+dat.monthly_rent < rentRange.state.selected.min) {
-			weight -= (rentRange.state.selected.min - +dat.monthly_rent)/10; } 
-		if(+dat.monthly_rent > rentRange.state.selected.max) {
-			weight -= (+dat.monthly_rent - rentRange.state.selected.max)/10; } 
+		//under: -20pt/bedroom.
+		weight += Math.min(list.bedrooms - goal.bedrooms, 0) * 20;
+		
+		//under: -10pt/full_bathroom.
+		weight += Math.min(list.full_bathrooms - goal.full_bathrooms, 0) * 10;
+		
+		//under: -5pt/half_bathroom. Excess full_bathrooms count as half_bathrooms.
+		weight += Math.min(list.half_bathrooms - goal.half_bathrooms + Math.max(list.full_bathrooms - goal.full_bathrooms, 0), 0) * 5;
+		
+		//over/under: Exponentiated function based on how far we're missing the target. For example, a $50 miss at $500 incurs ~15pt penalty, while the same miss at $3000 incurs less than 1pt - a $300 miss would be required to incur the same 15pt penalty.
+		if(+list.monthly_rent < rentRange.state.selected.min) {
+			weight -= Math.pow((rentRange.state.selected.min - +list.monthly_rent) / list.monthly_rent * 50, 1.75); } 
+		if(+list.monthly_rent > rentRange.state.selected.max) {
+			weight -= Math.pow((+list.monthly_rent - rentRange.state.selected.max) / list.monthly_rent * 50, 1.75); } 
 		
 		return {marker:marker, weight:weight};
 	}).sort(function(a,b) {
 		switch(true) {
-			case a < b: return -1;
-			case a===b: return  0;
-			case a > b: return +1;
+			case a.weight > b.weight: return -1;
+			case a.weight===b.weight: return  0;
+			case a.weight < b.weight: return +1;
 		}
 	});
 	
-	ratings.forEach(function(rating) {
-		if(rating.weight >= 0) {
+	ratings.forEach(function(rating, i) {
+		if(i < 5) {
+			rating.marker.ceSetIcon(i < 2);
 			rating.marker.ceSetMapIfChanged(googleMap);
 		} else {
 			rating.marker.ceSetMapIfChanged(null);
@@ -314,15 +322,26 @@ var filter = debounce(10, function filter() {
 	);
 });
 
-function drawMapMarker(marker, matchPercentage, showImportantIcon, highlight) {
+function drawMapMarker(marker, showImportantIcon, highlight) {
 	var height = 50;
 	var margin = 2;
 	var numberFont = "bold 24px sans";
 	
+	var newState = false;
+	if(showImportantIcon !== undefined && marker.ceShowImportantIcon !== showImportantIcon) {
+		newState = true;
+		marker.ceShowImportantIcon = showImportantIcon;
+	}
+	if(highlight !== undefined && marker.ceHighlight !== highlight) {
+		newState = true;
+		marker.ceHighlight = highlight;
+	}
+	if(!newState) { return; }
+	
 	var c = document.createElement('canvas').getContext('2d');
 	
 	c.font = numberFont; //12px sans, explicitly scaled for the high dpi canvas.
-	c.canvas.width = c.measureText('$'+parseInt(marker.ceMarkerData.monthly_rent)).width + showImportantIcon*15 + 15*2;
+	c.canvas.width = c.measureText('$'+parseInt(marker.ceMarkerData.monthly_rent)).width + marker.ceShowImportantIcon*15 + 15*2;
 	c.canvas.height = height + height/5;
 	
 	//Pin Background
@@ -337,7 +356,7 @@ function drawMapMarker(marker, matchPercentage, showImportantIcon, highlight) {
 	c.lineTo(0+margin, 0+margin);
 	c.shadowBlur = 2;
 	c.shadowColor = 'black';
-	c.fillStyle = highlight ? '#f67' : '#e56';
+	c.fillStyle = marker.ceHighlight ? '#f67' : '#e56';
 	c.fill();
 	c.shadowBlur = 0;
 	
@@ -347,7 +366,7 @@ function drawMapMarker(marker, matchPercentage, showImportantIcon, highlight) {
 	c.fillText('$'+parseInt(marker.ceMarkerData.monthly_rent), 15, 35);
 	
 	//Pin "Zap" Icon
-	if(showImportantIcon) {
+	if(marker.ceShowImportantIcon) {
 		c.translate(c.canvas.width-17,26);
 		c.rotate(0.1);
 		c.scale(3,3*2.5);
@@ -462,11 +481,9 @@ var rentRange = (function() {
 		state.selected.max = Math.max(state.selected.max, state.range.min+100);
 		
 		if(originalMin !== state.selected.min) {
-			document.getElementById('rent-range-min').dispatchEvent(new Event('change'));
-		}
+			saveDirectField(document.getElementById('rent-range-min')); }
 		if(originalMax !== state.selected.max) {
-			document.getElementById('rent-range-max').dispatchEvent(new Event('change'));
-		}
+			saveDirectField(document.getElementById('rent-range-min'));	}
 		
 		return originalMin !== state.selected.min || originalMax !== state.selected.max;
 	}
@@ -599,11 +616,17 @@ DOMContentLoadedPromise.then(function() {
 	
 	Object.defineProperty(document.getElementById('rent-range-min'), 'value', {
 		get: function() { return rentRange.state.selected.min; },
-		set: function(val) { rentRange.state.selected.min = +val; },
+		set: function(val) { 
+			rentRange.state.selected.min = +val, rentRange.render(); 
+			saveDirectField(document.getElementById('rent-range-min'));
+		},
 	});
 	Object.defineProperty(document.getElementById('rent-range-max'), 'value', {
 		get: function() { return rentRange.state.selected.max; },
-		set: function(val) { rentRange.state.selected.max = +val; },
+		set: function(val) { 
+			rentRange.state.selected.max = +val, rentRange.render(); 
+			saveDirectField(document.getElementById('rent-range-max'));
+		},
 	});
 });
 

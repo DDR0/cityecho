@@ -251,8 +251,6 @@ DOMContentLoadedPromise.then(function() {
 	[].forEach.call(
 		document.querySelectorAll('[category][field]'),
 		function(input) {
-			if(input.getAttribute('key') !== null) { return; } //Required inputs are handled by a separate mechanism.
-			
 			input.addEventListener('change', saveDirectField.bind(0, input, false));
 			document.addEventListener('listingCreated', saveDirectField.bind(0, input, true));
 		}
