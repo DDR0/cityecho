@@ -1,5 +1,5 @@
 /* eslint-env browser */
-/* global Promise, google, debounce, DOMContentLoadedPromise, GoogleMapLoadedPromise, loggedInAs, store, renderFromTemplate, parseQueryUrl, getJsonPromise, toggleNaturalHeight, Pikaday */
+/* global Promise, google, moment, debounce, DOMContentLoadedPromise, GoogleMapLoadedPromise, loggedInAs, store, renderFromTemplate, parseQueryUrl, getJsonPromise, toggleNaturalHeight, Pikaday */
 "use strict";
 
 var googleMap;
@@ -262,16 +262,40 @@ var filter = debounce(10, function filter() {
 	if(!_mapsReady) { return; }
 	
 	var goal = [].reduce.call(document.querySelectorAll('#search-filter [field]'), function(accumulator, inputElement) {
-		accumulator[inputElement.getAttribute('field')] = inputElement.value || inputElement.checked;
+		accumulator[inputElement.getAttribute('field')] = inputElement.pikaday || inputElement.value || inputElement.checked;
 		return accumulator;
 	}, {});
+	console.info(goal);
 	
 	var ratings = availableMapMarkers.map(function(marker) {
 		var weight = 0;
 		var list = marker.ceMarkerData;
 		
 		//TODO: Filter dates.
-		//debugger;
+		debugger;
+		
+		//over/under: -10pt/day the range does not overlap by, save for the first day which is only -5.
+		var list_available_on = moment(list.available_on, 'YYYY-MM-DD');
+		if(!list_available_on.isValid()) { list_available_on = moment(); }
+		var goal_start_date = goal.start_date.getDate() ? goal.start_date.getMoment() : moment(); //Order of moment creation is important, since it defaults to 'now'.
+		var list_available_until = moment(list.available_on, 'YYYY-MM-DD');
+		if(!list_available_until.isValid()) { list_available_until = moment(list_available_on).add(2, 'weeks'); }
+		var missedTargetByDays = Math.min(
+			0, 
+			goal_start_date.diff(list_available_on, 'days'), 
+			list_available_until.diff(goal_start_date, 'days')
+		);
+		if(goal.end_date.getDate() && missedTargetByDays < 0) {
+			var goal_end_date = goal.end_date.getMoment();
+			Math.min(
+				missedTargetByDays,
+				goal_end_date.diff(list_available_on, 'days'), 
+				list_available_until.diff(goal_end_date, 'days')
+			);
+		}
+		weight += missedTargetByDays*10;
+		if(missedTargetByDays < 0) { weight += 5; }
+		
 		
 		//under: -20pt/bedroom.
 		weight += Math.min(list.bedrooms - goal.bedrooms, 0) * 20;
