@@ -476,13 +476,12 @@ const actions = Object.freeze({
 	
 	propertySearch: {
 		GET: {authed:false, action:getPropertySearch},
+		POST: {authed:true, action:createPropertySearch},
+		DELETE: {authed:true, action:deletePropertySearch},
 	},
 	myPropertySearches: {
 		GET: {authed:true, action:getMyPropertySearches},
 	},
-	createPropertySearch: {
-		POST: {authed:true, action:createPropertySearch}
-	}
 		
 });
 if('toString' in actions) {
@@ -903,7 +902,7 @@ function createPropertySearch(params, auth) {
 			(:newId, :owner,           :now,          :name, :start_date)
 	`, {
 		newId,
-		owner: auth.id,
+		owner: auth.id||null,
 		now: new Date(),
 		name: 'New Search',
 		start_date: new Date(),
@@ -911,5 +910,22 @@ function createPropertySearch(params, auth) {
 		if(!r.affectedRows) { 
 			throw new Error('property search creation failed'); }
 		return { id:newId };
+	});
+}
+
+function deletePropertySearch(params, auth) {
+	return pswExec(`
+		delete from property_searches
+		where
+			id = :id
+			and owner_account_id = :owner_account_id;
+	`, {
+		id: params.id||null,
+		owner_account_id: auth.id||null,
+	})
+	.then(r=>{
+		if(!r.affectedRows) { 
+			throw new Error('property search deletion failed'); }
+		return {};
 	});
 }

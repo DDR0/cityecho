@@ -90,7 +90,7 @@ function addNewTab() {
 	
 	document.dispatchEvent(new Event('ceTabChange'));
 	
-	getJsonPromise('post', '/api/0.1/createPropertySearch', {}).then(function(r) {
+	getJsonPromise('post', '/api/0.1/propertySearch', {}).then(function(r) {
 		[].forEach.call(document.querySelectorAll('[ce-id="new-search"]'), function(element) {
 			element.setAttribute('ce-id', r.id);
 		});
@@ -115,7 +115,7 @@ function attachEventsToTab(li) {
 	close.addEventListener('click', function(event) {
 		event.stopPropagation();
 		
-		if(li.getAttribute('search-id') === 'new-search') { return; } //Don't close a new tab, in the process of being created.
+		if(li.getAttribute('ce-id') === 'new-search') { return; } //Don't close a new tab, in the process of being created.
 		
 		if(li.hasAttribute('selected')) {
 			var nextTabToSelect = li.nextSibling;
@@ -133,7 +133,10 @@ function attachEventsToTab(li) {
 			}
 		}
 		li.remove();
-		console.log('TODO: remove data when closing search tab, also some way to undo it');
+		
+		getJsonPromise('delete', '/api/0.1/propertySearch?id='+li.getAttribute('ce-id'));
+		
+		console.log('TODO: add close tab undo, and make sure we actually deleted the search');
 	});
 	
 	close.addEventListener('mousedown', function(e) { e.stopPropagation(); }); //Prevent focus on click of close button.
@@ -277,7 +280,6 @@ var filter = debounce(10, function filter() {
 		accumulator[inputElement.getAttribute('field')] = inputVal;
 		return accumulator;
 	}, {});
-	console.info('test', goal.space_house, goal.space_apartment, goal.space_condo);
 	
 	var ratings = availableMapMarkers.map(function getWeight(marker) {
 		var weight = 0;
@@ -328,6 +330,7 @@ var filter = debounce(10, function filter() {
 			weight -= Math.pow((rentRange.state.selected.min - +list.monthly_rent) / list.monthly_rent * 50, 1.75); } 
 		if(+list.monthly_rent > rentRange.state.selected.max) {
 			weight -= Math.pow((+list.monthly_rent - rentRange.state.selected.max) / list.monthly_rent * 50, 1.75); } 
+		
 		
 		return {marker:marker, weight:weight};
 	}).sort(function(a,b) {

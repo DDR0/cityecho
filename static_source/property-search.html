@@ -16,7 +16,7 @@ ${file('_header.html')}
 		
 		<ul id="tab-list"></ul>
 		<script id="tab-list-template" type="text/template">
-			{type:'li', attrs:{'search-id': {category:'property_search', field:'id'}}, children: [
+			{type:'li', attrs:{'x-search-id': {category:'property_search', field:'id'}}, children: [
 				{type:'button', children: [
 					{ type:'img', attrs:{class:'close', alt:'close', src:'/images/icons/x.svg'} },
 				]},
@@ -48,15 +48,15 @@ ${file('_header.html')}
 						<div class="inputs"></div>
 						<script type="text/template">[
 							{ type:'label', attrs:{class:'of-box'}, children:[
-								{ type: 'input', attrs: {category:'property_search', field:'bedrooms'} },
+								{ type: 'input', attrs: {type:'number', category:'property_search', field:'bedrooms'} },
 								"bedrooms",
 							] },
 							{ type:'label', attrs:{class:'of-box'}, children:[
-								{ type: 'input', attrs: {category:'property_search', field:'full_bathrooms'} },
+								{ type: 'input', attrs: {type:'number', category:'property_search', field:'full_bathrooms'} },
 								"full bathrooms",
 							] },
 							{ type:'label', attrs:{class:'of-box'}, children:[
-								{ type: 'input', attrs: {category:'property_search', field:'half_bathrooms'} },
+								{ type: 'input', attrs: {type:'number', category:'property_search', field:'half_bathrooms'} },
 								"half bathrooms",
 							] },
 						]</script>
