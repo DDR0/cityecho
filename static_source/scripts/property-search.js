@@ -160,6 +160,7 @@ document.addEventListener('ceTabChange', function updateFilterPane() {
 				[].forEach.call(child.querySelectorAll('[category][field]'),
 				function(input) {
 					input.addEventListener('change', saveDirectField.bind(0, input, false));
+					input.addEventListener('change', filter);
 				});
 			});
 		}
@@ -262,17 +263,17 @@ var filter = debounce(10, function filter() {
 	if(!_mapsReady) { return; }
 	
 	var goal = [].reduce.call(document.querySelectorAll('#search-filter [field]'), function(accumulator, inputElement) {
-		accumulator[inputElement.getAttribute('field')] = inputElement.pikaday || inputElement.value || inputElement.checked;
+		var inputVal = inputElement.pikaday;
+		if(inputVal === undefined) { inputVal = inputElement.checked; }
+		if(inputVal === undefined) { inputVal = inputElement.value; }
+		accumulator[inputElement.getAttribute('field')] = inputVal;
 		return accumulator;
 	}, {});
-	console.info(goal);
+	console.info('test', goal.space_house, goal.space_apartment, goal.space_condo);
 	
-	var ratings = availableMapMarkers.map(function(marker) {
+	var ratings = availableMapMarkers.map(function getWeight(marker) {
 		var weight = 0;
 		var list = marker.ceMarkerData;
-		
-		//TODO: Filter dates.
-		debugger;
 		
 		//over/under: -10pt/day the range does not overlap by, save for the first day which is only -5.
 		var list_available_on = moment(list.available_on, 'YYYY-MM-DD');
@@ -305,6 +306,14 @@ var filter = debounce(10, function filter() {
 		
 		//under: -5pt/half_bathroom. Excess full_bathrooms count as half_bathrooms.
 		weight += Math.min(list.half_bathrooms - goal.half_bathrooms + Math.max(list.full_bathrooms - goal.full_bathrooms, 0), 0) * 5;
+		
+		//space type mismatch: -20pt.
+		//TODO: Make checkboxes get set right.
+		weight += 20 * !!goal[{
+			'entire place': 'space_house', 
+			'private entrance': 'space_apartment', 
+			'shared entrance': 'space_townhouse',
+		}[list.type_of_space]];
 		
 		//over/under: Exponentiated function based on how far we're missing the target. For example, a $50 miss at $500 incurs ~15pt penalty, while the same miss at $3000 incurs less than 1pt - a $300 miss would be required to incur the same 15pt penalty.
 		if(+list.monthly_rent < rentRange.state.selected.min) {
