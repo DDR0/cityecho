@@ -76,7 +76,7 @@ function renderTabBar() {
 function addNewTab() {
 	var addNewTabButton = document.querySelector('#tab-list > li:last-child');
 	
-	if(document.querySelector('#new-search')) { return; } //Only create one new tab at a time.
+	if(document.querySelector('[ce-id="new-search"]')) { return; } //Only create one new tab at a time.
 	
 	var newTab = renderFromTemplate(
 		{templateId:'tab-list-template'}, 
@@ -89,6 +89,13 @@ function addNewTab() {
 	document.querySelector('#tab-list').insertBefore(newTab, addNewTabButton);
 	
 	document.dispatchEvent(new Event('ceTabChange'));
+	
+	getJsonPromise('post', '/api/0.1/createPropertySearch', {}).then(function(r) {
+		[].forEach.call(document.querySelectorAll('[ce-id="new-search"]'), function(element) {
+			element.setAttribute('ce-id', r.id);
+		});
+		document.dispatchEvent(new Event('ceGeneralUpdate'));
+	});
 }
 
 function attachEventsToTab(li) {
@@ -173,6 +180,7 @@ document.addEventListener('ceTabChange', function updateFilterPane() {
 			minDate: new Date(), 
 			numberOfMonths: 2,//+(innerWidth>1175),
 		});
+		dateInput.pikaday.setDate(dateInput.value);
 	});	
 	
 	rentRange.set({selected: {

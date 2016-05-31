@@ -480,6 +480,9 @@ const actions = Object.freeze({
 	myPropertySearches: {
 		GET: {authed:true, action:getMyPropertySearches},
 	},
+	createPropertySearch: {
+		POST: {authed:true, action:createPropertySearch}
+	}
 		
 });
 if('toString' in actions) {
@@ -772,7 +775,7 @@ function createAccount(params) {
 					newId: newDatabaseId(),
 					email: params.email,
 					password: hashedPass,
-					now: new Date,
+					now: new Date(),
 				} ) )
 			.then(()=>getLoginToken(params))
 			.then(loginToken => {
@@ -889,4 +892,24 @@ function getMyPropertySearches(params, auth) {
 		where 
 			owner_account_id = :id;
 	`, auth);
+}
+
+function createPropertySearch(params, auth) {
+	const newId = newDatabaseId();
+	return pswExec(`
+		insert into property_searches 
+			(id,     owner_account_id, creation_date, name, start_date)
+		values 
+			(:newId, :owner,           :now,          :name, :start_date)
+	`, {
+		newId,
+		owner: auth.id,
+		now: new Date(),
+		name: 'New Search',
+		start_date: new Date(),
+	}).then(r=>{
+		if(!r.affectedRows) { 
+			throw new Error('property search creation failed'); }
+		return { id:newId };
+	});
 }
