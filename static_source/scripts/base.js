@@ -236,7 +236,7 @@ function renderFromTemplate(options, data) {
 		
 		//Prepopulate inputs with their values.
 		if((templateObj.attrs||{}).field) {
-			if(templateObj.type === 'checkbox' && datum[templateObj.attrs.field] !== undefined) {
+			if(templateObj.attrs.type === 'checkbox' && datum[templateObj.attrs.field] !== undefined) {
 				elem.checked = !!datum[templateObj.attrs.field];
 			} else if(templateObj.type === 'input' && datum[templateObj.attrs.field] !== undefined) {
 				elem.value = datum[templateObj.attrs.field];
