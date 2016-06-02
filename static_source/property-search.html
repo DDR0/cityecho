@@ -262,14 +262,18 @@ ${file('_header.html')}
 									"Pet Friendly",
 								] },
 								{ type:'label', attrs:{class:'of-checkbox'}, children:[
-									{ type:'input', attrs:{type:'checkbox', category:'property_search', field:'home_office'} },
-									"Home Office Ready",
-								] },
-								{ type:'label', attrs:{class:'of-checkbox'}, children:[
 									{ type:'input', attrs:{type:'checkbox', category:'property_search', field:'roommate_ok'} },
 									"Roommate Friendly",
 								] },
+								{ type:'label', attrs:{class:'of-checkbox'}, children:[
+									{ type:'input', attrs:{type:'checkbox', category:'property_search', field:'smoking_allowed_inside'} },
+									"Smoking Allowed Inside",
+								] },
 								
+								{ type:'label', attrs:{class:'of-checkbox'}, children:[
+									{ type:'input', attrs:{type:'checkbox', category:'property_search', field:'home_office'} },
+									"Home Office Ready",
+								] },
 								{ type:'label', attrs:{class:'of-checkbox'}, children:[
 									{ type:'input', attrs:{type:'checkbox', category:'property_search', field:'wheelchair_accessible'} },
 									"Wheelchair Accessible",
@@ -278,11 +282,11 @@ ${file('_header.html')}
 									{ type:'input', attrs:{type:'checkbox', category:'property_search', field:'telecom_wifi'} },
 									"Internet Ready",
 								] },
+								
 								{ type:'label', attrs:{class:'of-checkbox'}, children:[
 									{ type:'input', attrs:{type:'checkbox', category:'property_search', field:'airbnb_ok'} },
 									"Airbnb Allowed",
 								] },
-								
 								{ type:'label', attrs:{class:'of-checkbox'}, children:[
 									{ type:'input', attrs:{type:'checkbox', category:'property_search', field:'parties_ok'} },
 									"Parties OK",
@@ -291,11 +295,11 @@ ${file('_header.html')}
 									{ type:'input', attrs:{type:'checkbox', category:'property_search', field:'smart_home'} },
 									"Smart Home",
 								] },
+								
 								{ type:'label', attrs:{class:'of-checkbox'}, children:[
 									{ type:'input', attrs:{type:'checkbox', category:'property_search', field:'green_building'} },
 									"Green Building",
 								] },
-								
 								{ type:'label', attrs:{class:'of-checkbox'}, children:[
 									{ type:'input', attrs:{type:'checkbox', category:'property_search', field:'professional_manager'} }, //maps to management_type
 									"Professional Manager",
@@ -304,6 +308,7 @@ ${file('_header.html')}
 									{ type:'input', attrs:{type:'checkbox', category:'property_search', field:'professional_caretaker'} },
 									"On-site Caretaker",
 								] },
+								
 								{ type:'label', attrs:{class:'of-checkbox'}, children:[
 									{ type:'input', attrs:{type:'checkbox', category:'property_search', field:'seniors_only'} },
 									"Seniors Only (55+)",

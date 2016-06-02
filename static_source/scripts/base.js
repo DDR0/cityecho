@@ -349,3 +349,14 @@ function ceResizeImageForUpload(image) { //Converts an image to an uploadable da
 function getPlaceComponent(googlePlace, type) {
 	return googlePlace.address_components.filter(function(addr_obj) { return addr_obj.types[0] === type; }).pop(); 
 }
+
+
+
+//A version of JSON.parse that won't throw errors, instead falling back to a default value.
+//  The motivation was that I didn't want a JSON error in one record to hose the entire search pane.
+function parseJsonOrElse(json, fallback) {
+	var result = fallback;
+	try { result = JSON.parse(json); } catch(e) { console.error(e); }
+	if(result === null) { result = fallback; } //Null values should use the fallback value. null == undefined, right? Anyway, you can just specify null as the fallback if you're really expecting it.
+	return result;
+}

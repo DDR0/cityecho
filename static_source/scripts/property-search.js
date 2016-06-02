@@ -1,5 +1,5 @@
 /* eslint-env browser */
-/* global Promise, google, moment, debounce, DOMContentLoadedPromise, GoogleMapLoadedPromise, loggedInAs, store, renderFromTemplate, parseQueryUrl, getJsonPromise, toggleNaturalHeight, Pikaday */
+/* global Promise, google, moment, debounce, DOMContentLoadedPromise, GoogleMapLoadedPromise, loggedInAs, store, renderFromTemplate, parseQueryUrl, getJsonPromise, toggleNaturalHeight, Pikaday, parseJsonOrElse */
 "use strict";
 
 var googleMap;
@@ -318,8 +318,7 @@ var filter = debounce(10, function filter() {
 		weight += Math.min(list.half_bathrooms - goal.half_bathrooms + Math.max(list.full_bathrooms - goal.full_bathrooms, 0), 0) * 5;
 		
 		//space type mismatch: -20pt.
-		//TODO: Make checkboxes get set right.
-		weight += 20 * !!goal[{
+		weight -= 20 * !!goal[{
 			'entire place': 'space_house', 
 			'private entrance': 'space_apartment', 
 			'shared entrance': 'space_townhouse',
@@ -331,6 +330,74 @@ var filter = debounce(10, function filter() {
 		if(+list.monthly_rent > rentRange.state.selected.max) {
 			weight -= Math.pow((+list.monthly_rent - rentRange.state.selected.max) / list.monthly_rent * 50, 1.75); } 
 		
+		//home type mismatch: -20pt.
+		weight -= 20 * !!goal[{
+			'apartment': 'bldg_apartment', 
+			'house': 'bldg_house', 
+			'townhouse': 'bldg_townhouse',
+		}[list.type_of_rental]];
+		
+		//home type mismatch: -10pt.
+		weight -= 10 * !!goal[{
+			'unfurnished': 'unfurnished', 
+			'partly': 'partly_furnished', 
+			'fully': 'fully_furnished',
+		}[list.type_of_rental]];
+		
+		//+1pt for each surrounding that matches true.
+		parseJsonOrElse(list.near, []).forEach(function(near) {
+			weight += 1 * !!goal[near];
+		});
+		
+		//+3pt if enough parking spots.
+		weight += 3 * !!(goal.parking_spots.length && +goal.parking_spots >= +list.parking_spots);
+		
+		//+1pt on the off chance parking types match - this should probably be improved to an 'at least this secure' level sort of thing.
+		weight += 1 * !!(goal.parking_type && goal.parking_type === list.parking_type);
+		
+		//+pts for matching amenities
+		weight += 4 * !!(goal.laundry && goal.laundry === list.laundry);
+		weight += 4 * !!(goal.dishwasher && goal.dishwasher === list.dishwasher);
+		weight += 2 * !!(goal.yard && goal.yard === list.yard);
+		weight += 3 * !!(goal.kitchen && goal.kitchen === list.kitchen);
+		weight += 1 * !!(goal.fireplace && goal.fireplace === list.fireplace);
+		weight += 1 * !!(goal.gym && goal.gym === list.gym);
+		weight += 1 * !!(goal.pool && goal.pool === list.pool);
+		weight += 1 * !!(goal.hot_tub && goal.hot_tub === list.hot_tub);
+		weight += 2 * !!(goal.patio_or_balcony && goal.patio_or_balcony === list.patio_or_balcony);
+		
+		//+pts for matching lifestyle choices
+		weight += 5 * !!(goal.pets_allowed && goal.pets_allowed === list.pets_allowed);
+		weight += 3 * !!(goal.roommate_ok && goal.roommate_ok === list.roommate_ok);
+		weight += 10 *!! (goal.smoking_allowed_inside && goal.smoking_allowed_inside === list.smoking_allowed_inside);
+		weight += 1 * !!(goal.home_office && goal.home_office === list.home_office);
+		weight += 10 *!! (goal.wheelchair_accessible && goal.wheelchair_accessible === list.wheelchair_accessible);
+		weight += 1 * !!(goal.telecom_wifi && goal.telecom_wifi === list.telecom_wifi);
+		weight += 1 * !!(goal.airbnb_ok && goal.airbnb_ok === list.airbnb_ok);
+		weight += 3 * !!(goal.parties_ok && goal.parties_ok === list.parties_ok);
+		weight += 1 * !!(goal.smart_home && goal.smart_home === list.smart_home);
+		weight += 1 * !!(goal.green_building && goal.green_building === list.green_building);
+		weight += 2 * !!(goal.professional_manager && goal.professional_manager === list.professional_manager);
+		weight += 1 * !!(goal.professional_caretaker && goal.professional_caretaker === list.professional_caretaker);
+		weight += 10 *!! (goal.seniors_only && goal.seniors_only === list.seniors_only);
+		
+		weight += 5 * !!(goal.lease_length_months && +goal.lease_length_months === +list.lease_length_months);
+		weight += 1 * !!(goal.payment_mode && goal.payment_mode === list.payment_mode);
+		
+		//TODO: change over utilities field to whatever we agreed upon
+		//["all inclusive","hot water","heating","gas","electricity","wifi"]
+		
+		//+1pt for each surrounding that matches true.
+		parseJsonOrElse(list.included_in_rent, []).forEach(function(included, iteration, included_in_rent) {
+			var all_inclusive = included_in_rent.indexOf('all inclusive') >= 0;
+			weight += 1 * (all_inclusive || !!goal[{
+				'wifi': 'rent_includes_wifi', //fixed typo, trailing i was a u
+				'hot water': 'rent_includes_hot_water',
+				'heating': 'rent_includes_heating',
+				'gas': 'rent_includes_gas',
+				'electricity': 'rent_includes_electricity',
+			}[included]]);
+		});
 		
 		return {marker:marker, weight:weight};
 	}).sort(function(a,b) {
@@ -354,7 +421,7 @@ var filter = debounce(10, function filter() {
 		targetId: 'property-tiles',
 		templateId: 'property-tile-template',
 	}, ratings
-		.filter(function(rating) { return rating.weight >= 0; })
+		.slice(0,5)
 		.map(function(rating) { 
 			var dat = rating.marker.ceMarkerData;
 			dat.ratingNumber = dat.rating === null ? 0 : dat.rating;

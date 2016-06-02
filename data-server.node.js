@@ -418,7 +418,7 @@ function checkRequiredParamsExist(paramsObj, typedef) {
 			if(!paramsObj[key] === undefined) { throw new Error(`param ${key} is required.`); }
 			break;
 		case true: 
-			if(!paramsObj[key]) { throw new Error(`param ${key} is required to be non-empty. (eg, …&${key}=foo&…`); }
+			if(!paramsObj[key]) { throw new Error(`param ${key} is required to be non-empty. (eg, …&${key}=foo&…)`); }
 			break;
 		case 'str': 
 			if(typeof paramsObj[key] !== 'string') { throw new Error(`param ${key} is required, but may be empty. (eg, …&${key}=&…)`); }
