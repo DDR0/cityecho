@@ -1,5 +1,5 @@
 /* eslint-env browser */
-/* global Promise, google, moment, debounce, DOMContentLoadedPromise, GoogleMapLoadedPromise, loggedInAs, store, renderFromTemplate, parseQueryUrl, getJsonPromise, toggleNaturalHeight, Pikaday, parseJsonOrElse */
+/* global Promise, google, moment, debounce, DOMContentLoadedPromise, GoogleMapLoadedPromise, loggedInAs, store, renderFromTemplate, parseQueryUrl, getJsonPromise, toggleNaturalHeight, Pikaday, parseJsonOrElse, getImageUrl */
 "use strict";
 
 var googleMap;
@@ -369,9 +369,9 @@ var filter = debounce(10, function filter() {
 		//+pts for matching lifestyle choices
 		weight += 5 * !!(goal.pets_allowed && goal.pets_allowed === list.pets_allowed);
 		weight += 3 * !!(goal.roommate_ok && goal.roommate_ok === list.roommate_ok);
-		weight += 10 *!! (goal.smoking_allowed_inside && goal.smoking_allowed_inside === list.smoking_allowed_inside);
+		weight += 10 * !!(goal.smoking_allowed_inside && goal.smoking_allowed_inside === list.smoking_allowed_inside);
 		weight += 1 * !!(goal.home_office && goal.home_office === list.home_office);
-		weight += 10 *!! (goal.wheelchair_accessible && goal.wheelchair_accessible === list.wheelchair_accessible);
+		weight += 10 * !!(goal.wheelchair_accessible && goal.wheelchair_accessible === list.wheelchair_accessible);
 		weight += 1 * !!(goal.telecom_wifi && goal.telecom_wifi === list.telecom_wifi);
 		weight += 1 * !!(goal.airbnb_ok && goal.airbnb_ok === list.airbnb_ok);
 		weight += 3 * !!(goal.parties_ok && goal.parties_ok === list.parties_ok);
@@ -379,19 +379,16 @@ var filter = debounce(10, function filter() {
 		weight += 1 * !!(goal.green_building && goal.green_building === list.green_building);
 		weight += 2 * !!(goal.professional_manager && goal.professional_manager === list.professional_manager);
 		weight += 1 * !!(goal.professional_caretaker && goal.professional_caretaker === list.professional_caretaker);
-		weight += 10 *!! (goal.seniors_only && goal.seniors_only === list.seniors_only);
+		weight += 10 * !!(goal.seniors_only && goal.seniors_only === list.seniors_only);
 		
 		weight += 5 * !!(goal.lease_length_months && +goal.lease_length_months === +list.lease_length_months);
 		weight += 1 * !!(goal.payment_mode && goal.payment_mode === list.payment_mode);
-		
-		//TODO: change over utilities field to whatever we agreed upon
-		//["all inclusive","hot water","heating","gas","electricity","wifi"]
 		
 		//+1pt for each surrounding that matches true.
 		parseJsonOrElse(list.included_in_rent, []).forEach(function(included, iteration, included_in_rent) {
 			var all_inclusive = included_in_rent.indexOf('all inclusive') >= 0;
 			weight += 1 * (all_inclusive || !!goal[{
-				'wifi': 'rent_includes_wifi', //fixed typo, trailing i was a u
+				'wifi': 'rent_includes_wifi',
 				'hot water': 'rent_includes_hot_water',
 				'heating': 'rent_includes_heating',
 				'gas': 'rent_includes_gas',
@@ -427,7 +424,7 @@ var filter = debounce(10, function filter() {
 			dat.ratingNumber = dat.rating === null ? 0 : dat.rating;
 			dat.ratingText = dat.rating === null ? 'no rating' : dat.rating/2+' stars';
 			dat.rentText = '$' + dat.monthly_rent.split('.')[0] + ' / Mo';
-			//console.log(dat);
+			dat.imgUrl = getImageUrl(dat.owner_account_id, dat.picture_id);
 			return dat;
 		})
 	);
@@ -770,8 +767,11 @@ DOMContentLoadedPromise.then(function() {
 		});
 	});
 	
-	document.querySelector('#toggle-filters').addEventListener('click', 
-		toggleNaturalHeight.bind(0, document.querySelector('#more-filters')) );
+	var toggleFilters = document.querySelector('#toggle-filters');
+	toggleFilters.addEventListener('click', function() {
+		toggleNaturalHeight(document.querySelector('#more-filters'));
+		toggleFilters.setAttribute('expanded', +!+toggleFilters.getAttribute('expanded'));
+	});
 });
 
 

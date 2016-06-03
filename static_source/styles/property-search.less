@@ -93,10 +93,11 @@ hr {
 }
 #search-filter {
 	padding: 0 1.5rem 0 1.5rem;
-	border-bottom: 1px solid @border-grey;
 }
 #search-results-pictures {
 	background: @background-textured;
+	border-top: 1px solid @border-grey;
+	margin-top: -2px; //Cover up the final grey separator line in the filter pane. I didn't use :not(:last-child) because we want to cover up a middle separator line when the search filter is in minimal mode.
 }
 #search-results-map {
 	flex: 1 0 400px;
@@ -215,11 +216,16 @@ hr {
 #more-filters:not([ce-natural-height]) ~ #toggle-filters .less { display: none; }
 #toggle-filters {
 	.no-select;
-	width: 185px;
-	margin-top: 10px;
-	margin-bottom: -35px;
 	margin-left: ~'calc(50% - 185px)';
-	> div { height: 19px; }
+	height: 0;
+	> div { 
+		width: 185px;
+		height: 30px;
+		background-image: url('/images/tab-white.min.svg'); 
+		padding-top: 2px; //Center text a bit better.
+	}
+	&[expanded="1"] .more, { display:none; }
+	&[expanded="0"] .less, { display:none; }
 	text-align: center;
 	color: @text-dark;
 	font-weight: bold;
@@ -315,6 +321,15 @@ hr {
 		height: 166px;
 	}
 	
+	.images > * {
+		.no-select;
+		cursor: pointer;
+		min-width: 100%;
+		min-height: 100%;
+		background-position: center;
+		background-size: cover;
+	}
+	
 	.next-image, .previous-image {
 		position: absolute;
 		top: 0;
@@ -346,17 +361,20 @@ hr {
 	}
 	
 	.owner {
+		.no-select;
+		cursor: pointer;
 		flex: 0 0 40px;
 		height: 40px;
 		box-sizing: content-box;
 		border: 1px solid @border-grey;
 		border-radius: 50%;
-		margin: -22px 10px 0 10px;
+		margin: -22px 10px 0 auto; //auto keeps the profile picture on the right
 		z-index: 1;
 	}
 	
 	.bottom-row {
 		margin: 5px;
+		text-transform: capitalize;
 	}
 	
 	.star-rating {

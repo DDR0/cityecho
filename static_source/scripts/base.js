@@ -301,7 +301,8 @@ function toggleNaturalHeight(element) {
 
 //Get the url of an image. Account_id is the original uploader of the image.
 function getImageUrl(account_id, image_id) {
-	var baseUrl = -1 === location.href.indexOf('cityecho') ? '/images/image_cache/' : 'https://s3-us-west-2.amazonaws.com/cityecho-pictures/';
+	if(!account_id || !image_id) { return '/images/no-image.min.svg'; }
+	var baseUrl = -1 === location.href.indexOf('https://') ? '/images/image_cache/' : 'https://s3-us-west-2.amazonaws.com/cityecho-pictures/';
 	var url = baseUrl + account_id + '/' + image_id + '.jpeg';
 	return url;
 }

@@ -384,17 +384,15 @@ ${file('_header.html')}
 								] },
 							]</script>
 						</div>
-						
 					</div>
-					<div id="toggle-filters">
-						<div class="more">More Filters</div>
-						<div class="less">Less Filters</div>
-						<img src="/images/tab-white.min.svg" width="185" height="30"> <!-- Cario, which ff uses to draw SVGs, fails to draw SVG containing dropshadow. -->
-					</div>
-					
 				</div>
 				
 				<div id="search-results-pictures">
+					<div id="toggle-filters" expanded="0">
+						<div class="more">More Filters</div>
+						<div class="less">Less Filters</div>
+					</div>
+					
 					<div class="pagination-pane">
 						<!-- TODO: Add results counter. -->
 						<!-- <span id="results-counter"></span> -->
@@ -420,27 +418,28 @@ ${file('_header.html')}
 							] },
 							{ type:'div', attrs:{class:'gallery'}, children:[
 								{ type:'div', attrs:{class:'images'}, children:[
-									{ type:'img', attrs:{alt:"a kitten", src:"https://placekitten.com/256/166"} },
-									{ type:'img', attrs:{alt:"a kitten", src:"https://placekitten.com/256/166"} },
-									{ type:'img', attrs:{alt:"a kitten", src:"https://placekitten.com/256/166"} },
+									{ type: 'span', attrs:{style: {field:'imgUrl', prefix:'background-image: url(\\'', postfix:'\\');'}} },
+									//{ type: 'span', attrs:{style: {field:'imgUrl', prefix:'background-image: url(\\'', postfix:'\\');'}} },
+									//{ type: 'span', attrs:{style: {field:'imgUrl', prefix:'background-image: url(\\'', postfix:'\\');'}} },
 								] },
-								{ type:'button', attrs:{class:'next-image'}, children:[
-									{ type:'img', attrs:{alt:"next image", src:"/images/icons/scroll-arrow.min.svg"} },
-								] },
-								{ type:'button', attrs:{class:'previous-image'}, children:[
-									{ type:'img', attrs:{alt:"next image", src:"/images/icons/scroll-arrow.min.svg"} },
-								] },
+								//Let's only load one image for now; it's simpler.
+								//{ type:'button', attrs:{class:'next-image'}, children:[
+								//	{ type:'img', attrs:{alt:"next image", src:"/images/icons/scroll-arrow.min.svg"} },
+								//] },
+								//{ type:'button', attrs:{class:'previous-image'}, children:[
+								//	{ type:'img', attrs:{alt:"next image", src:"/images/icons/scroll-arrow.min.svg"} },
+								//] },
 							] },
 							{ type:'div', attrs:{class:'info'}, children:[
 								{ type:'div', attrs:{class:'top-row'}, children:[
 									{ type:'div', attrs:{class:'description'}, children:[
-										"Beautiful 1 bedroom apt. at the heart of Vancouver. Nice birch outside.",
+										{type:'span', category:'listing', field:'listing_title'}
 									] },
 									{ type:'img', attrs:{class:'owner', src:'https://placekitten.com/40/40'} },
 								] },
 								{ type:'div', attrs:{class:'bottom-row'}, children:[
-									"Apt/Condo | 3 Reviews | ",
-									{ type:'span', attrs:{class:"star-rating", rating:"9"}, children:["(4.5 stars)"] },
+									{type:'span', category:'listing', field:'type_of_rental'},// | 3 Reviews | ",
+									//{ type:'span', attrs:{class:"star-rating", rating:"9"}, children:["(4.5 stars)"] },
 								] },
 							] },
 						] }

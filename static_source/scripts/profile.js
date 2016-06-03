@@ -151,11 +151,8 @@ function updatePropertyDisplay() {
 		});
 	
 	rentals.forEach(function(rentalData) {
-		rentalData.img_url = 'background-image: url(\'' + (
-			rentalData.picture_id ? 
-				getImageUrl(rentalData.owner_account_id, rentalData.picture_id) :
-				'/images/no-image.min.svg'
-			) + '\');';
+		var img_url = getImageUrl(rentalData.owner_account_id, rentalData.picture_id);
+		rentalData.img_url = 'background-image: url(\'' + img_url + '\');';
 		rentalData.status_description = rentalData.available_not_taken ? 'Available' : 'Rented';
 	});
 	
