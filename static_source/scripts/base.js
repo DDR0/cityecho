@@ -65,7 +65,7 @@ var store = (function() {
 		},
 		set: function(path, value) {
 			var cachedValue = cache[path];
-			if(value === '') {
+			if(value === null || value === undefined) {
 				delete cache[path], delete localStorage[path];
 			} else {
 				localStorage[path] = JSON.stringify(value)||'', cache[path] = value; 
@@ -80,7 +80,9 @@ var store = (function() {
 		},
 		glob: function(pathBit) {
 			return Object.keys(localStorage)
-				.filter(function(path) { return path.slice(0,pathBit.length) === pathBit; })
+				.filter(typeof pathBit === 'object'
+					? pathBit.test.bind(pathBit) //regex
+					: function(path) { return path.slice(0,pathBit.length) === pathBit; } )
 				.map(function(path) { return {'path':path, 'value':accessors.get(path)}; });
 		},
 		find: function(pathBit) {
@@ -356,8 +358,11 @@ function getPlaceComponent(googlePlace, type) {
 //A version of JSON.parse that won't throw errors, instead falling back to a default value.
 //  The motivation was that I didn't want a JSON error in one record to hose the entire search pane.
 function parseJsonOrElse(json, fallback) {
+	if(!json) { return fallback; }
+	
 	var result = fallback;
-	try { result = JSON.parse(json); } catch(e) { console.error(e); }
+	try { result = JSON.parse(json); } catch(e) { console.error(e, 'on', json); }
 	if(result === null) { result = fallback; } //Null values should use the fallback value. null == undefined, right? Anyway, you can just specify null as the fallback if you're really expecting it.
+	
 	return result;
 }
