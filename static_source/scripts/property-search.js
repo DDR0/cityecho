@@ -25,7 +25,9 @@ Promise.all([
 	);
 	
 	propertySearches.forEach(function(search) { 
-		store.set('property-searches/id/'+search.id, search); 
+		Object.keys(search).forEach(function(key) {
+			store.set('property-search/'+search.id+/field/+key, search[key]);
+		});
 	});
 	
 	document.dispatchEvent(new Event('ceTabDataUpdated'));
@@ -51,7 +53,7 @@ function renderTabBar() {
 	if(!searchIds.length) { return console.error('No properties listed, this UI can\'t ever be empty either! Aborting…'); } //Add new tab should have been called by now.
 	
 	var tabData = searchIds
-		.map(function(id) { return store.get('property-searches/id/'+id); })
+		.map(function(id) { return store.find('property-search/'+id); })
 		.filter(function(search) { return search; });
 	if(searchIds.length != tabData.length) { console.error('Data Integrety Error: Some saved searches are missing.'); }
 	
@@ -158,7 +160,8 @@ document.addEventListener('ceTabChange', function updateFilterPane() {
 	
 	filter();
 	
-	var currentTabData = store.get('property-searches/id/'+currentTabId);
+	
+	var currentTabData = store.find('property-search/'+currentTabId);
 	//TODO: This isn't updated by changes made to the tab while the page is loaded, so tabbing away always appears to reset the tab until the page is updated.
 	
 	[].forEach.call(document.querySelectorAll('.input-row'), function(inputRow) {
@@ -196,7 +199,7 @@ document.addEventListener('ceTabChange', function updateFilterPane() {
 
 //Takes an input element[, a flag to only save if the value is unsaved[, and a function to get the value of the element]] 
 function saveDirectField(input, onlyIfUnsaved) {
-	store.set('property/'+currentTabId+'/field/'+input.getAttribute('field'), input.value);
+	store.set('property-search/'+currentTabId+'/field/'+input.getAttribute('field'), input.value);
 	if(currentTabId === 'new') {
 		input.setAttribute('status', 'unsaved');
 	} else {
@@ -309,15 +312,14 @@ var filter = debounce(10, function filter() {
 		weight += missedTargetByDays*10;
 		if(missedTargetByDays < 0) { weight += 5; }
 		
-		
 		//under: -20pt/bedroom.
-		weight += Math.min(list.bedrooms - goal.bedrooms, 0) * 20;
+		weight += Math.min(list.bedrooms|0 - goal.bedrooms|0, 0) * 20;
 		
 		//under: -10pt/full_bathroom.
-		weight += Math.min(list.full_bathrooms - goal.full_bathrooms, 0) * 10;
+		weight += Math.min(list.full_bathrooms|0 - goal.full_bathrooms|0, 0) * 10;
 		
 		//under: -5pt/half_bathroom. Excess full_bathrooms count as half_bathrooms.
-		weight += Math.min(list.half_bathrooms - goal.half_bathrooms + Math.max(list.full_bathrooms - goal.full_bathrooms, 0), 0) * 5;
+		weight += Math.min(list.half_bathrooms|0 - goal.half_bathrooms|0 + Math.max(list.full_bathrooms|0 - goal.full_bathrooms|0, 0), 0) * 5;
 		
 		//space type mismatch: -20pt.
 		weight -= 20 * !!goal[{
@@ -593,7 +595,7 @@ var rentRange = (function() {
 		if(originalMin !== state.selected.min) {
 			saveDirectField(document.getElementById('rent-range-min')); }
 		if(originalMax !== state.selected.max) {
-			saveDirectField(document.getElementById('rent-range-min'));	}
+			saveDirectField(document.getElementById('rent-range-max'));	}
 		
 		return originalMin !== state.selected.min || originalMax !== state.selected.max;
 	}
@@ -728,14 +730,12 @@ DOMContentLoadedPromise.then(function() {
 		get: function() { return rentRange.state.selected.min; },
 		set: function(val) { 
 			rentRange.state.selected.min = +val, rentRange.render(); 
-			saveDirectField(document.getElementById('rent-range-min'));
 		},
 	});
 	Object.defineProperty(document.getElementById('rent-range-max'), 'value', {
 		get: function() { return rentRange.state.selected.max; },
 		set: function(val) { 
 			rentRange.state.selected.max = +val, rentRange.render(); 
-			saveDirectField(document.getElementById('rent-range-max'));
 		},
 	});
 });
