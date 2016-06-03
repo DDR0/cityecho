@@ -240,7 +240,7 @@ function renderFromTemplate(options, data) {
 		if((templateObj.attrs||{}).field) {
 			if(templateObj.attrs.type === 'checkbox' && datum[templateObj.attrs.field] !== undefined) {
 				elem.checked = !!datum[templateObj.attrs.field];
-			} else if(templateObj.type === 'input' && datum[templateObj.attrs.field] !== undefined) {
+			} else if((templateObj.type === 'input' || templateObj.type === 'select') && datum[templateObj.attrs.field] !== undefined) {
 				elem.value = datum[templateObj.attrs.field];
 			}
 		}
