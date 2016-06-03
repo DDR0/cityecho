@@ -159,6 +159,7 @@ document.addEventListener('ceTabChange', function updateFilterPane() {
 	filter();
 	
 	var currentTabData = store.get('property-searches/id/'+currentTabId);
+	//TODO: This isn't updated by changes made to the tab while the page is loaded, so tabbing away always appears to reset the tab until the page is updated.
 	
 	[].forEach.call(document.querySelectorAll('.input-row'), function(inputRow) {
 		if(inputRow.querySelector('script')) {
@@ -167,6 +168,17 @@ document.addEventListener('ceTabChange', function updateFilterPane() {
 				template: inputRow.querySelector('script'),
 			}, currentTabData);
 			[].forEach.call(pane, function(child) {
+				
+				var dateInputs = child.querySelectorAll('input[type=pikadate]');
+				[].forEach.call(dateInputs, function(dateInput) {
+					dateInput.pikaday = new Pikaday({ 
+						field: dateInput, 
+						minDate: new Date(), 
+						numberOfMonths: 2,//+(innerWidth>1175),
+					});
+					dateInput.pikaday.setDate(dateInput.value);
+				});	
+				
 				[].forEach.call(child.querySelectorAll('[category][field]'),
 				function(input) {
 					input.addEventListener('change', saveDirectField.bind(0, input, false));
@@ -175,16 +187,6 @@ document.addEventListener('ceTabChange', function updateFilterPane() {
 			});
 		}
 	});
-	
-	var dateInputs = document.querySelectorAll('input[type=pikadate]');
-	[].forEach.call(dateInputs, function(dateInput) {
-		dateInput.pikaday = new Pikaday({ 
-			field: dateInput, 
-			minDate: new Date(), 
-			numberOfMonths: 2,//+(innerWidth>1175),
-		});
-		dateInput.pikaday.setDate(dateInput.value);
-	});	
 	
 	rentRange.set({selected: {
 		min: +currentTabData.min_monthly_rent || rentRange.state.range.min, 
