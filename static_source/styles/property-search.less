@@ -210,7 +210,8 @@ hr {
 #more-filters {
 	height: 0;
 	overflow: hidden;
-	transition: height 100ms linear; //easeOutSine
+	transition: height 100ms linear; //2016-06-06 DDR: This animation is dropped occasionally, especially on panel close. This is probably a result of a framerate drop of equal duration to the animation. Setting the duration to 500 or so prevents this, but we don't want that long a transition.
+	-webkit-transition: height 0 linear; //2016-06-06 DDR: Fix safari transitioning to auto as 0 from full height on expansion of more filters. It still displays height:auto as full-height after the animation is over, but it animates to it as if it were 0.
 }
 
 #more-filters[ce-natural-height] ~ #toggle-filters .more { display: none; }
