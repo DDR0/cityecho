@@ -709,6 +709,7 @@ var rentRange = (function() {
 			Math.sqrt(Math.pow(Math.abs(getSliderPosition('max') - event.offsetX), 2) + Math.pow(Math.abs(baseline - event.offsetY), 2))
 		) < handleRadius ? 'pointer' : 'auto';
 		
+		if(event.buttons === undefined) { event.buttons = event.which; } //Workaround for Safari not giving us buttons. Makes rent range input slider movable.
 		if(!event.buttons) return;
 		
 		//2016-05-00 DDR: This felt loose; disabled.
