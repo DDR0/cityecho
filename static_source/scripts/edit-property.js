@@ -123,25 +123,6 @@ DOMContentLoadedPromise.then(function() {
 		store.set('property/'+currentPlaceId()+'/field/listing_title', listingTitleInput.value);
 		document.dispatchEvent(new Event('ceChangedPlaceName'));
 	}));
-		
-	
-	//Load URL-parameter values into inputs. (May be set by add-new-listing-1.html.)
-	var params = parseQueryUrl();
-	var fields = document.querySelectorAll("[populated-by]");
-	[].forEach.call(fields, function(field) {
-		var urlValue = params[field.getAttribute('populated-by')];
-		if(!field.value && urlValue) { 
-			field.value = urlValue;
-			saveDirectField(field);
-		}
-	});
-	
-	//Clear any URL params, used to set some field values from a previous page. Keep ID if available, though.
-	var baseURL = (document.location.href.match(/.*?\?/)||['']).shift().slice(0,-1);
-	if(Object.keys(params).length) {
-		history.replaceState({}, '', 
-			baseURL + (params.id ? '?id='+params.id : '') ); 
-	}
 	
 	//Load cached values.
 	store.glob('property/'+currentPlaceId()+'/field/').forEach(function(entry) {
@@ -191,21 +172,10 @@ DOMContentLoadedPromise.then(function() {
 	
 	
 	
-	var requiredSimpleInputs = [];
-	[].forEach.call(
-		document.querySelectorAll('[key]'),
-		function(input) {
-			input.addEventListener('change', saveDirectField.bind(0, input, false));
-			input.addEventListener('change', checkShouldCreateProperty);
-			requiredSimpleInputs.push(input);
-		}
-	);
-	
 	function checkShouldCreateProperty() {
 		if(parseQueryUrl().id) { return; }
 		
-		var simpleInputsFilled = requiredSimpleInputs.reduce(function(a,b) { return a && !!b.value; }, true);
-		if(simpleInputsFilled && store.get('property/new/position')) {
+		if(store.get('property/new/position')) {
 			getJsonPromise('post', '/api/0.1/createListing', { 
 				'listing_title': document.querySelector('[field="listing_title"]').value, 
 				'monthly_rent': document.querySelector('[field="monthly_rent"]').value,

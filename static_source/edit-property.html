@@ -71,7 +71,7 @@ ${file('_header.html')}
 						<div class="input-row">
 							<label>
 								Home Type
-								<select key category="listing" field="type_of_rental" populated-by="property-type">
+								<select key category="listing" field="type_of_rental">
 									<option nice-name="place"       value="" selected disabled hidden >              </option>
 									<option nice-name="apartment"   value="apartment"          >Apartment            </option>
 									<option nice-name="condo"       value="condo"              >Condo                </option>
@@ -85,7 +85,7 @@ ${file('_header.html')}
 							</label>
 							<label>
 								Space Type
-								<select key category="listing" field="type_of_space" populated-by="space-type">
+								<select key category="listing" field="type_of_space">
 									<option value="" selected disabled hidden >        </option>
 									<option value="entire place"     >Entire Place     </option>
 									<option value="private entrance" >Private Entrance </option>
@@ -244,7 +244,7 @@ ${file('_header.html')}
 						<div class="input-row">
 							<label>
 								Town / City
-								<input category="listing" field="city" placeholder="Richmond" populated-by="city">
+								<input category="listing" field="city" placeholder="Richmond">
 							</label>
 							
 							<label>
