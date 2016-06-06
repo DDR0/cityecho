@@ -240,14 +240,31 @@ function renderFromTemplate(options, data) {
 		if((templateObj.attrs||{}).field) {
 			if(templateObj.attrs.type === 'checkbox' && datum[templateObj.attrs.field] !== undefined) {
 				elem.checked = !!datum[templateObj.attrs.field];
-			} else if((templateObj.type === 'input' || templateObj.type === 'select') && datum[templateObj.attrs.field] !== undefined) {
-				elem.value = datum[templateObj.attrs.field];
+			} else if(datum[templateObj.attrs.field] !== undefined) {
+				setInputValue(elem, datum[templateObj.attrs.field]);
 			}
 		}
 		
 		return elem;
 	}
 }
+
+
+
+function setInputValue(input, value) {
+	switch(true) {
+		case !!input.pikaday: input.pikaday.setDate(value); break;
+		case input.type === 'checkbox': input.checked = value; break;
+		default: input.value = value;
+	}
+}
+function getInputValue(input, value) {
+	var inputVal = input.pikaday;
+	if(inputVal === undefined) { inputVal = input.checked; }
+	if(inputVal === undefined) { inputVal = input.value; }
+	return inputVal;
+}
+
 
 
 //Refresh session every 24 hours to keep people authenticated. (The session can be refreshed at any time up to 48 hours after initiation.)

@@ -1,5 +1,5 @@
 /* eslint-env browser */
-/* global Promise, google, Pikaday, eventPromise, DOMContentLoadedPromise, loggedInAs, store, parseQueryUrl, getJsonPromise, getPlaceComponent */
+/* global Promise, google, Pikaday, eventPromise, DOMContentLoadedPromise, loggedInAs, store, parseQueryUrl, getJsonPromise, getPlaceComponent, setInputValue, getInputValue */
 "use strict";
 
 
@@ -129,7 +129,7 @@ DOMContentLoadedPromise.then(function() {
 		var field = entry.path.split('/').pop(); //Take care, we can't do this to ids because they contain / characters.
 		var input = document.querySelector('[field="'+field+'"]');
 		if(input) { 
-			input.value = entry.value; 
+			setInputValue(input, entry.value);
 		} else {
 			console.info('No input to populate with ' + field + '.');
 		}
@@ -348,7 +348,11 @@ if(currentPlaceId() !== 'new') {
 		
 		Object.keys(listingData).forEach(function(key) {
 			var input = document.querySelector('[field="'+key+'"]');
-			input && input.setAttribute('status', 'saved');
+			//Don't save an input if it's been changed since we loaded it from the cache.
+			if(input && (input.getAttribute('status') === null || input.getAttribute('status') === 'saved')) {
+				input.setAttribute('status', 'saved');
+				setInputValue(input, listingData[key]);
+			}
 		});
 		
 		store.set('property/'+currentPlaceId()+'/field/owner_account_id', listingData['owner_account_id']);
