@@ -568,6 +568,8 @@ var rentRange = (function() {
 		return ((state.selected[key] - state.range.min) / (state.range.max - state.range.min) * (state.context.canvas.clientWidth*2 - padding*2) + padding) / 2;
 	}
 	
+	var saveRentRangeMin = debounce(500, function() { saveDirectField(document.getElementById('rent-range-min')); });
+	var saveRentRangeMax = debounce(500, function() { saveDirectField(document.getElementById('rent-range-max')); });
 	function setSliderPosition(key, cssPxOffset) {
 		function $fromPx(px) {
 			return (px*2 - padding) / (state.context.canvas.clientWidth*2 - padding*2) * (state.range.max - state.range.min) + state.range.min;
@@ -592,10 +594,8 @@ var rentRange = (function() {
 		state.selected.max = Math.min(state.selected.max, state.range.max);
 		state.selected.max = Math.max(state.selected.max, state.range.min+100);
 		
-		if(originalMin !== state.selected.min) {
-			saveDirectField(document.getElementById('rent-range-min')); }
-		if(originalMax !== state.selected.max) {
-			saveDirectField(document.getElementById('rent-range-max'));	}
+		originalMin !== state.selected.min && saveRentRangeMin();
+		originalMax !== state.selected.max && saveRentRangeMax();
 		
 		return originalMin !== state.selected.min || originalMax !== state.selected.max;
 	}
@@ -681,6 +681,20 @@ var rentRange = (function() {
 		c.fillText('$'+state.selected.max, width-padding - maxTextWidth/2, baseline+50);
 	}
 	
+	function setSliderPositionFromOffset(offsetX, offsetY) {
+		var minSlider = getSliderPosition('min');
+		var maxSlider = getSliderPosition('max');
+		
+		var minSliderDist = Math.abs(offsetX - minSlider);
+		var maxSliderDist = Math.abs(offsetX - maxSlider);
+		var closerSlider = minSliderDist < maxSliderDist ? 'min' : 'max';
+		
+		if(setSliderPosition(closerSlider, offsetX)) {
+			render();
+			filter();
+		}
+	}
+	
 	function handleTo(event) {
 		if(event.offsetX === undefined) {
 			event.offsetX = event.clientX - event.target.getBoundingClientRect().left;
@@ -697,33 +711,70 @@ var rentRange = (function() {
 		
 		if(!event.buttons) return;
 		
-		//This felt loose, so I turned it off.
+		//2016-05-00 DDR: This felt loose; disabled.
 		//if(handleRadius < Math.abs(baseline - event.offsetY)) return; //Abort if mouse was more than 15px away from the red bar, not targeting us.
 		
-		var minSlider = getSliderPosition('min');
-		var maxSlider = getSliderPosition('max');
-		
-		var minSliderDist = Math.abs(event.offsetX - minSlider);
-		var maxSliderDist = Math.abs(event.offsetX - maxSlider);
-		var closerSlider = minSliderDist < maxSliderDist ? 'min' : 'max';
-		
-		if(setSliderPosition(closerSlider, event.offsetX)) {
-			render();
-			filter();
-		}
+		setSliderPositionFromOffset(event.offsetX, event.offsetY);
 		
 		event.stopPropagation(); 
 		event.preventDefault();
 	}
 	
-	return { set:set, render:render, handleTo:handleTo, state:state, };
+	var touchStartedPositions = [];
+	function handleTouch(event) {
+		if(!event.touches) { return; }
+		if(event.cancelable === false) { return; }
+		
+		//Record the starting point of a touch, so we don't swallow events on scroll upward. It is assumed that a touch which doesn't start here, won't end up here.
+		if(event.type === 'touchstart') {
+			[].forEach.call(event.touches, function(touch) {
+				touchStartedPositions[touch.identifier] = touch;
+			});
+			return true; //Don't prevent the default event, we may need it later to start vertically scrolling. We'll swallow horizontal scrolls on this widget otherwise.
+		}
+		
+		var isVerticalScroll = [].reduce.call(event.touches, function(accum, touch) {
+			var scrollRatio = Math.abs(
+				(touch.screenX - touchStartedPositions[touch.identifier].screenX)
+				/ (touch.screenY - touchStartedPositions[touch.identifier].screenY)
+			);
+			var scrollDist = Math.max(
+				Math.abs(touch.screenX - touchStartedPositions[touch.identifier].screenX), 
+				Math.abs(touch.screenY - touchStartedPositions[touch.identifier].screenY)
+			);
+			
+			if(scrollDist < 15) { 
+				return accum; 
+			} else { 
+				return scrollRatio < 1; 
+			}
+		}, null);
+		console.log(event.touches.length, isVerticalScroll);
+		
+		if(isVerticalScroll === null) {
+			event.preventDefault(); event.stopPropagation(); return false;	
+		} else if(isVerticalScroll === false) {
+			[].forEach.call(event.touches, function(touch) { //Mock up a mouse event from the touch event.
+				event.clientX = touch.clientX, event.clientY = touch.clientY;
+				event.buttons = 1 + touch.identifier;
+				handleTo(event);
+			});
+			event.preventDefault(); event.stopPropagation(); return false;
+		} else if(isVerticalScroll === true) {
+			return true;
+		}
+	}
+	
+	return { set:set, render:render, handleTo:handleTo, handleTouch:handleTouch, state:state, };
 })();
 
 DOMContentLoadedPromise.then(function() {
 	var canvas = document.getElementById('rent-range');
 	rentRange.set({ context: canvas.getContext('2d') });
-	canvas.addEventListener('mousemove', rentRange.handleTo);
 	canvas.addEventListener('mousedown', rentRange.handleTo);
+	canvas.addEventListener('mousemove', rentRange.handleTo);
+	canvas.addEventListener('touchstart', rentRange.handleTouch);
+	canvas.addEventListener('touchmove', rentRange.handleTouch);
 	window.addEventListener('resize', rentRange.render);
 	
 	Object.defineProperty(document.getElementById('rent-range-min'), 'value', {
