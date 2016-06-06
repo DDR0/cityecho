@@ -5,6 +5,7 @@
 #main-header-bar {
 	width: 100%;
 	height: @header-height;
+	flex: 0 0 @header-height; //Fix header shrinking on Safari in response to search pane getting taller when you expanded the filters.
 	line-height: @header-height;
 	border-bottom: 1px solid lighten(@background-dark, 10%);
 	.colors(@text-light, @background-dark);
