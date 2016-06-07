@@ -94,7 +94,7 @@ echo
 
 echo "installing npm packages"
 cd /home/admin/cityecho
-npm install -g node-gyp #For NodeJS' scrypt.
+npm install -g node-gyp bunyan #For NodeJS' scrypt.
 echo CE_INCLUDE_PACKAGE_JSON_B64 | base64 -d > package.json
 npm install
 echo
