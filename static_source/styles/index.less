@@ -1,0 +1,122 @@
+@import "_base";
+@import "_header";
+
+body {
+	overflow-x: hidden;
+}
+
+#call-panes {
+	width: 100%;
+	height: 100vh;
+	display: flex;
+	flex-direction: column;
+}
+
+#panes {
+	display: flex;
+	flex: 1 1 0px;
+	
+	color: @text-light;
+	
+	.column {
+		display: flex;
+		flex-direction: column;
+		&:nth-child(1) {
+			flex: 1 1 0px; 
+		}
+		&:nth-child(2) {
+			flex: 0 0 ~'calc((100vh - @{header-height}) / 3)';  //The second column has three square cells.
+			min-width: 0; //These cells may try to be wider than they should be, don't let them.
+		}
+	}
+	
+	a {
+		.no-select;
+		cursor: pointer;
+		display: flex;
+		align-items: center;
+		
+		border: 0px solid @border-grey;
+		border-radius: 1px;
+		color: @text-light;
+		font-weight: bold;
+		font-size: ~'calc((100vh - 20px) * 0.0175)'; //the 20px here is the size of an average scrollbar.
+		white-space: pre;
+	}
+}
+
+#rent-pane {
+	display: flex;
+	flex: 6 6 0px;
+	align-items: center;
+	justify-content: center;
+	
+	background-color: #666;
+	
+	@padding-horizontal: 3vh;
+	a {
+		padding: @padding-horizontal / 2 @padding-horizontal;
+	
+		background-color: @ce-blue;
+	}
+	img {
+		width: 3.75vh; height: 3.75vh;
+		margin-right: @padding-horizontal;
+	}
+}
+
+.side-panel {
+	display: flex;
+	flex-direction: column-reverse;
+	
+	@padding-horizontal: 2vh;
+	a {
+		@inset: 4vh;
+		align-self: flex-end;
+		margin-bottom: @inset;
+		width: ~'calc(100% - @{inset})';
+		padding: @padding-horizontal / 2 0 @padding-horizontal / 2 @padding-horizontal;
+	}
+	img {
+		width: 3vh; height: 3vh;
+		margin-right: @padding-horizontal;
+	}
+}
+
+#more-pane {
+	flex: 1 1 0px;
+	background-color: #777;
+	
+	font-size: 3.5vh;
+	font-weight: bold;
+	
+	padding-top: 5vh;
+	padding-left: 5vh;
+}
+
+#search-pane {
+	flex: 2 2 0px;
+	background-color: #888;
+	
+	a {
+		background-color: @ce-orange;
+	}
+}
+
+#roommate-pane {
+	flex: 2 2 0px;
+	background-color: #999;
+	
+	a {
+		background-color: @ce-teal;
+	}
+}
+
+#post-pane {
+	flex: 2 2 0px;
+	background-color: #AAA;
+	
+	a {
+		background-color: @ce-pink;
+	}
+}
