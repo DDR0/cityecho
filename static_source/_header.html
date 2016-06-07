@@ -1,30 +1,30 @@
 <div id="main-header-bar">
 	<a id="main-menu" href="/">
-		<span>Cityecho</span>
-		<img src="/images/temp-icon-white.svg" width="30" height="30">
+		<span>Cityecho</span
+		><img src="/images/temp-icon-white.svg" width="30" height="30">
 	</a>
 	<span class="vr"></span>
 	<span class="header-title"> <!--filled in by js later--> </span>
+	<span class="vr"></span>
 	<span id="header-login-panel" class="logged-out">
-		<span class="vr"></span>
 		<a href="/add-new-listing-1" class="direct-link">Add Your Place</a>
 		<span class="if-logged-out">
 			<a id="header-sign-up" class="">Sign up</a>
-			<div class="header-auth-form">
+			<form class="header-auth-form">
 				<label>Email: <input type="text"></label>
 				<label>Password: <input type="password"></label>
-				<button>Sign Up</button>
+				<button type="submit">Sign Up</button>
 				<span class="feedback-text"></span>
-			</div>
+			</form>
 		</span>
 		<span class="if-logged-out">
 			<a id="header-log-in">Log in</a>
-			<div class="header-auth-form">
-				<label>Email: <input type="text"></label>
-				<label>Password: <input type="password"></label>
-				<button>Sign In</button>
+			<form class="header-auth-form"> <!--Use a form to fake a standard login, so the browsers can hook into it and save the username/password. Submission is actually handled via a fetch, the same as above.-->
+				<label>Email: <input name="user" type="text"></label>
+				<label>Password: <input name="password" type="password"></label>
+				<button type="submit">Sign In</button>
 				<span class="feedback-text"></span>
-			</div>
+			</form>
 		</span>
 		<span class="if-logged-in">
 			<a id="header-account-name" class="direct-link"></a>

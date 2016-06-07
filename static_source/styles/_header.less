@@ -3,38 +3,34 @@
 
 @header-height: 40pt;
 #main-header-bar {
+	display: flex;
 	width: 100%;
-	height: @header-height;
 	flex: 0 0 @header-height; //Fix header shrinking on Safari in response to search pane getting taller when you expanded the filters.
+	max-height: @header-height; //Fix header being double-height on Firefox.
+	height: @header-height; //Fix missing divider bars (.vr) on Chrome.
 	line-height: @header-height;
 	border-bottom: 1px solid lighten(@background-dark, 10%);
 	.colors(@text-light, @background-dark);
 
 	.vr {
-		border-right: 1px solid lightgrey;
-		width: 1px;
-		height: 42pt;
-		transform: translateY(16pt);
-		margin-top: -42pt;
-		display: inline-block;
+		flex: 0 0 1px;
+		height: 100%;
+		background-color: lightgrey;
 	}
 	
 	input {
 		border: 0px solid black;
-		border-radius: 2px;
-		border-left: 1px solid grey;
-		border-right: 1px solid grey;
-		padding-left: 5px;
 		background-color: transparent;
-		margin-left: 5px;
 	}
 
 	#main-menu {
+		flex: 0 0 auto; //Fix badge not showing on Safari.
 		font-family: "FreeSansBold", sans-serif;
 		font-weight: bold;
 		padding-right: 14pt;
 		padding-left: 14pt;
 		img {
+			margin-left: 7pt;
 			vertical-align: middle;
 		}
 	}
@@ -45,23 +41,33 @@
 		font-size: 125%;
 	}
 
+	.header-title {
+		flex: 10 1 auto;
+		display: flex;
+	}
+
 	#header-search, .header-title {
 		padding-right: 14pt;
 		padding-left: 14pt;
 	}
 
 	#header-login-panel {
+		flex: 0 0 auto;
+		display: flex;
 		float: right;
 		padding-right: 14pt;
 		a {
 			margin-left: 14pt;
 		}
+		> * {
+			flex: 1 0 auto;
+		}
 	}
 
 	.header-auth-form {
-		display: none;
+		display: none; //overridden to open form
 		position: absolute;
-		background: white;
+		.colors(@text-dark, @background-white);
 		padding: 1rem;
 		border: 1px solid @text-dark;
 		right: 0px;
@@ -69,38 +75,35 @@
 		z-index: @zi-dialog-box;
 		> label {
 			display: block;
+			padding-bottom: 0.5rem;
 		}
 		input, button {
 			float: right;
 		}
+		button {
+			width: 100%;
+		}
 	}
-
 	#header-sign-up.open + .header-auth-form {
-		// color: blue;
 		display: block;
 	}
-
 	#header-log-in.open + .header-auth-form {
 		display: block;
-		// label { color: blue; }
 	}
-
+	
 	#header-sign-up, #header-log-in, #header-log-out{
 		cursor: pointer;
 	}
 
-	.header-auth-form {
-		.colors(@text-dark, @background-light);
-		.feedback-text {
-			float: right;
-			padding-right: 7px;
-			font-size: small;
-		}
-		.feedback-text.positive {
-			// color: green;
-		}
-		.feedback-text.negative {
-			// color: goldenrod;
-		}
+	.feedback-text {
+		float: right;
+		padding-right: 7px;
+		font-size: small;
+	}
+	.feedback-text.positive {
+		// color: green;
+	}
+	.feedback-text.negative {
+		// color: goldenrod;
 	}
 }

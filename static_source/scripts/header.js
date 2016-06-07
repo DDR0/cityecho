@@ -36,9 +36,7 @@ DOMContentLoadedPromise.then(function() {
 	logEmail.addEventListener('keydown', function(e) { if((e.which||e.keycode)===13) { logPassword.focus(); } });
 	signEmail.addEventListener('change', function() { logEmail.value = signEmail.value; });
 	signEmail.addEventListener('keydown', function(e) { if((e.which||e.keycode)===13) { signPassword.focus(); } });
-	logPassword.addEventListener('change', function() { signPassword.value = ''; });
 	logPassword.addEventListener('keydown', function(e) { if((e.which||e.keycode)===13) { logSubmit.dispatchEvent(new Event('click')); } });
-	signPassword.addEventListener('change', function() { logPassword.value = ''; });
 	signPassword.addEventListener('keydown', function(e) { if((e.which||e.keycode)===13) { signSubmit.dispatchEvent(new Event('click')); } });
 	
 	
@@ -62,7 +60,6 @@ DOMContentLoadedPromise.then(function() {
 					log.className = ''; 
 					feedback.textContent = '';
 					feedback.className = feedbackClass;
-					logPassword.value = ''; //erase password
 				}, 500);
 				
 				store
@@ -78,7 +75,7 @@ DOMContentLoadedPromise.then(function() {
 		});
 	}
 	
-	logSubmit.addEventListener('click', function() {
+	logSubmit.addEventListener('click', function(event) {
 		logFeedback.textContent = 'Working…';
 		logFeedback.className = feedbackClass;
 		
@@ -94,9 +91,12 @@ DOMContentLoadedPromise.then(function() {
 			})
 		);
 		
+		event.stopPropagation();
+		event.preventDefault();
+		return false;
 	});
 	
-	signSubmit.addEventListener('click', function() {
+	signSubmit.addEventListener('click', function(event) {
 		signFeedback.textContent = 'Working…';
 		signFeedback.className = feedbackClass;
 		
@@ -110,8 +110,12 @@ DOMContentLoadedPromise.then(function() {
 					password: signPassword.value,
 				}),
 			})
-			.then(function(val) { console.log(val); return val; })
+			.then(function(val) { return val; })
 		);
+		
+		event.stopPropagation();
+		event.preventDefault();
+		return false;
 	});
 	
 		
