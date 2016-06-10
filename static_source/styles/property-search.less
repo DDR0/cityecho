@@ -65,6 +65,16 @@ hr {
 			font-weight: bold; //This makes the buttons jump around a bit.
 			letter-spacing: 0.3px;
 		}
+		input {
+			border: 1px solid @border-grey;
+		}
+	}
+	li:not([selected]) {
+		input {
+			background-color: transparent;
+			border: 0px solid black;
+			cursor: pointer;
+		}
 	}
 	li:last-child > button {
 		font-weight: bold;
@@ -77,6 +87,8 @@ hr {
 	}
 	.close {
 		vertical-align: middle;
+		height: 16px;
+		width: 16px;
 	}
 }
 

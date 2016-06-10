@@ -90,34 +90,43 @@ function addNewTab() {
 	newTab.setAttribute('selected', '');
 	document.querySelector('#tab-list').insertBefore(newTab, addNewTabButton);
 	
-	document.dispatchEvent(new Event('ceTabChange'));
+	var nameInput = newTab.querySelector('input');
+	//The following is disabled until we make data with the new-tab search ID save to the tab ID as returned by propertySearch.
+	//nameInput.focus(), nameInput.setSelectionRange(0, nameInput.value.length);
+	//document.dispatchEvent(new Event('ceTabChange'));
 	
 	getJsonPromise('post', '/api/0.1/propertySearch', {}).then(function(r) {
 		[].forEach.call(document.querySelectorAll('[ce-id="new-search"]'), function(element) {
 			element.setAttribute('ce-id', r.id);
+			document.dispatchEvent(new Event('ceTabChange'));
+			nameInput.focus(), nameInput.setSelectionRange(0, nameInput.value.length);
 		});
-		document.dispatchEvent(new Event('ceGeneralUpdate'));
 	});
 }
 
 function attachEventsToTab(li) {
-	var close = li.children[0];
-	var name = li.children[1];
+	var name = li.querySelector('input');
+	var close = li.querySelector('button');
 	
 	if(!name) { return; } //Last li is the '+' button, which is handled elsewhere.
 	
 	li.addEventListener('mousedown', function(event) {
-		event.stopPropagation();
-		if(li.hasAttribute('selected')) { return; }
+		if(li.hasAttribute('selected')) { return true; }
+		
 		li.parentElement.querySelector('[selected]').removeAttribute('selected');
 		li.setAttribute('selected', '');
 		document.dispatchEvent(new Event('ceTabChange'));
+		
+		event.stopPropagation();
+		event.preventDefault();
+		return false;
 	});
 	
 	close.addEventListener('click', function(event) {
 		event.stopPropagation();
+		event.preventDefault();
 		
-		if(li.getAttribute('ce-id') === 'new-search') { return; } //Don't close a new tab, in the process of being created.
+		if(li.getAttribute('ce-id') === 'new-search') { return false; } //Don't close a new tab, in the process of being created.
 		
 		if(li.hasAttribute('selected')) {
 			var nextTabToSelect = li.nextSibling;
@@ -138,15 +147,22 @@ function attachEventsToTab(li) {
 		
 		getJsonPromise('delete', '/api/0.1/propertySearch?id='+li.getAttribute('ce-id'));
 		
-		console.log('TODO: add close tab undo, and make sure we actually deleted the search');
+		return false;
 	});
 	
 	close.addEventListener('mousedown', function(e) { e.stopPropagation(); }); //Prevent focus on click of close button.
 	
-	name.addEventListener('mousedown', function() {
-		if(!li.hasAttribute('selected')) { return; }
-		console.log('Todo: make edit button editable now');
+	document.addEventListener('ceTabChange', name.blur.bind(name));
+	
+	name.addEventListener('mousedown', function(event) {
+		if(!li.hasAttribute('selected')) { return true; }
+		
+		event.stopPropagation();
+		return false;
 	});
+	
+	name.addEventListener('change', saveDirectField.bind(0, name, false));
+	
 }
 
 
@@ -155,7 +171,8 @@ function attachEventsToTab(li) {
 //   PANES   //
 //===========//
 
-document.addEventListener('ceTabChange', function updateFilterPane() {
+document.addEventListener('ceTabChange', updateFilterPane);
+function updateFilterPane() {
 	currentTabId = document.querySelector('#tab-list > [selected]').getAttribute('ce-id');
 	
 	filter();
@@ -195,7 +212,7 @@ document.addEventListener('ceTabChange', function updateFilterPane() {
 		min: +currentTabData.min_monthly_rent || rentRange.state.range.min, 
 		max: +currentTabData.max_monthly_rent || rentRange.state.range.max,
 	}});	
-});
+};
 
 //Takes an input element[, a flag to only save if the value is unsaved[, and a function to get the value of the element]] 
 function saveDirectField(input, onlyIfUnsaved) {
@@ -210,8 +227,8 @@ function saveDirectField(input, onlyIfUnsaved) {
 		
 		input.setAttribute('status', 'pending');
 		getJsonPromise('post', '/api/0.1/setSingleValue', {
-			category: input.getAttribute('category'),
-			field: input.getAttribute('field'),
+			category: input.getAttribute('category') || input.getAttribute('ce-category'),
+			field: input.getAttribute('field') || input.getAttribute('ce-field'),
 			value: input.type === 'checkbox' ? input.checked : (+input.value) || input.value, //converts "10" to 10 but "10a" to "10a", which is different than parseFloat.
 			id: currentTabId,
 		}).then(function() {
@@ -277,6 +294,7 @@ document.addEventListener('googleMapsStarted', function() { //Delay filtering fo
 var filter = debounce(10, function filter() {
 	_filterCalled = true;
 	if(!_mapsReady) { return; }
+	console.log('filtered data');
 	
 	var goal = [].reduce.call(document.querySelectorAll('#search-filter [field]'), function(accumulator, inputElement) {
 		var inputVal = inputElement.pikaday;
@@ -834,12 +852,7 @@ DOMContentLoadedPromise.then(function() {
 //   SEARCH DATA LOGIC   //
 //=======================//
 
-Promise.all([
-	DOMContentLoadedPromise,
-	getJsonPromise('get', '/api/0.1/openListings')
-]).then(function(res) {
-	var properties = res[1];
-	
+function loadProperties(properties) {
 	store.set('openListings', properties.map(function(p) {return p.id;}));
 	
 	properties.forEach(function(property) {
@@ -848,5 +861,18 @@ Promise.all([
 		});
 	});
 	
+	document.dispatchEvent(new Event('ceTabDataUpdated')); 
 	document.dispatchEvent(new Event('cePropertyDataUpdated')); 
+}
+
+Promise.all([
+	DOMContentLoadedPromise,
+	getJsonPromise('get', '/api/0.1/openListings')
+])
+.then(function(res) { return res[1]; })
+.then(loadProperties);
+
+document.addEventListener('ceGeneralUpdate', function() {
+	getJsonPromise('get', '/api/0.1/openListings')
+	.then(loadProperties);
 });

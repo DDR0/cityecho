@@ -130,8 +130,8 @@ DOMContentLoadedPromise.then(function() {
 		})
 		.then(function() {
 			store
-			.set('my/login/id', '')
-			.set('my/login/name', '');
+				.set('my/login/id', '')
+				.set('my/login/name', '');
 			document.dispatchEvent(new Event('ceGeneralUpdate'));
 		});
 	});
