@@ -11,7 +11,13 @@ const developmentMode = !!((process.env.CE_ENV||'').indexOf('development')+1);
 conf.developmentMode = developmentMode;
 
 conf.httpPort = 8003;
-conf.accessorDomainWhitelist = ['cityecho.in', 'cityecho.ca', 'localhost', '70.79.49.115', '174.6.132.180'];
+conf.accessorDomainWhitelist = [
+	'cityecho.in', 
+	'cityecho.ca', 
+	'localhost', 
+	'24.85.31.226', 
+	'174.6.132.180',
+];
 
 conf.bunyan = {
 	name: 'ce-api',
