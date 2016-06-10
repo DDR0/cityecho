@@ -75,7 +75,7 @@ DOMContentLoadedPromise.then(function() {
 		});
 	}
 	
-	logSubmit.addEventListener('click', function(event) {
+	logSubmit.parentElement.addEventListener('submit', function(event) {
 		logFeedback.textContent = 'Working…';
 		logFeedback.className = feedbackClass;
 		
@@ -96,7 +96,7 @@ DOMContentLoadedPromise.then(function() {
 		return false;
 	});
 	
-	signSubmit.addEventListener('click', function(event) {
+	signSubmit.parentElement.addEventListener('submit', function(event) {
 		signFeedback.textContent = 'Working…';
 		signFeedback.className = feedbackClass;
 		
@@ -120,7 +120,7 @@ DOMContentLoadedPromise.then(function() {
 	
 		
 	
-	document.getElementById('header-log-out').addEventListener('click', function() {
+	document.getElementById('header-log-out').addEventListener('click', function(event) {
 		var logOutElement = this;
 		logOutElement.className = "clicked";
 		fetch('/api/0.1/logout', { method:'POST', credentials:'same-origin' })
@@ -134,6 +134,10 @@ DOMContentLoadedPromise.then(function() {
 				.set('my/login/name', '');
 			document.dispatchEvent(new Event('ceGeneralUpdate'));
 		});
+		
+		event.preventDefault();
+		event.stopPropagation();
+		return false;
 	});
 	
 	
