@@ -66,6 +66,15 @@ conf.scrypt.paramsObj = scrypt.paramsSync(conf.scrypt.executionTime);
 
 conf.awsConfigPath = '/home/admin/.aws/config';
 
+conf.mailgen = {
+	theme: 'default',
+	product: { //Appears in header and footer of e-mails.
+		name: 'Cityecho',
+		link: 'https://cityecho.in/',
+		//logo: 'https://cityecho.in/images/temp-icon-black.png',
+	}
+};
+
 conf.individuallySettableFields = { //proto must be null or else built-in objects would be allowed to be looked up
 	__proto__: null,
 	'account': {

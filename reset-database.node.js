@@ -118,7 +118,8 @@ psFunc('ping')
 	create table accounts (
 		id char(20) not null, 
 		creation_date datetime not null,
-		email varchar(511),
+		email varchar(255) not null,
+		email_verified bool not null default false,
 		password binary(96), #//note: always shows up as 'scrypt' in emma
 		name varchar(255),
 
@@ -128,15 +129,15 @@ psFunc('ping')
 `))
 .then((passwords)=>psExec(`
 	insert into accounts 
-		(id,       creation_date, name,       email,                      password)
-	values 
-		('${dbId('acc0')}', :now, 'Dylan Lin','dylanlin2008@gmail.com',   :pass1),
-		('${dbId('acc1')}', :now, 'Jœnnifer', 'michaellee@apple.com',     :pass2),
-		('${dbId('acc2')}', :now, 'Dåvid',    'Davidroberts@spacex.com',  :pass1),
-		('${dbId('acc3')}', :now, 'Katty',    'Kattywang@Microsoft',      null),
-		('${dbId('acc4')}', :now, null,       null,                       null),
-		('${dbId('acc5')}', :now, null,       'DavidRoberts@cityecho.ca', null),
-		('${dbId('acc6')}', :now, null,       null,                       null)
+		(id,       creation_date, name,        email,                           password)
+	values
+		('${dbId('acc0')}', :now, 'Dylan Lin', 'info+dylanlin2008@cityecho.ca', :pass1),
+		('${dbId('acc1')}', :now, 'Jœnnifer',  'info+michaellee@cityecho.ca',   :pass2),
+		('${dbId('acc2')}', :now, 'Dåvid',     'info+davidroberts@cityecho.ca', :pass1),
+		('${dbId('acc3')}', :now, 'Katty',     'info+kattywang@cityecho.ca',    :pass1),
+		('${dbId('acc4')}', :now, null,        'info+account-4@cityecho.ca',    :pass2),
+		('${dbId('acc5')}', :now, null,        'info+account-5@cityecho.ca',    :pass1),
+		('${dbId('acc6')}', :now, null,        'info+account-6@cityecho.ca',    :pass2)
 `, {
 	now: new Date(),
 	pass1: scrypt.kdfSync('ce1-test', scryptParams),

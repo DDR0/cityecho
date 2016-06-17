@@ -17,6 +17,8 @@ const spawn = require('child_process').spawn;
 const querystring = require('querystring');
 const domain = require('domain');
 const crypto = require('crypto');
+const AWS = conf.developmentMode ? null : require('aws-sdk');
+const mailGenerator = new (require('mailgen'))(conf.mailgen);
 
 log.info({nodeVersion:process.version, developmentMode:conf.developmentMode}, 'cityecho api started');
 
@@ -36,14 +38,23 @@ const newDatabaseId = ()=>Array.from(
 
 //Read in AWS configuration keys to use as env vars later for the AWS API. The AWS API looks in /var/www/.aws/ instead of /home/admin/.aws/ for config when running as a daemon.
 let awsConfig = {};
-if (!conf.developmentMode) {
+if (AWS) {
 	const awsConfigLines = fs.readFileSync(conf.awsConfigPath, 'utf8').split('\n');
 	awsConfigLines.find(line => 
 		awsConfig.AWS_SECRET_ACCESS_KEY = (/aws_secret_access_key = (.+)/.exec(line)||[])[1]);
 	awsConfigLines.find(line => 
 		awsConfig.AWS_ACCESS_KEY_ID = (/aws_access_key_id = (.+)/.exec(line)||[])[1]);
+	awsConfigLines.find(line => 
+		AWS.config.region = (/region = (.+)/.exec(line)||[])[1]);
+	log.warn(AWS.config.region, 'region');
+	AWS.config.logger = log;
+	AWS.config.accessKeyId = awsConfig.AWS_ACCESS_KEY_ID;
+	AWS.config.secretAccessKey = awsConfig.AWS_SECRET_ACCESS_KEY;
+	//AWS.config.credentials = AWS.Credentials(awsConfig.AWS_ACCESS_KEY_ID, awsConfig.AWS_SECRET_ACCESS_KEY); //refresh method not implemented
 }
-log.info({awsConfig}, 'aws config');
+log.info({awsConfig, AWS_config:AWS&&AWS.config}, 'aws config');
+
+const ses = conf.developmentMode ? null : new AWS.SES({apiVersion: '2010-12-01'});
 
 
 
@@ -222,6 +233,12 @@ const signedToken = {
 		{ algorithm: 'HS256' },
 		resolve
 	)),
+	encodeShortTerm: data => new Promise(resolve=>jwt.sign(
+		data,
+		conf.jwtSecret, 
+		{ algorithm: 'HS256', expiresIn: '2 hours' },
+		resolve
+	)),
 	login: data => new Promise(resolve=>jwt.sign( //Provide some asserts for id/role, since they're rather important.
 		{ id: assertTruthy(data.id), role: assertTruthy(data.role) }, //Role can probably be one of 'user' or 'admin', with a few categories perhaps denoting whether the user has a verified email or something.
 		conf.jwtSecret, 
@@ -236,12 +253,21 @@ const signedToken = {
 };
 
 
+
 //Set up the http interface for nginx.
 const srv = http.createServer(respondToHttpRequest);
 srv.listen(conf.httpPort);
 log.info({url:`http://localhost:${conf.httpPort}`}, 'API URL');
 
 function respondToHttpRequest(req, res) {
+	const requestStartTime = process.hrtime();
+	const requestDuration = function () {
+		const duration = process.hrtime(requestStartTime);
+		return duration[0]*1000 + duration[1]/1e6;
+	};
+	
+	const reqId = newDatabaseId();
+		
 	function shortResponse(cfg) {
 		res.writeHead(
 			assertTruthy(cfg.status), 
@@ -251,9 +277,8 @@ function respondToHttpRequest(req, res) {
 		res.end();
 	}
 		
-	try {		
-		var reqId = newDatabaseId();
-		log.info({reqId, req:req}, 'processing new request');
+	try {
+		log.info({reqId, url:req.url}, 'processing new request');
 		
 		if(!haveDBReadConnection || !haveDBWriteConnection) { 
 			log.info({read:haveDBReadConnection?'up':'down', write:haveDBWriteConnection?'up':'down'}, 'DB connection error');
@@ -297,7 +322,6 @@ function respondToHttpRequest(req, res) {
 		.then(auth=>actionData[req.method].action(parsedUrl.params, auth)) //Note: params isn't filled from body if we bind() here.
 		.then(data=>{
 			if(!data) { throw new Error('No data produced from API action. (Must be at least an empty map.)'); }
-			conf.db.logQueries && log.info({data}, 'response successful');
 			
 			if(data._authTokenCookie !== undefined) {
 				res.writeHead(200, { 
@@ -317,19 +341,29 @@ function respondToHttpRequest(req, res) {
 			res.write(JSON.stringify(data));
 			res.end();
 			
-			log.info({reqId, elementCount:Object.keys(data).length, url:req.url}, 'response successful');
+			log.info({
+				reqId, 
+				elementCount:Object.keys(data).length, 
+				url:req.url, 
+				durationMs:requestDuration(),
+			}, 'response successful');
 		})
 		.catch(reason=>{
 			if(reason.message === 'logged out') {
 				shortResponse({status:403, msg:'{"reason": "logged out"}'});
 			} else {
-				log.error({reqId, action:parsedUrl.action, err:reason}, 'response promise failed'); //see reason.stack for error stack?
+				log.error({
+					reqId, 
+					action:parsedUrl.action, 
+					err:reason, //see reason.stack for error stack?
+					durationMs:requestDuration(),
+				}, 'response promise failed'); 
 				shortResponse({status:500, msg:'{}'});
 			}
 		});
 		
 	} catch (err) {
-		log.error({reqId, err}, 'response preperation failed');
+		log.error({reqId, err, durationMs:requestDuration()}, 'response preperation failed');
 		shortResponse({status:500, msg:'{}'});
 	}
 }
@@ -481,6 +515,14 @@ const actions = Object.freeze({
 	},
 	myPropertySearches: {
 		GET: {authed:true, action:getMyPropertySearches},
+	},
+	
+	ste: {
+		GET: {authed:false, action:sendTestEmail},
+	},
+	
+	verifyEmail: {
+		POST: {authed:true, action:verifyUserEmail}
 	},
 		
 });
@@ -712,7 +754,8 @@ function createListing(params, auth) {
 
 function getLoginToken(params) {
 	checkRequiredParamsExist(params, {'email':true, 'password':true});
-	
+	params.email = params.email.toLowerCase(); //Emails are suppose to be case-sensitive, but in practise they're not.
+
 	return psrExec(
 		`select id, password, name from accounts where email=:email;`,
 		params
@@ -753,7 +796,8 @@ function getLogoutToken() {
 //TODO: Add in createLogin here. Don't forget to check if the user already exists, and, if they do, log them in to that account instead. Also, email verification.
 function createAccount(params) {
 	checkRequiredParamsExist(params, {'email':true, 'password':true});
-
+	params.email = params.email.toLowerCase();
+	
 	return psrExec(
 		`select id, password, name from accounts where email=:email;`,
 		params
@@ -928,4 +972,104 @@ function deletePropertySearch(params, auth) {
 			throw new Error('property search deletion failed'); }
 		return {};
 	});
+}
+
+
+
+function sendTestEmail(params, auth) {
+	return sendEmail('info+test@cityecho.ca', {
+		body: {
+			intro: 'Welcome to Cityecho!',
+			action: {
+				instructions: 'To verify your email address, please click the button:',
+				button: {
+					color: 'green',
+					text: 'Confirm Your Email',
+					link: 'cityecho.in/back-door',
+				},
+			},
+			outro: 'Need help or have questions? Please reply to this email, we\'d quite like to hear from you!',
+		},
+	});
+}
+
+
+
+//Note: The results of this function .then shouldn't probably be sent to the browser.
+function sendEmail(destinationAddress, messageConfig) {
+	messageConfig.body.name = messageConfig.body.name || destinationAddress;
+	
+	if(conf.developmentMode) { 
+		return Promise.resolve({
+			to: destinationAddress,
+			mail: mailGenerator.generatePlaintext(messageConfig),
+			reasonNotSent: 'development mode enabled',
+		}); 
+	}
+	
+	return new Promise((resolve, reject)=>{
+		ses.sendEmail({
+			Destination: {
+				ToAddresses: [
+					'info@cityecho.ca',
+					//'bounce@simulator.amazonses.com',
+				],
+			},
+			Message: {
+				Body: {
+					Html: { //use mailgen to make these
+						Data: mailGenerator.generate(messageConfig),
+						Charset: 'utf-8',
+					},
+					Text: {
+						Data: mailGenerator.generatePlaintext(messageConfig),
+						Charset: 'utf-8'
+					}
+				},
+				Subject: {
+					Data: 'cityecho test welcome',
+					Charset: 'utf-8'
+				}
+			},
+			Source: 'info@cityecho.ca',
+			ReturnPath: 'info@cityecho.ca', //TODO: Why is this emailing me complaints but not bounces at my personal address? Maybe if we go through Simple Notification Service we can automate the queue that way.
+		}, function(err, data) {
+			if (err) { 
+				log.error('email', err, err.stack); 
+				reject('Server could not send email.');
+			}
+			
+			log.info('email', err, data);
+			resolve({err, data, v:11});
+		});
+	});
+}
+
+
+
+function verifyUserEmail(params, auth) {
+	log.info({params, auth}, 'verifying user email');
+	
+	return psrExec(
+		`select email from accounts where id = :id;`,
+		auth
+	).then(res => signedToken.encodeShortTerm({ 
+			email: assertTruthy(res[0].email), 
+			id: auth.id,
+		})
+		.then(token => sendEmail(res[0].email, {
+			body: {
+				intro: 'Welcome to Cityecho!',
+				action: {
+					instructions: 'To verify your email address, please click the button:',
+					button: {
+						color: 'green',
+						text: 'Confirm Your Email',
+						link: 'cityecho.in/confirm-email-address?token=' + encodeURIComponent(token),
+					},
+				},
+				outro: 'If you did not request this email, you may safely ignore it. If you want any help or have questions, please reply to this email. We\'d quite like to hear from you!',
+			},
+		}))
+	);
 }

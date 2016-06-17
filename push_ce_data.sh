@@ -6,7 +6,7 @@ set -o pipefail
 
 #Transfer over the API files.
 echo "sending nodejs api files"
-rsync --info=progress2 --update \
+rsync --checksum --ignore-times --info=progress2 --update \
 	data-server.node.js data-server-config.js data-server.node.js.sh reset-database.node.js \
 	ce1:~/cityecho/
 echo
@@ -16,8 +16,8 @@ echo
 
 echo "sending static website assets"
 #Transfer over the static assets. Exclude the static/images/uploaded folder, it's a hack for not uploading uploaded images to aws.
-rsync --info=progress2 --copy-links --update --delete --recursive static/ ce1:~/cityecho/static/ --exclude images/image_cache
+rsync --checksum --ignore-times --info=progress2 --copy-links --update --delete --recursive static/ ce1:~/cityecho/static/ --exclude images/image_cache
 echo "all done"
 echo
-echo "api logs, on the server, are at: sudo journalctl --follow -u ce-api"
+echo "api logs, on the server, are at: sudo journalctl -u ce-api -o cat --follow | bunyan"
 echo "nginx logs are at: tail -f /var/log/nginx/access.log"
