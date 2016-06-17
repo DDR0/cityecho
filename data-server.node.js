@@ -245,6 +245,7 @@ const signedToken = {
 		{ algorithm: 'HS256', expiresIn: '48 hours' }, //Expire in two days. If this gets left somewhere unintentional, it won't remain volatile forever.
 		resolve
 	)),
+	
 	decode: token => new Promise((resolve, reject) => jwt.verify(
 		token, conf.jwtSecret, 
 		{ algorithms: ['HS256'] }, 
@@ -522,7 +523,8 @@ const actions = Object.freeze({
 	},
 	
 	verifyEmail: {
-		POST: {authed:true, action:verifyUserEmail}
+		GET: {authed:true, action:sendEmailVerification},
+		POST: {authed:false, action:verifyUserEmail},
 	},
 		
 });
@@ -894,7 +896,7 @@ function addPropertyPicture(params, auth) {
 			});
 		});	
 	} })
-	.then(()=>({id})); //This leads to the url, on the front-end, of something like 'https://s3-us-west-2.amazonaws.com/cityecho-pictures/' + store.get('my/login/id') + '/' + detokenize(idToken).id + '.jpeg';
+	.then(()=>({id, _http_status:201})); //This leads to the url, on the front-end, of something like 'https://s3-us-west-2.amazonaws.com/cityecho-pictures/' + store.get('my/login/id') + '/' + detokenize(idToken).id + '.jpeg';
 }
 
 function deletePropertyPicture(params, auth) {
@@ -953,7 +955,7 @@ function createPropertySearch(params, auth) {
 	}).then(r=>{
 		if(!r.affectedRows) { 
 			throw new Error('property search creation failed'); }
-		return { id:newId };
+		return { id:newId, _http_status:201 };
 	});
 }
 
@@ -1047,7 +1049,7 @@ function sendEmail(destinationAddress, messageConfig) {
 
 
 
-function verifyUserEmail(params, auth) {
+function sendEmailVerification(params, auth) {
 	log.info({params, auth}, 'verifying user email');
 	
 	return psrExec(
@@ -1072,4 +1074,24 @@ function verifyUserEmail(params, auth) {
 			},
 		}))
 	);
+}
+
+function verifyUserEmail(params) {
+	//TODO: This function could really, really stand to be tested.
+	log.info(params, 'verify params');
+	
+	if(!params.token) { return {verified:false, reason:'noToken', _http_status:400}; }
+	
+	return signedToken.decode(params.token)
+	.catch(()=>({verified:false, reason:'badToken', _http_status:400}))
+	.then(token => pswExec(`
+		update accounts 
+		set email_verified = true 
+		where id = :id and email = :email; #Ensure email hasn't changed in the duration the token was issued for.
+		`, {
+			id:token.id||null, 
+			email:token.email||null,
+		}
+	))
+	.then((r)=>r.affectedRows?{verified:true}:{verified:false, reason:'badToken', _http_status:403});
 }

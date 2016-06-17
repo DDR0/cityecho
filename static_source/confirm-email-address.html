@@ -1,0 +1,22 @@
+<!doctype html>
+<html>
+	<head>
+${file('_head_fields.html')}
+		<title>Verify Password - Cityecho Demo</title>
+		
+		<link rel="stylesheet" type="text/css" href="/styles/property-search.css">
+	</head>
+	<body>
+${file('_header.html')}
+		<div id="output"></div>
+		<script>
+			getJsonPromise('post', '/api/0.1/verifyEmail', parseQueryUrl())
+			.then(function(resp) {
+				output.innerHTML = 'Email verified. Have a nice day.';
+			})
+			.catch(function(resp) {
+				output.innerHTML = 'Sorry, your email could not be verified. If this problem keeps happening, please email us at <a href="mailto:info@cityecho.ca">info@cityecho.ca</a>.';
+			});
+		</script>
+	</body>
+</html>
