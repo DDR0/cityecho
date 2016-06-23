@@ -75,6 +75,13 @@ conf.mailgen = {
 	}
 };
 
+conf.qbo = {
+	accessKey: 'zp{hKQ)R8_pfD}X`l(Y|_>A4n', //This goes in the key field on /qbo.
+	callbackKey: `D/KEWaLeAD{'=c*%dQ9}K' '~`, //This is for internal use, for the callback.
+	consumerKey: 'qyprdC4vLf1vanTSW046HIT17gXOoX', //Copied from https://developer.intuit.com/v2/ui#/app/appdetail/b7rrkf8bfm/b7rrkf8bj2/development?anchor=development.keys
+	consumerSecret: 'FDTXgshYNIHU9GxaoTaIpldAuxalf2nDi1JU4II7', //' ' '
+};
+
 conf.individuallySettableFields = { //proto must be null or else built-in objects would be allowed to be looked up
 	__proto__: null,
 	'account': {

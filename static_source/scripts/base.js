@@ -287,6 +287,10 @@ function refreshLogin() {
 }
 
 
+function dump(data) {
+	console.info(data);
+	return data;
+}
 
 function pdump(tag) { //promise dump - takes a string tag and returns a promise which will log and return whatever is passed to it.
 	return function(data) {

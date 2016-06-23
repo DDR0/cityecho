@@ -1,7 +1,6 @@
 #!/usr/bin/nodejs
 /* eslint-env node, es6 */
-//This server exposes the database to the web.
-
+//The CityEcho API server.
 "use strict";
 
 const conf = require('./data-server-config.js');
@@ -19,6 +18,8 @@ const domain = require('domain');
 const crypto = require('crypto');
 const AWS = conf.developmentMode ? null : require('aws-sdk');
 const mailGenerator = new (require('mailgen'))(conf.mailgen);
+const QuickBooks = require('node-quickbooks');
+const request = require('request');
 
 log.info({nodeVersion:process.version, developmentMode:conf.developmentMode}, 'cityecho api started');
 
@@ -279,7 +280,7 @@ function respondToHttpRequest(req, res) {
 	}
 		
 	try {
-		log.info({reqId, url:req.url}, 'processing new request');
+		log.info({reqId, url:req.url, method:req.method}, 'processing new request');
 		
 		if(!haveDBReadConnection || !haveDBWriteConnection) { 
 			log.info({read:haveDBReadConnection?'up':'down', write:haveDBWriteConnection?'up':'down'}, 'DB connection error');
@@ -328,8 +329,11 @@ function respondToHttpRequest(req, res) {
 				res.writeHead(200, { 
 					'Content-Type': 'text/json', 
 					'Set-Cookie': `authToken=${data._authTokenCookie}; path=/; expires=Sat, 01-Jan-2100 00:00:00 PST; ${conf.developmentMode?'':'secure;'} HttpOnly;`, //No 'secure' during development as it prevents the cookie from getting sent to http://localhost….
-				}); 
-				delete data._authTokenCookie;
+				});
+			} else if(data._redirect) {
+				res.writeHead(303, {
+					'Location': data._redirect,
+				});
 			} else {
 				res.writeHead(data._http_status||200, { 'Content-Type': 'text/json', });
 			}
@@ -412,6 +416,7 @@ var parseQueryUrl = function(urlStr) {
 	
 	const path_parts = urlObj.pathname.split('/');
 	if(path_parts[0] !== '' || path_parts[1] !== 'api' || path_parts[2] !== '0.1') {
+		log.info(path_parts, 'bad api url');
 		throw new Error('bad api url'); //bad accessor?
 	}
 	if(path_parts.length !== 4) {
@@ -473,7 +478,7 @@ const actions = Object.freeze({
 		GET: {authed:false, action:getOpenListings},
 	},
 	version: {
-		GET: {authed:false, action:()=>Promise.resolve([0,1,0])},
+		GET: {authed:false, action:()=>[0,1,0]},
 	},
 	
 	getListingsByAccount: {
@@ -526,6 +531,16 @@ const actions = Object.freeze({
 		GET: {authed:true, action:sendEmailVerification},
 		POST: {authed:false, action:verifyUserEmail},
 	},
+	
+	qboAppCenterBaseUrl: {
+		GET: {authed:false, action:()=>QuickBooks.APP_CENTER_BASE},
+	},
+	qboRequestToken: {
+		GET: {authed:false, action:qboRequestToken},
+	},
+	qboTokenCallback: {
+		GET: {authed:false, action:qboTokenCallback},
+	}
 		
 });
 if('toString' in actions) {
@@ -1094,4 +1109,100 @@ function verifyUserEmail(params) {
 		}
 	))
 	.then((r)=>r.affectedRows?{verified:true}:{verified:false, reason:'badToken', _http_status:403});
+}
+
+
+
+//QUICKBOOKS/QBO STUFF
+var requestTokenSecret;
+
+var qboRequestTokenKey; scrypt.kdf(conf.qbo.accessKey, conf.scrypt.paramsObj).then(k=>qboRequestTokenKey=k);
+function qboRequestToken(params) {
+	checkRequiredParamsExist(params, {'key':true});
+	return scrypt.verifyKdf(qboRequestTokenKey, params.key)
+	.then(matches=>{
+		if(!matches) { throw new Error('incorrect key'); }
+		
+		return new Promise((resolve, reject) => 
+			request.post({
+				url: QuickBooks.REQUEST_TOKEN_URL,
+				oauth: {
+					callback: `http://localhost:${conf.httpPort}/api/0.1/qboTokenCallback?key=${encodeURIComponent(conf.qbo.callbackKey)}`,
+					consumer_key: conf.qbo.consumerKey,
+					consumer_secret: conf.qbo.consumerSecret,
+				}
+			}, function (err, response, data) {
+				var requestToken = querystring.parse(data);
+				if(requestToken.oauth_problem) { 
+					log.error(requestToken, 'oAuth fetch failed');
+					return reject('oAuth fetch failed');
+				}
+				//log.info(requestToken, 'post response request token');
+				requestTokenSecret = requestToken.oauth_token_secret;
+				log.warn(requestToken, 'requestToken')
+				return resolve({ _redirect:QuickBooks.APP_CENTER_URL+requestToken.oauth_token });
+			})
+		);
+	});
+}
+
+var qboTokenCallbackKey; scrypt.kdf(conf.qbo.callbackKey, conf.scrypt.paramsObj).then(k=>qboTokenCallbackKey=k);
+function qboTokenCallback(params) {
+	checkRequiredParamsExist(params, {'key':true});
+	return scrypt.verifyKdf(qboTokenCallbackKey, params.key)
+	//return new Promise.resolve(true)
+	.then(matches=>new Promise((resolve, reject) => {
+		if(!matches) { return reject('incorrect key'); }
+		
+		//log.warn(requestTokenSecret, 'request token secret');
+		//log.warn(params, 'token callback params - save these, and requestTokenSecret too!'); //TODO, add to database
+		
+		request.post({
+			url: QuickBooks.ACCESS_TOKEN_URL,
+			oauth: {
+				consumer_key: conf.qbo.consumerKey,
+				consumer_secret: conf.qbo.consumerSecret,
+				token: params.oauth_token,
+				token_secret: requestTokenSecret,
+				verifier: params.oauth_verifier,
+				realmId: params.realmId,
+			}
+		}, function (e, r, data) {
+			var accessToken = querystring.parse(data);
+			log.warn(accessToken, 'accessToken');
+			log.warn('realmId', params.realmId);
+			
+			log.warn('qb api', [
+				conf.qbo.consumerKey,
+				conf.qbo.consumerSecret,
+				accessToken.oauth_token,
+				accessToken.oauth_token_secret,
+				params.realmId,
+				true, //use the Sandbox
+				true //turn debugging on
+				]);
+			
+			const qbo = new QuickBooks(
+				conf.qbo.consumerKey,
+				conf.qbo.consumerSecret,
+				accessToken.oauth_token,
+				accessToken.oauth_token_secret,
+				params.realmId,
+				true, //use the Sandbox
+				true //turn debugging on
+			);
+			
+			//test out account access
+			qbo.findAccounts(function(err, accounts) {
+				if(accounts.QueryResponse) {
+					accounts.QueryResponse.Account.forEach(function(account) {
+						log.info(account.Name);
+					});
+					resolve(accounts.QueryResponse.Account);
+				} else {
+					resolve({err, accounts});
+				}
+			});
+		});
+	}) );
 }
