@@ -37,6 +37,7 @@ watch:
 	ls $(ALL_LESS) | entr make css -j4 &
 	ls $(ALL_HTML) | entr make html -j4 &
 	find patches | entr nodejs patcher.node.js &
+	echo data-server.node.js | entr -r nodejs data-server.node.js | bunyan -o short &
 	sleep infinity
 	
 clean:

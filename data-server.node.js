@@ -21,13 +21,11 @@ const mailGenerator = new (require('mailgen'))(conf.mailgen);
 const QuickBooks = require('node-quickbooks');
 const request = require('request');
 
-log.info({nodeVersion:process.version, developmentMode:conf.developmentMode}, 'cityecho api started');
-
 const dump = (tag,dat)=>dat?
 	(log.debug(tag,dat),dat):
 	(dat=tag,log.debug(dat),dat);
 
-const assertTruthy = val=>{ if(val) return val; else throw new Error('falsey'); };
+const assertTruthy = (val,msg)=>{ if(val) return val; else throw new Error(msg||'falsey'); };
 
 const newDatabaseId = ()=>Array.from(
 	new Uint32Array(new Uint8Array(crypto.randomBytes(4*3)).buffer), 
@@ -47,20 +45,20 @@ if (AWS) {
 		awsConfig.AWS_ACCESS_KEY_ID = (/aws_access_key_id = (.+)/.exec(line)||[])[1]);
 	awsConfigLines.find(line => 
 		AWS.config.region = (/region = (.+)/.exec(line)||[])[1]);
-	log.warn(AWS.config.region, 'region');
+	//log.warn(AWS.config.region, 'region');
 	AWS.config.logger = log;
 	AWS.config.accessKeyId = awsConfig.AWS_ACCESS_KEY_ID;
 	AWS.config.secretAccessKey = awsConfig.AWS_SECRET_ACCESS_KEY;
 	//AWS.config.credentials = AWS.Credentials(awsConfig.AWS_ACCESS_KEY_ID, awsConfig.AWS_SECRET_ACCESS_KEY); //refresh method not implemented
 }
-log.info({awsConfig, AWS_config:AWS&&AWS.config}, 'aws config');
+//log.info({awsConfig, AWS_config:AWS&&AWS.config}, 'aws config');
 
 const ses = conf.developmentMode ? null : new AWS.SES({apiVersion: '2010-12-01'});
 
 
 
 //Separate DB read/write connections, makes it easier for me to avoid accidentally updating something.
-log.info({localInstance:conf.db.localInstance}, 'connecting to DB');
+//log.info({localInstance:conf.db.localInstance}, 'connecting to DB');
 
 var conRead, conWrite;
 
@@ -95,7 +93,7 @@ function establishDBReadConnection() {
 			setTimeout(establishDBReadConnection, Math.min(_dbReadConnectionRetryTimout, 10000));
 			return;
 		}
-		log.info({type:'reader', threadId:conRead.threadId, sequenceId:conRead.sequenceId}, 'connected to DB'); //threadId seems to be populated after this call, so it's null here.
+		//log.info({type:'reader', threadId:conRead.threadId, sequenceId:conRead.sequenceId}, 'connected to DB'); //threadId seems to be populated after this call, so it's null here.
 		haveDBReadConnection = true;
 		_dbReadConnectionRetryTimout = 0;
 	});
@@ -134,7 +132,7 @@ function establishDBWriteConnection() {
 			setTimeout(establishDBWriteConnection, Math.min(_dbWriteConnectionRetryTimout, 10000));
 			return;
 		}
-		log.info({type:'writer', threadId:conWrite.threadId, sequenceId:conWrite.sequenceId}, 'connected to DB');
+		//log.info({type:'writer', threadId:conWrite.threadId, sequenceId:conWrite.sequenceId}, 'connected to DB');
 		haveDBWriteConnection = true;
 		_dbWriteConnectionRetryTimout = 0;
 	});
@@ -204,7 +202,7 @@ const pswFunc = func=>{
 
 //sql chokes on stuff like true -> boolean, because boolean is a one-bit field that can be set to 0 or 1. Json is returned as a buffer containing the json string.
 function massageParamsIn(params) {
-	Object.keys(params).forEach(function(key) {
+	Object.keys(params||{}).forEach(function(key) {
 		//Cast booleans to numbers, sql chokes on booleans.
 		if(typeof params[key] === 'boolean') { return params[key] = +params[key]; }
 		//An empty string is not converted to a number automatically, and MySQL can't insert an empty string into a numeric column.
@@ -259,7 +257,7 @@ const signedToken = {
 //Set up the http interface for nginx.
 const srv = http.createServer(respondToHttpRequest);
 srv.listen(conf.httpPort);
-log.info({url:`http://localhost:${conf.httpPort}`}, 'API URL');
+log.info({url:`http://localhost:${conf.httpPort}`, version:conf.version}, 'CityEcho API Started');
 
 function respondToHttpRequest(req, res) {
 	const requestStartTime = process.hrtime();
@@ -540,7 +538,10 @@ const actions = Object.freeze({
 	},
 	qboTokenCallback: {
 		GET: {authed:false, action:qboTokenCallback},
-	}
+	},
+	qboTest: {
+		GET: {authed:false, action:qboTest},
+	},
 		
 });
 if('toString' in actions) {
@@ -587,7 +588,7 @@ function getOpenListings(params) { return psrExec(`
 			e.id = a.id and 
 			f.id = a.id and 
 			g.id = a.id;
-	`, {}); 
+	`); 
 }
 
 
@@ -1127,7 +1128,7 @@ function qboRequestToken(params) {
 			request.post({
 				url: QuickBooks.REQUEST_TOKEN_URL,
 				oauth: {
-					callback: `http://localhost:${conf.httpPort}/api/0.1/qboTokenCallback?key=${encodeURIComponent(conf.qbo.callbackKey)}`,
+					callback: `${conf.webroot}/api/0.1/qboTokenCallback?key=${encodeURIComponent(conf.qbo.callbackKey)}`,
 					consumer_key: conf.qbo.consumerKey,
 					consumer_secret: conf.qbo.consumerSecret,
 				}
@@ -1137,9 +1138,8 @@ function qboRequestToken(params) {
 					log.error(requestToken, 'oAuth fetch failed');
 					return reject('oAuth fetch failed');
 				}
-				//log.info(requestToken, 'post response request token');
 				requestTokenSecret = requestToken.oauth_token_secret;
-				log.warn(requestToken, 'requestToken')
+				//log.warn(requestToken, 'requestToken');
 				return resolve({ _redirect:QuickBooks.APP_CENTER_URL+requestToken.oauth_token });
 			})
 		);
@@ -1154,9 +1154,6 @@ function qboTokenCallback(params) {
 	.then(matches=>new Promise((resolve, reject) => {
 		if(!matches) { return reject('incorrect key'); }
 		
-		//log.warn(requestTokenSecret, 'request token secret');
-		//log.warn(params, 'token callback params - save these, and requestTokenSecret too!'); //TODO, add to database
-		
 		request.post({
 			url: QuickBooks.ACCESS_TOKEN_URL,
 			oauth: {
@@ -1169,40 +1166,81 @@ function qboTokenCallback(params) {
 			}
 		}, function (e, r, data) {
 			var accessToken = querystring.parse(data);
-			log.warn(accessToken, 'accessToken');
-			log.warn('realmId', params.realmId);
 			
-			log.warn('qb api', [
-				conf.qbo.consumerKey,
-				conf.qbo.consumerSecret,
-				accessToken.oauth_token,
-				accessToken.oauth_token_secret,
-				params.realmId,
-				true, //use the Sandbox
-				true //turn debugging on
-				]);
-			
-			const qbo = new QuickBooks(
-				conf.qbo.consumerKey,
-				conf.qbo.consumerSecret,
-				accessToken.oauth_token,
-				accessToken.oauth_token_secret,
-				params.realmId,
-				true, //use the Sandbox
-				true //turn debugging on
-			);
-			
-			//test out account access
-			qbo.findAccounts(function(err, accounts) {
-				if(accounts.QueryResponse) {
-					accounts.QueryResponse.Account.forEach(function(account) {
-						log.info(account.Name);
-					});
-					resolve(accounts.QueryResponse.Account);
-				} else {
-					resolve({err, accounts});
-				}
+			pswExec(`delete from quickbooks_authentication`)
+			.then(()=>pswExec(`
+				insert into quickbooks_authentication 
+					( consumer_key,  consumer_secret,  oauth_token,  oauth_token_secret,  realm)
+				values 
+					(:consumer_key, :consumer_secret, :oauth_token, :oauth_token_secret, :realm)
+			`, {
+				consumer_key: conf.qbo.consumerKey,
+				consumer_secret: conf.qbo.consumerSecret,
+				oauth_token: accessToken.oauth_token,
+				oauth_token_secret: accessToken.oauth_token_secret,
+				realm: params.realmId,
+			}))
+			.then(()=>log.info('updated qbo credentials'))
+			.error((e)=>log.fatal(new Error(e), 'Failed to update qbo credentials, may have deleted existing credentials. Rent payments will stop happening now!'))
+			.then(()=>{
+				
+				const qbo = new QuickBooks(
+					conf.qbo.consumerKey,
+					conf.qbo.consumerSecret,
+					accessToken.oauth_token,
+					accessToken.oauth_token_secret,
+					params.realmId,
+					true, //use the Sandbox
+					true //turn debugging on
+				);
+				
+				//test out account access
+				qbo.findAccounts(function(err, accounts) {
+					if(accounts.QueryResponse) {
+						accounts.QueryResponse.Account.forEach(function(account) {
+							log.info(account.Name);
+						});
+						resolve(accounts.QueryResponse.Account);
+					} else {
+						resolve({err, accounts});
+					}
+				});
 			});
 		});
 	}) );
+}
+
+function qboTest() {
+	return psrExec(`select * from quickbooks_authentication`)
+	.then(auth_=>new Promise((resolve, reject) => {
+		const auth = auth_[0];
+		if(!auth) { 
+			log.fatal('No quickbooks_authentication db record found. Create on by authenticating on ~/qbo.'); 
+			return reject('QBO not integrated; please set up QBO.');
+		}
+		
+		auth.sandbox = true;
+		auth.debugging = true;
+		
+		const qbo = new QuickBooks(
+			auth.consumer_key,
+			auth.consumer_secret,
+			auth.oauth_token,
+			auth.oauth_token_secret,
+			auth.realm,
+			auth.sandbox,
+			auth.debugging);
+			
+		//test out account access
+		qbo.findAccounts(function(err, accounts) {
+			if(accounts.QueryResponse) {
+				accounts.QueryResponse.Account.forEach(function(account) {
+					log.info(account.Name);
+				});
+				resolve(accounts.QueryResponse.Account);
+			} else {
+				resolve({err, accounts});
+			}
+		});
+	}));
 }

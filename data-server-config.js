@@ -7,10 +7,13 @@ const conf = exports;
 const bunyan = require('bunyan');
 const scrypt = require('scrypt');
 
+conf.version = '0.1';
+
 const developmentMode = !!((process.env.CE_ENV||'').indexOf('development')+1);
 conf.developmentMode = developmentMode;
 
 conf.httpPort = 8003;
+conf.webroot = developmentMode ? 'http://localhost:8002' : 'https://cityecho.ca';
 conf.accessorDomainWhitelist = [
 	'cityecho.in', 
 	'cityecho.ca', 
@@ -76,7 +79,7 @@ conf.mailgen = {
 };
 
 conf.qbo = {
-	accessKey: 'zp{hKQ)R8_pfD}X`l(Y|_>A4n', //This goes in the key field on /qbo.
+	accessKey: 'zp{hKQ)R8_pfD}X`l(Y|_>A4n', //This goes in the key field on /qbo, where it says "QuickBooks Key".
 	callbackKey: `D/KEWaLeAD{'=c*%dQ9}K' '~`, //This is for internal use, for the callback.
 	consumerKey: 'qyprdC4vLf1vanTSW046HIT17gXOoX', //Copied from https://developer.intuit.com/v2/ui#/app/appdetail/b7rrkf8bfm/b7rrkf8bj2/development?anchor=development.keys
 	consumerSecret: 'FDTXgshYNIHU9GxaoTaIpldAuxalf2nDi1JU4II7', //' ' '
