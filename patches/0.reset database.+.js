@@ -1,95 +1,11 @@
-#!/usr/bin/nodejs
 /* eslint-env node, es6 */
-// (re)set up test db
-
-// useful commands:
-// cat databasery.node.js | nodejs -i
-// cat package.json | pygmentize -l javascript
-
-
-
+/* global action:true, conf, sqlStatementLogging, dbId, sql, scrypt, scryptParams, log, dump, con, psExec, psQuery, psFunc, assertTruthy, assertFinite */
 "use strict";
-const conf = require('./data-server-config.js');
-const sqlStatementLogging = false; //Print out each statement as it's queued to run.
 
-//Generate a hard-to-guess user ID. In this setup script, an ID may be passed to generate the same ID twice in a run.
-const crypto = require('crypto');
-const randomIds = false;
-const numIdsGenerated = 0;
-let _randStr = 'k9jkufp3q65di56uxzm0ojsdw4916bmlobakdet3s28r537gei7ntny4esxuvj4dchkcigg7xzjzmez36qeb7moy2zi12vi7'.split(''); //Loop over this random string, generating deterministic IDs so resource identifiers stay the same across DB resets.
-const dbId = !randomIds ? 
-	refKey => _dbIds[refKey] || (_dbIds[refKey] = Array.apply(null, Array(20)).map((()=>(_randStr.push(_randStr.shift()),_randStr[0]))).join('')) :
-	refKey => _dbIds[refKey] || (_dbIds[refKey] =
-		Array.from(
-			new Uint32Array(new Uint8Array(crypto.randomBytes(4*3)).buffer), 
-			s=>('00000'+s.toString(36)).slice(-6)
-		).join('') );
-const _dbIds = {}; //Cache; filled in by dbId. This lets us insert data dependant on an ID without having to query for it. Very importantly, this method isn't used by the API server.
-
-const sql = require('mysql2');
-
-const scrypt = require('scrypt');
-const scryptParams = scrypt.paramsSync(0.1);
-
-const log = console.log.bind(console);
-const dump = dat=>(console.log(dat),dat);
-
-
-
-// SETUP DB
-const useLocalDB = !!((process.env.CE_ENV||'').indexOf('local')+1);
-log('using local database:', useLocalDB);
-const con = sql.createConnection(useLocalDB ? { 
-	database: conf.db.name, 
-	user: conf.db.development.user,
-	password: conf.db.development.password,
-	multipleStatements: true, //Works for query() but not for execute(). OK to use in this script because we don't accept untrusted user input, so we don't have to defend against injection attacks.
-} : { 
-	host: conf.db.remote.host,
-	database: conf.db.name, 
-	user: conf.db.remote.user,
-	password: conf.db.remote.password,
-	multipleStatements: true,
-});
-con.config.namedPlaceholders = true;
-
-
-
-// Promise sql execution: Given a query and optional params, return a promise for an executed sql query.
-// This works around the issue of having to manually check query success in each callback. Probably,
-//   during normal use, this wouldn't be an issue because you'd perform one query to get the results you need.
-const psExec = (query, params)=>{
-	return new Promise((resolve, reject)=>{
-		sqlStatementLogging && log('sql executing:', query, 'with', params||{});
-		con.execute({sql:query, timeout:100}, params, (e,val)=>e ? reject(e) : resolve(val) );
-	});
-};
-const psQuery = (query, params)=>{
-	return new Promise((resolve, reject)=>{
-		sqlStatementLogging && log('sql executing:', query, 'with', params||{});
-		con.query(query, params, (e,val)=>e ? reject(e) : resolve(val) );
-	});
-};
-const psFunc = func=>{
-	return new Promise((resolve, reject)=>{
-		sqlStatementLogging && log(`sql ${func}`);
-		con[func]((e,val)=>e ? reject(e) : resolve(val) );
-	});
-};
-
-
-
-// CONNECT TO DB
-log('Connecting…');
-psFunc('ping')
-.then(()=>log('Connected. Working…'))
-.then(()=>psQuery(`use CityEcho`))
-
-
+//Set up users & tables from scratch as reset-database.node.js did.
+action = ()=>Promise.resolve()
 
 // CREATE USERS
-.then(()=>con.execute(`drop user 'ce-api-reader'@'localhost'`, ()=>{})) //no drop user if exists in 5.5 - just swallow the error silently
-.then(()=>con.execute(`drop user 'ce-api-writer'@'localhost'`, ()=>{}))
 .then(()=>psExec(`create user
 	'ce-api-reader'@'localhost' identified with mysql_native_password,
 	'ce-api-writer'@'localhost' identified with mysql_native_password
@@ -106,13 +22,6 @@ psFunc('ping')
 
 
 // CREATE AND POPULATE TABLES
-.then(()=>psExec(`drop table if exists 
-	listing_application_documents, listing_house_rules, listing_lease_terms, listing_amenities, listing_address, listing_desc, listing_pictures, listing_primary_info,
-	property_searches,
-	accounts
-`)) //Reverse order, need to destroy tables in the order their primary keys are referenced.
-
-
 //Use one call/query because it is much easier to trace errors back to their source this way.
 .then(()=>psExec(`
 	create table accounts (
@@ -127,7 +36,7 @@ psFunc('ping')
 		unique key(email)
 	)
 `))
-.then((passwords)=>psExec(`
+.then((passwords)=>!conf.developmentMode?Promise.resolve():psExec(`
 	insert into accounts 
 		(id,       creation_date, name,        email,                           password)
 	values
@@ -290,7 +199,7 @@ psFunc('ping')
 		foreign key(id) references listing_primary_info(id)
 	);
 `))
-.then(()=>psQuery(`
+.then(()=>!conf.developmentMode?Promise.resolve():psQuery(`
 	insert into listing_primary_info
 		(id,                 owner_account_id, creation_date, listing_title,                                           listing_description_summary,              monthly_rent, location,                                type_of_rental, type_of_space,      available_not_taken, for_sale, status_change_date, status_change_target, management_type)
 	values
@@ -469,7 +378,7 @@ psFunc('ping')
 		foreign key(owner_account_id) references accounts(id) on delete cascade
 	)
 `))
-.then(()=>psExec(`
+.then(()=>!conf.developmentMode?Promise.resolve():psExec(`
 	insert into property_searches 
 		(id,                owner_account_id,  creation_date, name,      start_date, end_date, bedrooms, full_bathrooms, half_bathrooms, space_house, space_apartment, space_townhouse, min_monthly_rent, max_monthly_rent, bldg_apartment, bldg_townhouse, bldg_house, unfurnished, partly_furnished, fully_furnished, near, parking_spots, parking_type)
 	values 
@@ -480,16 +389,4 @@ psFunc('ping')
 	now: new Date(),
 	start: new Date(),
 	end: (function() { var d = new Date(); d.setUTCMonth(d.getUTCMonth() + 1); return d; })(),
-} ))
-
-
-
-// REPORT
-.then((res)=>{
-	log(`All done! Reset ${conf.db.name}.`);
-	process.exit(0);
-})
-.catch(e=>{
-	console.error(e.stack.split('\n'));
-	process.exit(1);
-});
+} ));
