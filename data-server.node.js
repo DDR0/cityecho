@@ -290,14 +290,6 @@ function respondToHttpRequest(req, res) {
 			return shortResponse({status:403, msg:'{"reason": "incorrect API accessor"}'});
 		}
 		
-		if(req.headers.referer) {
-			const reqUrl = url.parse(req.headers.referer); //This ought to be the page that kicked off the request, and checking this /ought/ to prevent xsrf.
-			if(!conf.accessorDomainWhitelist.find(n=>n===reqUrl.hostname)) { 
-				log.warn({reqId, hostname:reqUrl.hostname}, 'unknown referrer domain');
-				return shortResponse({status:403, msg:'{"reason": "unknown domain"}'});
-			}
-		}
-		
 		const parsedUrl = parseQueryUrl(req.url);
 		if(!(parsedUrl.action in actions)) { 
 			log.info({reqId, action:parsedUrl.action}, 'unknown API action');
