@@ -1,17 +1,17 @@
 #!/bin/bash
-#Push the cityecho site data to a cityecho server.
+#Push the cityecho site data to the cityecho server.
 
 set -eu
 set -o pipefail
 
 #Transfer over the API files.
-echo "sending nodejs api files"
-rsync --checksum --ignore-times --info=progress2 --update \
-	data-server.node.js data-server-config.js data-server.node.js.sh reset-database.node.js \
+echo "sending nodejs api files & database patches"
+rsync --checksum --ignore-times --info=progress2 --copy-links --update --delete --recursive \
+	data-server.node.js data-server-config.js data-server.node.js.sh patcher.node.js patches \
 	ce1:~/cityecho/
-echo
-echo "(re)starting api"
-ssh ce1 'sudo systemctl enable ce-api && sudo systemctl stop ce-api && sudo systemctl start ce-api'
+ssh ce1 'cd cityecho && nodejs patcher.node.js && cd ../ \
+	&& sudo systemctl enable ce-api && sudo systemctl restart ce-api'
+echo "(re)started api"
 echo
 
 echo "sending static website assets"
