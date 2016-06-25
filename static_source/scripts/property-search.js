@@ -212,7 +212,7 @@ function updateFilterPane() {
 		min: +currentTabData.min_monthly_rent || rentRange.state.range.min, 
 		max: +currentTabData.max_monthly_rent || rentRange.state.range.max,
 	}});	
-};
+}
 
 //Takes an input element[, a flag to only save if the value is unsaved[, and a function to get the value of the element]] 
 function saveDirectField(input, onlyIfUnsaved) {
@@ -535,7 +535,7 @@ function maxOpenListing() {
 		); })
 		.reduce(function(maxSoFar, val) { 
 			return maxSoFar < val ? val : maxSoFar; 
-		}, -Infinity);
+		}, 2500);
 }
 function minOpenListing() {
 	return (store.get('openListings')||[])
@@ -544,7 +544,7 @@ function minOpenListing() {
 		); })
 		.reduce(function(minSoFar, val) { 
 			return minSoFar > val ? val : minSoFar; 
-		}, +Infinity);
+		}, 500);
 }
 function binOpenListings(cfg) {
 	var listingRents = (store.get('openListings')||[])
