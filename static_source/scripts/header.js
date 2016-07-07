@@ -75,7 +75,15 @@ DOMContentLoadedPromise.then(function() {
 		});
 	}
 	
-	logSubmit.parentElement.addEventListener('submit', function(event) {
+	
+	
+	logSubmit.addEventListener('click', submitLogIn);
+	logSubmit.parentElement.addEventListener('submit', submitLogIn);
+	
+	signSubmit.addEventListener('click', submitSignUp);
+	signSubmit.parentElement.addEventListener('submit', submitSignUp);
+	
+	function submitLogIn(event) {
 		logFeedback.textContent = 'Working…';
 		logFeedback.className = feedbackClass;
 		
@@ -94,9 +102,9 @@ DOMContentLoadedPromise.then(function() {
 		event.stopPropagation();
 		event.preventDefault();
 		return false;
-	});
+	}
 	
-	signSubmit.parentElement.addEventListener('submit', function(event) {
+	function submitSignUp(event) {
 		signFeedback.textContent = 'Working…';
 		signFeedback.className = feedbackClass;
 		
@@ -116,7 +124,7 @@ DOMContentLoadedPromise.then(function() {
 		event.stopPropagation();
 		event.preventDefault();
 		return false;
-	});
+	}
 	
 		
 	
