@@ -137,7 +137,7 @@ var action;
 psFunc('ping')
 .then(()=>{
 	if(process.argv[2] === 'forget') { 
-		console.log('Forgetting patch ${process.argv[3]} ever existed…');
+		console.log(`Forgetting patch ${process.argv[3]} ever existed…`);
 		return psExec(`
 			delete from patch_version where version = :version;
 		`, {

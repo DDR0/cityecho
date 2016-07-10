@@ -85,6 +85,8 @@ conf.qbo = {
 	consumerSecret: 'FDTXgshYNIHU9GxaoTaIpldAuxalf2nDi1JU4II7', //' ' '
 };
 
+conf.scraperKey = 'kYquo Q1LV kGPttb_a1fCqal';
+
 conf.individuallySettableFields = { //proto must be null or else built-in objects would be allowed to be looked up
 	__proto__: null,
 	'account': {
@@ -94,6 +96,7 @@ conf.individuallySettableFields = { //proto must be null or else built-in object
 	},
 	'listing': {
 		__proto__: null,
+		'3rd_party_source':            'listing_primary_info',
 		'creation_date':               'listing_primary_info',
 		'listing_title':               'listing_primary_info',
 		'listing_description_summary': 'listing_primary_info',

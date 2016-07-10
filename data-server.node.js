@@ -20,6 +20,7 @@ const AWS = conf.developmentMode ? null : require('aws-sdk');
 const mailGenerator = new (require('mailgen'))(conf.mailgen);
 const QuickBooks = require('node-quickbooks');
 const request = require('request');
+const moment = require('moment');
 
 const dump = (tag,dat)=>dat?
 	(log.debug(tag,dat),dat):
@@ -324,7 +325,10 @@ function respondToHttpRequest(req, res) {
 				res.writeHead(303, {
 					'Location': data._redirect,
 				});
-			} else {
+			} else if(data._allowCors) {
+				log.info('allowing cors');
+				res.writeHead(data._http_status||200, { 'Content-Type': 'text/json', 'Access-Control-Allow-Origin': '*'});
+			} else{
 				res.writeHead(data._http_status||200, { 'Content-Type': 'text/json', });
 			}
 			
@@ -343,7 +347,7 @@ function respondToHttpRequest(req, res) {
 				durationMs:requestDuration(),
 			}, 'response successful');
 		})
-		.catch(reason=>{
+		.error(reason=>{
 			if(reason.message === 'logged out') {
 				shortResponse({status:403, msg:'{"reason": "logged out"}'});
 			} else {
@@ -393,7 +397,7 @@ function getRequestBodyContent(req, paramsObject) {
 	
 	//Wait for the body to arrive, and be read into params, before passing along the auth data and generating the response.
 	return authData => new Promise((resolve, reject) => {
-		return bodyDataPromise.then(()=>resolve(authData)).catch(reject);
+		return bodyDataPromise.then(()=>resolve(authData)).error(reject);
 	});
 }
 
@@ -483,6 +487,9 @@ const actions = Object.freeze({
 	},
 	createListing: {
 		POST: {authed:true, action:createListing},
+	},
+	create3rdPartyListing: {
+		POST: {authed:false, action:create3rdPartyListing},
 	},
 	
 	login: {
@@ -574,12 +581,14 @@ function getOpenListings(params) { return psrExec(`
 			listing_application_documents g
 		where 
 			a.available_not_taken = true and
+			a.location is not null and
 			b.id = a.id and 
 			c.id = a.id and 
 			d.id = a.id and 
 			e.id = a.id and 
 			f.id = a.id and 
-			g.id = a.id;
+			g.id = a.id
+		limit 1000;
 	`); 
 }
 
@@ -759,6 +768,162 @@ function createListing(params, auth) {
 		if(!res || !initialRowsCreated) { throw new Error('Could not create property.'); }
 	})
 	.then(()=>({ id:params.newId, _http_status:201 }));
+}
+
+function create3rdPartyListing(params) {
+	return new Promise((resolve, reject) => {
+		if(params.key != conf.scraperKey) { //Vulnerable to timing attacks; but given createListing is public no big deal.
+			log.info({params}, 'unauthed 3rd party listing');
+			throw new Error('unauthorised');
+		}
+		log.info({params}, 'creating new 3rd party listing');
+		
+		//required parameters
+		checkRequiredParamsExist(params, { '3rd_party_source':true });
+		params.third_party_source = params['3rd_party_source']; //can't sub in starting with a numeral
+		//checkRequiredParamsExist(params.location, {x:true, y:true});
+		
+		//optional parameters
+		params.address = params.address || null;
+		params.city = params.city || null;
+		params.province = params.province || null;
+		params.postal_code = params.postal_code || null;
+		params.listing_title = params.listing_title || null;
+		params.monthly_rent = params.monthly_rent || null;
+		params.bedrooms = params.bedrooms || null;
+		params.square_feet = params.square_feet || null;
+		params.smoking_allowed_inside = params.smoking_allowed_inside || null;
+		params.wheelchair_accessible = params.wheelchair_accessible || null;
+		params.pets_allowed = params.pets_allowed || null;
+		params.type_of_rental = params.type_of_rental || null;
+		params.listing_description_summary = params.listing_description_summary || null;
+		
+		params.location = params.location || null;
+		params.listing_description_full = params.listing_description_full || null;
+		params.full_bathrooms = params.full_bathrooms || null;
+		params.available_on = params.available_on ? moment(params.available_on) : null;
+		params.available_until = params.available_until ? moment(params.available_until) : params.available_on ? moment(params.available_on).add(1, 'week') : null;
+		params.pictures = params.pictures ? JSON.stringify(params.pictures) : '[]';
+		
+		//generated parameters
+		params.newId = newDatabaseId();
+		params.ownerId = null;
+		params.now = new Date();
+		
+		var initialRowsCreated = false;
+		psrExec(`
+			select 
+				id 
+			from 
+				listing_primary_info 
+			where 
+				listing_title = :listing_title 
+				and monthly_rent = :monthly_rent
+			limit 1
+		`, params)
+		.then(existing => {
+			if(existing.length) {
+				params.id = existing[0].id;
+				return resolve(Promise.all([
+					pswExec(`
+						update listing_primary_info
+						set 
+							listing_title = coalesce(listing_title, :listing_title),
+							monthly_rent = coalesce(monthly_rent, :monthly_rent),
+							type_of_rental = coalesce(type_of_rental, :type_of_rental),
+							listing_description_summary = coalesce(listing_description_summary, :listing_description_summary),
+							available_on = coalesce(available_on, :available_on),
+							available_until = coalesce(available_until, :available_until),
+							pictures = coalesce(pictures, :pictures)
+							${!params.location ? `` : `, location = st_geomFromText('point(${parseFloat(params.location.x)} ${parseFloat(params.location.y)})')`}
+						where id = :id;
+					`, params),
+					pswExec(`
+						update listing_house_rules
+						set 
+							pets_allowed = coalesce(pets_allowed, :pets_allowed),
+							smoking_allowed_inside = coalesce(smoking_allowed_inside, :smoking_allowed_inside)
+						where id = :id;
+					`, params),
+					pswExec(`
+						update listing_amenities
+						set 
+							bedrooms = coalesce(bedrooms, :bedrooms),
+							wheelchair_accessible = coalesce(wheelchair_accessible, :wheelchair_accessible),
+							full_bathrooms = coalesce(full_bathrooms, :full_bathrooms)
+						where id = :id;
+					`, params),
+					pswExec(`
+						update listing_address
+						set 
+							address = coalesce(address, :address),
+							city = coalesce(city, :city),
+							province = coalesce(province, :province),
+							postal_code = coalesce(postal_code, :postal_code)
+						where id = :id;
+					`, params),
+					pswExec(`
+						update listing_desc
+						set 
+							square_feet = coalesce(square_feet, :square_feet),
+							listing_description_full = coalesce(listing_description_full, :listing_description_full)
+						where id = :id;
+					`, params),
+				])
+				.then(()=>({ _allowCors:true, id:params.id, exists:true }) ));
+			} else {
+				return resolve(pswExec(`
+					insert into listing_primary_info
+						(id,     owner_account_id, 3rd_party_source,    creation_date, listing_title,  monthly_rent,  type_of_rental,  listing_description_summary,  available_on,  available_until, pictures, available_not_taken
+						${!params.location ? `` : `, location`} )
+					values
+						(:newId, :ownerId,         :third_party_source, :now,          :listing_title, :monthly_rent, :type_of_rental, :listing_description_summary, :available_on, :available_until, :pictures, true
+						${!params.location ? `` : `, st_geomFromText('point(${parseFloat(params.location.x)} ${parseFloat(params.location.y)})')`} );
+				`, params)
+				.then(r=>initialRowsCreated = assertTruthy(r.affectedRows))
+				.then(()=>Promise.all([
+					pswExec(`
+						insert into listing_application_documents (id) values (:newId);
+					`, params),
+					pswExec(`
+						insert into listing_house_rules 
+							(id, pets_allowed, smoking_allowed_inside) 
+						values 
+							(:newId, :pets_allowed, :smoking_allowed_inside);
+					`, params),
+					pswExec(`
+						insert into listing_lease_terms (id) values (:newId);
+					`, params),
+					pswExec(`
+						insert into listing_amenities 
+							(id, bedrooms, wheelchair_accessible, full_bathrooms) 
+						values 
+							(:newId, :bedrooms, :wheelchair_accessible, :full_bathrooms);
+					`, params),
+					pswExec(`
+						insert into listing_address 
+							(id,     address,  city,  province,  postal_code) 
+						values 
+							(:newId, :address, :city, :province, :postal_code);
+					`, params),
+					pswExec(`
+						insert into listing_desc 
+							(id, square_feet, listing_description_full) 
+						values 
+							(:newId, :square_feet, :listing_description_full);
+					`, params),
+				]) )
+				.then(res => {
+					if(!res || !initialRowsCreated) { throw new Error('Could not create property.'); }
+					return { _allowCors:true, id:params.newId, exists:false };
+				}) );
+			}
+		});
+	})
+	.error(reason => {
+		log.error(reason, 'failed adding 3rd party listing');
+		return { _allowCors:true, _http_status:500, reason };
+	});
 }
 
 

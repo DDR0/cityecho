@@ -8,6 +8,7 @@
     "bunyan": "~1.7.1",
     "jsonwebtoken": "~5.5.4",
     "mailgen": "^1.0.20",
+    "moment": "^2.14.1",
     "mysql2": "~0.15.8",
     "node-quickbooks": "^2.0.8",
     "request": "^2.72.0",
