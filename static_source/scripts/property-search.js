@@ -1,5 +1,5 @@
 /* eslint-env browser */
-/* global Promise, google, moment, debounce, DOMContentLoadedPromise, GoogleMapLoadedPromise, loggedInAs, store, renderFromTemplate, parseQueryUrl, getJsonPromise, toggleNaturalHeight, Pikaday, parseJsonOrElse, getImageUrl */
+/* global Promise, google, moment, debounce, DOMContentLoadedPromise, GoogleMapLoadedPromise, loggedIn, loggedInAs, store, renderFromTemplate, parseQueryUrl, getJsonPromise, toggleNaturalHeight, Pikaday, parseJsonOrElse, getImageUrl */
 "use strict";
 
 var googleMap;
@@ -10,17 +10,22 @@ var currentSearchId = function() {
 	return parseQueryUrl().tab || 'new';
 };
 
+var myLoginId = function() {
+	return store.get('my/login/id') || 'anonymous';
+};
 
 
+//Promise.resolve([{id:'unsaved-search-'+Math.random(), name:'Property Search'}]);
 Promise.all([
 	DOMContentLoadedPromise,
 	getJsonPromise('get', '/api/0.1/myPropertySearches')
 ])
-.then(function(promised) {
+.then(loadTabs);
+function loadTabs(promised) {
 	var propertySearches = promised[1];
 	
 	store.set(
-		'property-searches/by-owner/'+store.get('my/login/id'), 
+		'property-searches/by-owner/'+myLoginId(), 
 		propertySearches.map(function(ps) { return ps.id; })
 	);
 	
@@ -31,15 +36,13 @@ Promise.all([
 	});
 	
 	document.dispatchEvent(new Event('ceTabDataUpdated'));
-});
+}
 
-document.addEventListener('ceTabDataUpdated', function() {
-	if((store.get('property-searches/by-owner/'+store.get('my/login/id'))||[]).length) {
-		renderTabBar();
-	} else {
-		addNewTab();
-	}
-});
+document.addEventListener('ceTabDataUpdated', renderOrAddTabs);
+function renderOrAddTabs() {
+	if((store.get('property-searches/by-owner/'+myLoginId())||[]).length < 1) { addNewTab(); }
+	renderTabBar();
+}
 
 
 
@@ -48,13 +51,13 @@ document.addEventListener('ceTabDataUpdated', function() {
 //=============//
 
 function renderTabBar() {
-	var id = store.get('my/login/id');
-	var searchIds = store.get('property-searches/by-owner/'+id)||[];
+	var searchIds = store.get('property-searches/by-owner/'+myLoginId())||[];
 	if(!searchIds.length) { return console.error('No properties listed, this UI can\'t ever be empty either! Aborting…'); } //Add new tab should have been called by now.
 	
 	var tabData = searchIds
 		.map(function(id) { return store.find('property-search/'+id); })
 		.filter(function(search) { return search; });
+	console.log(tabData);
 	if(searchIds.length != tabData.length) { console.error('Data Integrety Error: Some saved searches are missing.'); }
 	
 	var tabList = renderFromTemplate({targetId:'tab-list', templateId:'tab-list-template'}, tabData);
@@ -77,16 +80,17 @@ function renderTabBar() {
 
 function addNewTab() {
 	var addNewTabButton = document.querySelector('#tab-list > li:last-child');
+	var temporarySearchId = 'unsaved-search-'+Math.random();
 	
 	if(document.querySelector('[ce-id="new-search"]')) { return; } //Only create one new tab at a time.
 	
 	var newTab = renderFromTemplate(
 		{templateId:'tab-list-template'}, 
-		{id:'new-search', name:'New Search'}
+		{id:loggedIn()?'new-search':temporarySearchId, name:'New Search'}
 	);
 	attachEventsToTab(newTab);
 	
-	document.querySelector('[selected]').removeAttribute('selected');
+	(document.querySelector('[selected]')||{removeAttribute:function(){}}).removeAttribute('selected');
 	newTab.setAttribute('selected', '');
 	document.querySelector('#tab-list').insertBefore(newTab, addNewTabButton);
 	
@@ -95,13 +99,25 @@ function addNewTab() {
 	//nameInput.focus(), nameInput.setSelectionRange(0, nameInput.value.length);
 	//document.dispatchEvent(new Event('ceTabChange'));
 	
-	getJsonPromise('post', '/api/0.1/propertySearch', {}).then(function(r) {
-		[].forEach.call(document.querySelectorAll('[ce-id="new-search"]'), function(element) {
-			element.setAttribute('ce-id', r.id);
-			document.dispatchEvent(new Event('ceTabChange'));
-			nameInput.focus(), nameInput.setSelectionRange(0, nameInput.value.length);
-		});
-	});
+	if(!loggedIn()) {
+		store.set(
+			'property-searches/by-owner/'+myLoginId(),
+			(store.get('property-searches/by-owner/'+myLoginId())||[])
+				.concat(temporarySearchId)
+		);
+		store.set('property-search/'+temporarySearchId+'/field/id', temporarySearchId);
+		store.set('property-search/'+temporarySearchId+'/field/name', 'New Search');
+		readyTab();
+	} else {
+		getJsonPromise('post', '/api/0.1/propertySearch', {}).then(readyTab);
+	}
+	
+	function readyTab(r) {
+		var element = document.querySelector('[ce-id="new-search"]');
+		r && element.setAttribute('ce-id', r.id);
+		document.dispatchEvent(new Event('ceTabChange'));
+		nameInput.focus(), nameInput.setSelectionRange(0, nameInput.value.length);
+	}
 }
 
 function attachEventsToTab(li) {
@@ -145,7 +161,13 @@ function attachEventsToTab(li) {
 		}
 		li.remove();
 		
-		getJsonPromise('delete', '/api/0.1/propertySearch?id='+li.getAttribute('ce-id'));
+		store.set(
+			'property-searches/by-owner/'+myLoginId(),
+			(store.get('property-searches/by-owner/'+myLoginId())||[])
+				.filter(function(id) { return id != li.getAttribute('ce-id'); })
+		);
+		
+		loggedIn() && getJsonPromise('delete', '/api/0.1/propertySearch?id='+li.getAttribute('ce-id'));
 		
 		return false;
 	});
@@ -216,11 +238,12 @@ function updateFilterPane() {
 
 //Takes an input element[, a flag to only save if the value is unsaved[, and a function to get the value of the element]] 
 function saveDirectField(input, onlyIfUnsaved) {
-	store.set('property-search/'+currentTabId+'/field/'+input.getAttribute('field'), input.value);
+	store.set('property-search/'+currentTabId+'/field/'+(input.getAttribute('field') || input.getAttribute('ce-field')), input.value);
 	if(currentTabId === 'new') {
 		input.setAttribute('status', 'unsaved');
 	} else {
 		if(onlyIfUnsaved && input.getAttribute('status') !== 'unsaved') { return; }
+		if(!loggedIn()) { return; }
 		
 		var statusVersion = 1 + +input.getAttribute('status-version'); //In the case of a double-submit, only mark the field as saved after the last submitted save request has returned.
 		input.setAttribute('status-version', statusVersion);
@@ -303,6 +326,8 @@ var filter = debounce(10, function filter() {
 		accumulator[inputElement.getAttribute('field')] = inputVal;
 		return accumulator;
 	}, {});
+	
+	if(!goal.start_date) { return; }
 	
 	var ratings = availableMapMarkers.map(function getWeight(marker) {
 		var weight = 0;
@@ -873,6 +898,7 @@ Promise.all([
 .then(loadProperties);
 
 document.addEventListener('ceGeneralUpdate', function() {
-	getJsonPromise('get', '/api/0.1/openListings')
-	.then(loadProperties);
+	//getJsonPromise('get', '/api/0.1/openListings').then(loadProperties);
+	//getJsonPromise('get', '/api/0.1/myPropertySearches').then(loadTabs);
+	window.location.reload();
 });

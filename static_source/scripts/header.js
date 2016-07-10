@@ -137,9 +137,7 @@ DOMContentLoadedPromise.then(function() {
 				throw new Error(response.statusText); }
 		})
 		.then(function() {
-			store
-				.set('my/login/id', '')
-				.set('my/login/name', '');
+			localStorage.clear(); //get rid of potentially sensitive session data, takes with it the cache though. :(
 			document.dispatchEvent(new Event('ceGeneralUpdate'));
 		});
 		
