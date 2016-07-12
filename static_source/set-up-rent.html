@@ -1,0 +1,182 @@
+<!doctype html>
+<html>
+	<head>
+${file('_head_fields.html')}
+		<title>Post a Listing - Cityecho Demo</title>
+				
+		<link rel="stylesheet" type="text/css" href="/styles/pikaday.0a654ac2f282fac11f66b4f380fe1d0468312f7e.css.css">
+		<script src="/scripts/libraries/moment.2.11.2.js"></script>
+		<script src="/scripts/libraries/pikaday.0a654ac2f282fac11f66b4f380fe1d0468312f7e.js"></script>
+		
+		<script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyA2L9sXIChuxVO4kkrjMi1MqqCLyIR_Rno&libraries=places"></script>
+		
+		<link rel="stylesheet" type="text/css" href="/styles/set-up-rent.css">
+		<script src="/scripts/set-up-rent.js"></script>
+	</head>
+	<body step="setup" company-or-person="person">
+${file('_header.html')}
+		
+		<div id="step-container-0">
+			<div id="step-container-1">
+			
+				<div id="step-bar">
+					<h2>Secure Connection</h2>
+					<hr>
+					<label>
+						<input type="radio" name="step" value="setup" category-complete="false" checked>
+						<span>Your Rent</span>
+					</label>
+					<label>
+						<input type="radio" name="step" value="review" category-complete="false">
+						<span>Review &amp; Confirm</span>
+					</label>
+					<label>
+						<input type="radio" name="step" value="done" category-complete="false">
+						<span>Done</span>
+					</label>
+				</div>
+				
+				<div id="content-container">
+					<div id="step-display">
+						<label step="setup"><span class="circle"></span>Your Rent</label>
+						<label step="review"><span class="circle"></span>Review &amp; Confirm</label>
+						<label step="done"><span class="circle"></span>Done</label>
+					</div>
+					
+					<div id="step-content">
+						<div step="setup">
+							<h2>Your Landlord</h2>
+							<hr>
+							<div class="column-block">
+								<div class="row-block">
+									<label class="no-border">Who do you pay your rent to?</label>
+									<input class="top-border" placeholder="Full Name" company-or-person="person">
+									<input class="top-border" placeholder="Company Name" company-or-person="company">
+									<div multirow="2" company-or-person="person">
+										<input placeholder="Landlord's Email">
+										<span class="info-insert">We'll tell your landlord that you are paying rent with Cityecho now.</span>
+									</div>
+									<div multirow="2" company-or-person="company">
+										<input placeholder="Contact Email">
+										<span class="info-insert">We'll tell the company that you are paying rent with Cityecho now.</span>
+									</div>
+								</div>
+								<div class="row-block">
+									<label class="no-border">Where do you mail your rent to?</label>
+									<div class="top-border">
+										<input placeholder="Address">
+										<input placeholder="Suite #">
+									</div>
+									<input placeholder="City">
+									<div>
+										<input placeholder="Province">
+										<input placeholder="Postal Code">
+									</div>
+								</div>
+							</div>
+							<label company-or-person="person">
+								<input type="radio" name="company-or-person" value="company">
+								I want to pay to a company instead.
+							</label>
+							<label company-or-person="company">
+								<input type="radio" name="company-or-person" value="person" checked>
+								I want to pay to a person instead.
+							</label>
+							
+							
+							<h2>Your Address</h2>
+							<hr>
+							<div class="column-block">
+								<div class="row-block">
+									<label class="no-border">What is your name?</label>
+									<input class="top-border" placeholder="Full Name">
+									<input placeholder="Your Email">
+									<span id="email-confirmed" class="no-border"></span>
+								</div>
+								<div class="row-block">
+									<div class="no-border">
+										<label class="no-border">What is your name?</label>
+										<button id="copy-from-above" class="button-common no-border">Copy from above</button>
+									</div>
+									<div class="top-border">
+										<input placeholder="Address">
+										<input placeholder="Suite #">
+									</div>
+									<input placeholder="City">
+									<div>
+										<input placeholder="Province">
+										<input placeholder="Postal Code">
+									</div>
+								</div>
+							</div>
+							
+							<h2>Payment Details</h2>
+							<hr>
+							<div class="column-block">
+								<form class="row-block" method="post" action="https://esqa.moneris.com/HPPDP/index.php" target="pay-page" >
+									<input type="hidden" name="ps_store_id" value="A4RS8tore3">
+									<input type="hidden" name="hpp_key" value="hpIZB3HA5L5K">
+									<label>
+										How much rent do you pay?
+										$<input type="number" name="charge_total" value="" placeholder="1000">
+									</label>
+									
+									<label class="no-border">
+										When do you pay it?
+										<input class="top-border" type="pikadate">
+									</label>
+									<!--more optional variables can be defined here -->
+									<br />
+									<input type="submit" name="submit" value="Click to proceed to Secure Page">
+								</form>
+							</div>
+							<iframe name="pay-page" class="column-block"></iframe>
+							
+							<div class="nav-buttons">
+								<button class="next-step button-common">Review &amp; Confirm</button>
+							</div>
+						</div>
+						
+						
+						
+						<div step="review">
+							<p>Please review the informaton below.</p>
+							
+							<div class="column-block">
+								<div class="row-block">
+									<h2>Payment From:</h2>
+								</div>
+								<div class="row-block">
+									<h2>Payment To:</h2>
+								</div>
+							</div>
+							
+							<div class="column-block">
+								<div class="row-block">
+									<h2>Payment Information:</h2>
+									<label>Amount: $<input type="number" name="charge_total"></label>
+								</div>
+								<div id="home-google-map"></div>
+							</div>
+							
+							<div class="nav-buttons">
+								<button type="button" class="back-step button-common">Back</button>
+								<button type="submit" class="button-common">Proceed to Checkout</button>
+							</div>
+						</div>
+						
+						
+						
+						<div step="done">
+							<span>$1,200</span>
+							<div class="nav-buttons">
+								<button class="home button-common">Home</button>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+		
+	</body>
+</html>

@@ -138,7 +138,8 @@ DOMContentLoadedPromise.then(function() {
 		})
 		.then(function() {
 			localStorage.clear(); //get rid of potentially sensitive session data, takes with it the cache though. :(
-			document.dispatchEvent(new Event('ceGeneralUpdate'));
+			location.reload();
+			//document.dispatchEvent(new Event('ceGeneralUpdate')); no reason to; we just refreshed the page
 		});
 		
 		event.preventDefault();
