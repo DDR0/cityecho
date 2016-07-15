@@ -32,8 +32,8 @@ all: css js html
 
 #Watch existing files, running make when needed.
 watch:
-	make -j4
-	nodejs patcher.node.js
+	make -j4 || true;
+	nodejs patcher.node.js || true;
 	ls $(ALL_LESS) | entr make css -j4 &
 	ls $(ALL_HTML) | entr make html -j4 &
 	find patches | entr nodejs patcher.node.js &
