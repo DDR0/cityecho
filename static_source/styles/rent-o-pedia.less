@@ -1,0 +1,304 @@
+@import "_base";
+@import "_colours";
+
+@flat-green: #76CDC0;
+@flat-red: #e78382;
+@flat-yellow: #f0ce98;
+
+@font-reactive-small: 1.4vmin; //1.4vmin is the equivalent of 14px if 100vmin is 1000px. Zeplin pages seem to be ~1024px, so it's reasonable to just divide any px measurement by 10 to convert to a vmin value.
+@font-reactive-medium: 2.4vmin;
+@font-reactive-large: 3.5vmin;
+@font-reactive-huge: 5vmin;
+
+body {
+	height: 100vh;
+	width: 100vw;
+	background: @flat-green;
+	color: white;
+	font-size: @font-reactive-medium;
+	overflow: hidden;
+}
+
+a, label, button {
+	color: inherit;
+}
+
+strong {
+	font-weight: bold;
+}
+
+h1 {
+	font-size: @font-reactive-large;
+	font-weight: bold;
+}
+
+@input-placeholder-colour: rgba(255, 255, 255, 0.6);
+input {
+	background-color: transparent;
+	border: 0.2vmin solid white;
+	border-radius: 0.8vmin;
+	height: 4.9vmin;
+}
+::-webkit-input-placeholder {
+	color: @input-placeholder-colour;
+	opacity: 1;
+}
+::-moz-placeholder {
+	color: @input-placeholder-colour;
+	opacity: 1;
+}
+:-ms-input-placeholder {
+	color: @input-placeholder-colour;
+	opacity: 1;
+}
+::input-placeholder {
+	color: @input-placeholder-colour;
+	opacity: 1;
+}
+
+
+
+.line-pane {
+	position: relative;
+	width: 100vmin;
+	height: 100vmin;
+	margin: auto;
+	background-image: url('/images/background-lines/rent-o-meter.min.svg');
+	background-size: contain;
+}
+
+
+
+#header-bar {
+	display: flex;
+	justify-content: flex-end;
+	align-items: center;
+	padding-top: 1.3vmin;
+}
+
+#header-update-text {
+	margin-right: 1.6vmin;
+}
+
+#header-email {
+	width: 28vmin;
+	height: 3.7vmin;
+	border: 0.1vmin solid white;
+	font-size: @font-reactive-small;
+	padding: 0 1.6vmin;
+	margin-right: 2.1vmin;
+}
+
+#sign-up {
+	width: 8.5vmin;
+	height: 3.1vmin;
+	background-color: @flat-red;
+	border-radius: 10vmin;
+	border: 0 solid white;
+	margin-right: 4.7vmin;
+	
+	//overrides for UA stylesheet setting fixed-size attributes
+	font-size: @font-reactive-small;
+	padding: 0;
+}
+
+#menu {
+	margin-right: 2.5vmin;
+	width: 3.5vmin;
+	height: 3.5vmin;
+	background-image: url('/images/icons/hamburger-menu.min.svg');
+	background-size: cover;
+	border-radius: 50%;
+	color: transparent;
+	border: 0 solid white;
+	background-color: transparent;
+	font-size: 0;
+	padding: 0;
+	box-shadow: 0 0.2vmin 0.1vmin 0.1vmin rgba(0, 0, 0, 0.25);
+	cursor: pointer;
+}
+
+
+
+#rent-o-pedia-tagline {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 100vmin;
+	> * {
+		position: absolute;
+	}
+	> *:nth-child(1) {
+		left: 4.2vmin;
+		top: 8.5vmin;
+	}
+	> *:nth-child(2) {
+		left: 13vmin;
+		top: 14vmin;
+	}
+	> *:nth-child(3) {
+		left: 5.5vmin;
+		top: 18.3vmin;
+	}
+}
+
+
+
+#progress-o-meter {
+	position: absolute; 
+	left: 13.4vmin;
+	top: 43.0vmin;
+	width: 19.6vmin;
+	height: 16.6vmin;
+	color: @flat-yellow;
+}
+
+#progress-counter {
+	position: absolute;
+	left: 13.4vmin;
+	top: 59.6vmin;
+	width: 19.6vmin;
+	text-align: center;
+	font-weight: bold;
+}
+
+#rent-o-meter {
+	position: absolute; 
+	left: 36vmin;
+	top: 15vmin;
+	width: 57.38vmin;
+	height: 48.28vmin;
+	color: @flat-red;
+}
+
+#average-rent {
+	position: absolute;
+	left: 36vmin;
+	top: 64.5vmin;
+	width:  57.38vmin;
+	text-align: center;
+	font-weight: bold;
+	> .rent {
+		font-size: @font-reactive-huge;
+	}
+	> .monthly {
+		vertical-align: top;
+	}
+}
+
+
+
+#criteria {
+	position: absolute;
+	left: 22vmin;
+	top: 70vmin;
+	height: 30vmin;
+	width: 70vmin;
+	.row {
+		display: flex;
+		flex-direction: column;
+		position: absolute;
+		width: 100%;
+		opacity: 1;
+		transition: top 0.2s cubic-bezier(0.645, 0.045, 0.355, 1), 
+		        opacity 0.2s cubic-bezier(0.645, 0.045, 0.355, 1);
+		font-weight: bold;
+		
+		> * {
+			margin-top: 3.5vmin;
+		}
+	}
+	.no-transition { transition: none; }
+	
+	.hidden-above, .hidden-below {
+		pointer-events: none;
+		opacity: 0;
+	}
+	
+	//transitioned between with goToStep()
+	.row { top: 5vmin; }
+	.hidden-above { top: 0; }
+	.hidden-below { top: 10vmin; }
+	
+	input {
+		padding: 0 1.1vmin;
+	}
+	
+	label {
+		display: flex;
+		align-items: center;
+		> span {
+			white-space: pre;
+		}
+	}
+}
+
+#rent-and-address {
+	span {
+		display: inline-block;
+		width: 17vmin; 
+	}
+	[name="rent"] {
+		width: 21.1vmin;
+	}
+	[name="address"] {
+		width: 48vmin;
+	}
+}
+
+input:checked ~ span {
+	background-color: @flat-red;
+}
+input:not(:checked) ~ span {
+	border: 2px solid white;
+}
+
+#structure, #state {
+	.sub-row {
+		display: flex;
+		justify-content: space-between;
+	}
+	input {
+		width: 10.4vmin;
+	}
+	input ~ span {
+		.no-select;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 30vmin;
+		height: 5vmin;
+		text-align: center;
+		border-radius: 0.8vmin;
+	}
+}
+
+#signup-prompt {
+	span { display: inline-flex; }
+	input { 
+		width: 50vmin;
+		margin-right: 2vmin;
+	}
+	button {
+		background-color: @flat-red;
+		border: 0 solid white;
+		border-radius: 0.8vmin;
+		font-size: inherit;
+		width: 16vmin;
+		cursor: pointer;
+	
+		//overrides for UA stylesheet setting fixed-size attributes
+		padding: 0;
+	}
+}
+
+
+
+.ce-flat-logo {
+	position: absolute;
+	font-weight: bold;
+	left: 93.4vmin;
+	top: 92.5vmin;
+	font-size: @font-reactive-huge;
+	text-align: center;
+}

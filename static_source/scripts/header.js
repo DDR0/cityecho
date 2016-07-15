@@ -5,6 +5,8 @@
 
 //Set up log in and sign up menus expand/contract click handlers.
 DOMContentLoadedPromise.then(function() {
+	if(!document.querySelector('#main-header-bar')) { return; }
+	
 	var feedbackClass = 'feedback-text';
 	
 	var log = document.getElementById('header-log-in');

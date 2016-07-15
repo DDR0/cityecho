@@ -1,0 +1,110 @@
+<!doctype html>
+<html>
+	<head>
+${file('_head_fields.html')}
+		<title>Rent-O-Pedia - Cityecho Demo</title>
+		
+		<link rel="stylesheet" type="text/css" href="/styles/rent-o-pedia.css">
+		<script src="/scripts/rent-o-pedia.js"></script>
+	</head>
+	<body>
+		<div class="line-pane">
+			<div id="header-bar">
+				<span id="header-update-text">receive updates from <strong>rent-o-pedia</strong></span>
+				<input id="header-email" placeholder="you@example.com"> 
+				<button id="sign-up">Sign Up</button> 
+				<button id="menu">Menu</button>
+			</div>
+			
+			<div id="rent-o-pedia-tagline">
+				<h1>rent-o-pedia</h1>
+				<span>powered by <strong>Vancouverites</strong></span>
+				<span>for <strong>Vancouverites</strong></span>
+			</div>
+			
+			<canvas id="progress-o-meter"></canvas>
+			<span id="progress-counter">1/3</span>
+			
+			<canvas id="rent-o-meter">
+				Your browser does not support this webpage. (Specifically, the Canvas2D part of it.) Try a newer browser, perhaps?
+			</canvas>
+			<span id="average-rent">
+				<span class="average">AVG </span><span class="rent">$1,350</span><span class="monthly">/M</span>
+			</span>
+			
+			<div id="criteria">
+				<div class="row" id="rent-and-address">
+					<label class="sub-row">
+						<span>Monthly Rent</span>
+						<input type="number" name="rent" step="50" min="0" placeholder="900">
+					</label>
+					<label class="sub-row">
+						<span>Your Address</span>
+						<input name="address" placeholder="7840 Garden City Rd, Richmond, BC.">
+					</label>
+				</div>
+				<div class="row hidden-below" id="structure">
+					<div class="sub-row">
+						<label>
+							<span>Bedroom </span>
+							<input type="number" name="bedrooms" step="1" min="0" value="1">
+						</label>
+						<label>
+							<span>Full Bath </span>
+							<input type="number" name="full bathrooms" step="1" min="0" value="1">
+						</label>
+						<label>
+							<span>Half Bath</span>
+							<input type="number" name="half bathrooms" step="1" min="0">
+						</label>
+					</div>
+					<div class="sub-row">
+						<label>
+							<input type="radio" name="house-type" value="apartment">
+							<span>Apartment</span>
+						</label>
+						<label>
+							<input type="radio" name="house-type" value="house">
+							<span>House / Townhouse</span>
+						</label>
+					</div>
+				</div>
+				<!-- User is prompted for exact location at this point. -->
+				<div class="row hidden-below" id="state">
+					<div class="sub-row">
+						<label>
+							<input type="radio" name="furnished" value="furnished">
+							<span>Furnished</span>
+						</label>
+						<label>
+							<input type="radio" name="furnished" value="unfurnished">
+							<span>Unfurnished</span>
+						</label>
+					</div>
+					<div class="sub-row">
+						<label>
+							<input type="radio" name="condition" value="new">
+							<span>Newer / Renovated</span>
+						</label>
+						<label>
+							<input type="radio" name="condition" value="old">
+							<span>Older</span>
+						</label>
+					</div>
+				</div>
+				<div class="row hidden-below" id="signup-prompt">
+					<div class="sub-row">
+						<div>That's all! Sign up for the CityEcho newsletter?</div>
+						<div>We promise we'll only mail you every few months.</div>
+						<br>
+						<span>
+							<input id="prompt-email" type="email" placeholder="you@example.com">
+							<button>sign up</button>
+						</span>
+					</div>
+				</div>
+			</div>
+			<a class="ce-flat-logo" href="/">cE</a>
+		</div>
+	</body>
+</html>
