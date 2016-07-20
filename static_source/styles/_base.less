@@ -3,6 +3,7 @@
 @button-roundness-tiny: 2px;
 @button-roundness-big: 6px;
 
+/*
 @font-face {
 	font-family: "FreeSans";
 	src: local("FreeSans"),
@@ -14,6 +15,19 @@
 	src: local("FreeSansBold"),
 	     local("FreeSans Bold"),
 	     url("/fonts/FreeSansBold.ttf") format('truetype');
+}
+*/
+
+@font-face {
+	font-family: "Avenir Next";
+	src: url("/fonts/AvenirNext-Regular.min.woff"); //.min contains only some codepoints below 190.
+	font-weight: normal;
+}
+
+@font-face {
+	font-family: "Avenir Next";
+	src: url("/fonts/AvenirNext-Heavy.min.woff");
+	font-weight: bold;
 }
 
 //Simple box sizing rules. From http://www.paulirish.com/2012/box-sizing-border-box-ftw/
@@ -28,10 +42,9 @@ html {
 
 body {
 	margin: 0;
-	user-select: none;
+	//user-select: none;
 	min-height: 100vh;
-	//overflow: hidden;
-	font-family: Roboto, FreeSansBold, sans-serif;
+	font-family: "Avenir Next", sans-serif;
 }
 
 a {

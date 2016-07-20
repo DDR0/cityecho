@@ -187,6 +187,35 @@ input {
 }
 
 
+#next-step, #previous-step {
+	position: absolute;
+	left: 14.5vmin;
+	width: 5vmin;
+	height: 5vmin;
+	background-color: transparent;
+	border: 0 solid white;
+	
+	//overrides for UA stylesheet setting fixed-size attributes
+	font-size: @font-reactive-small;
+	padding: 0;
+	> img {
+		width: 1.25vmin;
+		height: 1.25vmin;
+	}
+	
+	&.disabled {
+		opacity: 0.4;
+	}
+}
+
+#previous-step {
+	top: 79.95vmin;
+}
+
+#next-step {
+	top: 85.3vmin;
+	transform: scaleY(-1);
+}
 
 #criteria {
 	position: absolute;
@@ -200,12 +229,13 @@ input {
 		position: absolute;
 		width: 100%;
 		opacity: 1;
-		transition: top 0.2s cubic-bezier(0.645, 0.045, 0.355, 1), 
-		        opacity 0.2s cubic-bezier(0.645, 0.045, 0.355, 1);
+		@transition-animation: 200ms cubic-bezier(0.645, 0.045, 0.355, 1);
+		transition: top @transition-animation, opacity @transition-animation;
 		font-weight: bold;
 		
 		> * {
 			margin-top: 3.5vmin;
+			transition: margin-top @transition-animation,
 		}
 	}
 	.no-transition { transition: none; }
@@ -213,6 +243,9 @@ input {
 	.hidden-above, .hidden-below {
 		pointer-events: none;
 		opacity: 0;
+		> * {
+			margin-top: 2vmin;
+		}
 	}
 	
 	//transitioned between with goToStep()
@@ -236,7 +269,7 @@ input {
 #rent-and-address {
 	span {
 		display: inline-block;
-		width: 17vmin; 
+		width: 18.2vmin; 
 	}
 	[name="rent"] {
 		width: 21.1vmin;

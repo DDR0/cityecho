@@ -4,6 +4,8 @@
 ${file('_head_fields.html')}
 		<title>Rent-O-Pedia - Cityecho Demo</title>
 		
+		<script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyA2L9sXIChuxVO4kkrjMi1MqqCLyIR_Rno&libraries=places"></script>
+		
 		<link rel="stylesheet" type="text/css" href="/styles/rent-o-pedia.css">
 		<script src="/scripts/rent-o-pedia.js"></script>
 	</head>
@@ -22,15 +24,23 @@ ${file('_head_fields.html')}
 				<span>for <strong>Vancouverites</strong></span>
 			</div>
 			
-			<canvas id="progress-o-meter"></canvas>
+			<canvas id="progress-o-meter">progress</canvas>
 			<span id="progress-counter">1/3</span>
 			
 			<canvas id="rent-o-meter">
-				Your browser does not support this webpage. (Specifically, the Canvas2D part of it.) Try a newer browser, perhaps?
+				<p>Your rent, <span class="barValue">unknown</span>, is roughly <span class="percentage"></span> of the way between the minimum rent for your area (<span class="minimum-rent">unknown</span>) and the maximum (<span class="maximum-rent">unknown</span>).</p>
+				<p><span class="title"></span> - <span class="subtitle"></span></p>
 			</canvas>
 			<span id="average-rent">
 				<span class="average">AVG </span><span class="rent">$1,350</span><span class="monthly">/M</span>
 			</span>
+			
+			<button id="previous-step" class="disabled">
+				<img src="/images/icons/wedge-up-white.min.svg" alt=""> <!-- This affects a purely visual effect, transitioning between steps is just an offset/opacity affair. -->
+			</button>
+			<button id="next-step">
+				<img src="/images/icons/wedge-up-white.min.svg" alt="">
+			</button>
 			
 			<div id="criteria">
 				<div class="row" id="rent-and-address">
@@ -40,25 +50,32 @@ ${file('_head_fields.html')}
 					</label>
 					<label class="sub-row">
 						<span>Your Address</span>
-						<input name="address" placeholder="7840 Garden City Rd, Richmond, BC.">
+						<input id="address" name="address" placeholder="7840 Garden City Rd, Richmond, BC.">
+						<div id="address-fields" style="display:none;">
+							<span category="listing" field="address"></span>
+							<span category="listing" field="location"></span>
+							<span category="listing" field="province"></span>
+							<span category="listing" field="city"></span>
+							<span category="listing" field="postal_code"></span>
+						</div>
 					</label>
 				</div>
 				<div class="row hidden-below" id="structure">
 					<div class="sub-row">
 						<label>
 							<span>Bedroom </span>
-							<input type="number" name="bedrooms" step="1" min="0" value="1">
+							<input type="number" name="bedrooms" step="1" min="0" value="1" ceHasChanged> <!-- This input has a default value, so auto-advance even if not filled in -->
 						</label>
 						<label>
 							<span>Full Bath </span>
-							<input type="number" name="full bathrooms" step="1" min="0" value="1">
+							<input type="number" name="full bathrooms" step="1" min="0" value="1" ceHasChanged>
 						</label>
 						<label>
-							<span>Half Bath</span>
+							<span>Half Bath </span>
 							<input type="number" name="half bathrooms" step="1" min="0">
 						</label>
 					</div>
-					<div class="sub-row">
+					<radiogroup class="sub-row">
 						<label>
 							<input type="radio" name="house-type" value="apartment">
 							<span>Apartment</span>
@@ -67,11 +84,11 @@ ${file('_head_fields.html')}
 							<input type="radio" name="house-type" value="house">
 							<span>House / Townhouse</span>
 						</label>
-					</div>
+					</radiogroup>
 				</div>
 				<!-- User is prompted for exact location at this point. -->
 				<div class="row hidden-below" id="state">
-					<div class="sub-row">
+					<radiogroup class="sub-row">
 						<label>
 							<input type="radio" name="furnished" value="furnished">
 							<span>Furnished</span>
@@ -80,8 +97,8 @@ ${file('_head_fields.html')}
 							<input type="radio" name="furnished" value="unfurnished">
 							<span>Unfurnished</span>
 						</label>
-					</div>
-					<div class="sub-row">
+					</radiogroup>
+					<radiogroup class="sub-row">
 						<label>
 							<input type="radio" name="condition" value="new">
 							<span>Newer / Renovated</span>
@@ -90,7 +107,7 @@ ${file('_head_fields.html')}
 							<input type="radio" name="condition" value="old">
 							<span>Older</span>
 						</label>
-					</div>
+					</radiogroup>
 				</div>
 				<div class="row hidden-below" id="signup-prompt">
 					<div class="sub-row">
