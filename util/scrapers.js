@@ -136,6 +136,7 @@ try {
 		// return upload('http://24.85.31.226:8002/api/0.1/create3rdPartyListing', extractedData)
 		.then(function(r) {
 			if(!r.id && !r.exists) { return; }
+			console.log(r.exists?'v2: updated':'created' + ' listing ' + r.id);
 			queries.forEach(function(elem) { 
 				window.setTimeout(function() {
 					elem.style.backgroundColor = r.exists ? 'rgba(200,255,0,0.0)' : 'rgba(0,255,0,0.0)';
