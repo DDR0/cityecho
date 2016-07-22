@@ -818,7 +818,7 @@ function create3rdPartyListing(params) {
 				listing_primary_info 
 			where 
 				listing_title = :listing_title 
-				and monthly_rent = :monthly_rent
+				and ifnull(monthly_rent, -1) = ifnull(:monthly_rent, -1)
 			limit 1
 		`, params)
 		.then(existing => {

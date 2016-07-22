@@ -36,7 +36,7 @@ watch:
 	nodejs patcher.node.js || true;
 	ls $(ALL_LESS) | entr make css -j4 &
 	ls $(ALL_HTML) | entr make html -j4 &
-	find patches | entr nodejs patcher.node.js &
+	find patches/*.+.js | entr nodejs patcher.node.js & #Only watch positive patches so that if you save the negative patch first and then the positive they are both applied.
 	ls data-server.node.js data-server-config.js | entr -r nodejs data-server.node.js | bunyan -o short &
 	sleep infinity
 	
