@@ -35,9 +35,6 @@ try {
 	!propertiesSelector && alert('Unrecognised page.');
 	
 	[].forEach.call(document.querySelectorAll(propertiesSelector), function(listingPanel, i) {
-		if(listingPanel.getAttribute('ce-visited')) { return; } /*Don't resend previously sent elements; might save the server for massive volumes.*/
-		listingPanel.setAttribute('ce-visited', true);
-		
 		/*console.info(listingPanel);*/
 		
 		var queries = [];
@@ -132,8 +129,8 @@ try {
 		extractedData.key = 'kYquo Q1LV kGPttb_a1fCqal';
 		
 		
-		return upload('https://cityecho.in/api/0.1/create3rdPartyListing', extractedData)
-		// return upload('http://24.85.31.226:8002/api/0.1/create3rdPartyListing', extractedData)
+		// return upload('https://cityecho.in/api/0.1/create3rdPartyListing', extractedData)
+		return upload('http://24.86.8.8:8002/api/0.1/create3rdPartyListing', extractedData)
 		.then(function(r) {
 			if(!r.id && !r.exists) { return; }
 			console.log(r.exists?'v2: updated':'created' + ' listing ' + r.id);
