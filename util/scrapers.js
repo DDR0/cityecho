@@ -11,7 +11,7 @@ function upload(url, data, _iteration) { return new Promise(function(resolve, re
 		success: resolve,
 		error: reject,
 	});
-})}
+}); }
 
 var lastQuery = '';
 try {
@@ -35,8 +35,6 @@ try {
 	!propertiesSelector && alert('Unrecognised page.');
 	
 	[].forEach.call(document.querySelectorAll(propertiesSelector), function(listingPanel, i) {
-		/*console.info(listingPanel);*/
-		
 		var queries = [];
 		var q = function(query) {
 			var elem = listingPanel.querySelector(query);
@@ -67,6 +65,8 @@ try {
 					listing_title: t('.listing-title'),
 					address: t('.listing-address'),
 					monthly_rent: +t('.listing-price').replace(/([^0-9]*)/g, ''),
+					location: { x:+full_markers[listingPanel.id.match(/[0-9].+/)[0]].split(',')[1], 
+					            y:+full_markers[listingPanel.id.match(/[0-9].+/)[0]].split(',')[0] },
 					bedrooms: t('.bed').toLowerCase(),
 					square_feet: maybe("+t('.sqft')"),
 					smoking_allowed_inside: m([['.no-smoking',false], ['.ns_smoking', null], ['.smoking', true]]),
@@ -94,8 +94,8 @@ try {
 						listing_title: t('#titletextonly'),
 						address: t('.postingtitletext > small').slice(1,-1),
 						monthly_rent: +t('.price').split('.')[0].replace(/([^0-9]*)/g, '') || null,
-						location: { x:+q('#map').getAttribute('data-latitude'), 
-						            y:+q('#map').getAttribute('data-longitude') }, //there is also an accuracy attribute
+						location: { x:+q('#map').getAttribute('data-longitude'), 
+						            y:+q('#map').getAttribute('data-latitude') }, //there is also an accuracy attribute
 						listing_description_full: t('#postingbody'),
 						listing_description_summary: t('#postingbody').split('\n')[0],
 						bedrooms: (/([0-9]+)BR/.exec(firstTagList)||[]).pop() || null,
@@ -129,8 +129,8 @@ try {
 		extractedData.key = 'kYquo Q1LV kGPttb_a1fCqal';
 		
 		
-		// return upload('https://cityecho.in/api/0.1/create3rdPartyListing', extractedData)
-		return upload('http://24.86.8.8:8002/api/0.1/create3rdPartyListing', extractedData)
+		return upload('https://cityecho.in/api/0.1/create3rdPartyListing', extractedData)
+		// return upload('http://24.86.8.8:8002/api/0.1/create3rdPartyListing', extractedData)
 		.then(function(r) {
 			if(!r.id && !r.exists) { return; }
 			console.log(r.exists?'v2: updated':'created' + ' listing ' + r.id);
@@ -148,7 +148,7 @@ try {
 	});
 } catch(e) {
 	console.error(lastQuery, e);
-	alert(e + ': Please contact your local David for parts and service.');
+	alert(e + ': Please contact your local David for parts and service. Version is 4.');
 	throw e;
 }
 })();

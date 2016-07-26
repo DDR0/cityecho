@@ -31,3 +31,5 @@ Website Compat Notes:
 
 Tech Notes:
 - olado/doT would be a good general-purpose templating library to use, since it's not too heavy like { is. However, the auto-fill attributes we have currently are very nice.
+- <Rotonen> if you need to tweak the performance settings of postgis, look at what komoot and geofabrik have been doing - they've been quite liberally open in their conference talks and slides
+- <Rotonen> [the lack of richmond meetups] is also an opportunity to just start startup hangouts at cafes

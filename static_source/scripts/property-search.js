@@ -452,8 +452,11 @@ var filter = debounce(10, function filter() {
 		}
 	});
 	
+	var minResultsToDisplay = 25;
+	var resultsDisplayed = 0;
 	ratings.forEach(function(rating, i) {
-		if(i < 5) {
+		if(i < minResultsToDisplay || rating.weight > -30) {
+			resultsDisplayed++;
 			rating.marker.ceSetIcon(i < 2);
 			rating.marker.ceSetMapIfChanged(googleMap);
 		} else {
@@ -465,7 +468,7 @@ var filter = debounce(10, function filter() {
 		targetId: 'property-tiles',
 		templateId: 'property-tile-template',
 	}, ratings
-		.slice(0,5)
+		.slice(0,resultsDisplayed)
 		.map(function(rating) { 
 			var dat = rating.marker.ceMarkerData;
 			dat.ratingNumber = dat.rating === null ? 0 : dat.rating;

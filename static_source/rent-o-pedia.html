@@ -13,7 +13,7 @@ ${file('_head_fields.html')}
 		<div class="line-pane">
 			<div id="header-bar">
 				<span id="header-update-text">receive updates from <strong>rent-o-pedia</strong></span>
-				<input id="header-email" placeholder="you@example.com"> 
+				<input id="header-email" type="email" placeholder="you@example.com"> 
 				<button id="sign-up">Sign Up</button> 
 				<button id="menu">Menu</button>
 			</div>
@@ -28,11 +28,11 @@ ${file('_head_fields.html')}
 			<span id="progress-counter">1/3</span>
 			
 			<canvas id="rent-o-meter">
-				<p>Your rent, <span class="barValue">unknown</span>, is roughly <span class="percentage"></span> of the way between the minimum rent for your area (<span class="minimum-rent">unknown</span>) and the maximum (<span class="maximum-rent">unknown</span>).</p>
+				<p>Your rent, <span class="barValue">unknown</span>, is roughly <span class="percentage"></span> of the way between the minimum rent for your area (<span class="minLabel">unknown</span>) and the maximum (<span class="maxLabel">unknown</span>).</p>
 				<p><span class="title"></span> - <span class="subtitle"></span></p>
 			</canvas>
 			<span id="average-rent">
-				<span class="average">AVG </span><span class="rent">$1,350</span><span class="monthly">/M</span>
+				<span class="average">AVG </span><span class="rent">$0</span><span class="monthly">/M</span>
 			</span>
 			
 			<button id="previous-step" class="disabled">
@@ -50,14 +50,8 @@ ${file('_head_fields.html')}
 					</label>
 					<label class="sub-row">
 						<span>Your Address</span>
-						<input id="address" name="address" placeholder="7840 Garden City Rd, Richmond, BC.">
-						<div id="address-fields" style="display:none;">
-							<span category="listing" field="address"></span>
-							<span category="listing" field="location"></span>
-							<span category="listing" field="province"></span>
-							<span category="listing" field="city"></span>
-							<span category="listing" field="postal_code"></span>
-						</div>
+						<input id="address" name="address" placeholder="422 Garden City Rd, Vancouver BC">
+						<button id="use-my-location"><img src="/images/icons/target.min.svg" alt="use my location"></button>
 					</label>
 				</div>
 				<div class="row hidden-below" id="structure">
@@ -111,8 +105,8 @@ ${file('_head_fields.html')}
 				</div>
 				<div class="row hidden-below" id="signup-prompt">
 					<div class="sub-row">
-						<div>That's all! Sign up for the CityEcho newsletter?</div>
-						<div>We promise we'll only mail you every few months.</div>
+						<div>That's all! Would you like updates as we</div>
+						<div>improve our accuracy? We'll not spam you…</div>
 						<br>
 						<span>
 							<input id="prompt-email" type="email" placeholder="you@example.com">

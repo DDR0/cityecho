@@ -2,15 +2,20 @@
 /* global Promise, google, moment, debounce, DOMContentLoadedPromise, GoogleMapLoadedPromise, loggedIn, loggedInAs, store, renderFromTemplate, parseQueryUrl, getJsonPromise, toggleNaturalHeight, Pikaday, parseJsonOrElse, getImageUrl */
 "use strict";
 
+var nearbyProperties = []; //Eventually populated with the properties known to us, in a ~1km radius.
+var searchCenter = null;
+var minNearbyRent = 0;
+var maxNearbyRent = 2000;
+
 var rentMeter = { 
 	context: null,
 	color: '#e78382',
 	title: 'rent-o-pedia',
-	subtitle: 'powered by cityecho',
+	subtitle: 'by cityecho',
 	percentage: 0,
 	barValue: '$0',
 	minLabel: '$0',
-	maxLabel: '$5,000',
+	maxLabel: '$0',
 };
 
 var progressMeter = { 
@@ -24,20 +29,24 @@ var progressMeter = {
 	maxLabel: 'high',
 };
 
-function tweenAttr(cfg) { //{obj, attr, ms, dest[, ease]} - Make sure not to animate the same property twice at the same time.
-	if(cfg.obj[cfg.attr] === Math.max(0, Math.min(cfg.dest, 1))) { return; } //Keep the arrow still when returning from step 4 to step 3, the 1.0 mark on the scale, on the rent-o-pedia step guage.
+function tweenAttr(cfg) { //{obj, attr, ms, dest[, ease]} → [timeout]: Make sure not to animate the same property twice at the same time. Call cancelTweenAttr([timeout]) to cancel an animation.
+	if(cfg.obj[cfg.attr] === Math.max(0, Math.min(cfg.dest, 1))) { return []; } //Keep the arrow still when returning from step 4 to step 3, the 1.0 mark on the scale, on the rent-o-pedia step guage.
 	cfg.ms = Math.max(cfg.ms, 1000/60); //Animate at least one frame; otherwise, the target value is never set.
 	var steps = cfg.ms/(1000/60);
 	var start = cfg.obj[cfg.attr];
 	var attrStep = (cfg.dest - start) / steps;
 	
 	cfg.ease = cfg.ease || function(t) { return t; };
-	for(var step = 1; step <= steps; step++) {
-		window.setTimeout(function(step) {
+	
+	return new Float64Array(steps).map(function(_, step) {
+		step++;
+		return setTimeout(function() {
 			cfg.obj[cfg.attr] = start + attrStep * cfg.ease(step/steps)*steps;
-		}.bind(0,step), cfg.ms/steps*step);
-	}
+		}, cfg.ms/steps*step);
+	});
 }
+function cancelTweenAttr(timeouts) { timeouts.forEach(clearTimeout); }
+
 var ease = {
 	linear: function(t) { return t; },
 	outElastic: function(t) {
@@ -146,17 +155,22 @@ function setStep(step) {
 	window.location.hash = step;
 }
 
-DOMContentLoadedPromise.then(_goToStep.bind(0, true, parseInt(window.location.hash.slice(1))));
+DOMContentLoadedPromise.then(function() {
+	_goToStep.bind(0, true, 1);
+	setStep(1);
+});
 
 window.addEventListener('hashchange', function(event) {
 	_goToStep(false, parseInt(window.location.hash.slice(1)));
 });
 
+var progressCounterFrames = [];
 function _goToStep(instant, step) {
 	if(!isFinite(step)) { return; } //no location hash; take no action
 	
 	document.querySelector('#progress-counter').textContent = Math.min(step, 3)+'/3';
-	tweenAttr({
+	cancelTweenAttr(progressCounterFrames);
+	progressCounterFrames = tweenAttr({
 		obj: progressMeter, 
 		attr: 'percentage', 
 		ms: instant?0:400, //Eh, who's going to click the next button more than twice a second?
@@ -198,6 +212,7 @@ DOMContentLoadedPromise.then(function() {
 	[].forEach.call(document.querySelectorAll('#criteria > .row'), function(row) {
 		[].forEach.call(row.querySelectorAll('input'), function(input, _, inputCollection) {
 			input.addEventListener('change', function() {
+				recomputeMeter();
 				if(!row.hasAttribute('ceHasAdvanced')) {
 					if(input.type !== 'radio') { //Radio inputs are special. Every radio input of the same name will need to be marked as 'changed' even if it hasn't been, because they collectively represent one 'decision'.
 						input.setAttribute('ceHasChanged', '');
@@ -226,22 +241,177 @@ DOMContentLoadedPromise.then(function() {
 	
 	document.querySelector('[name="rent"]').addEventListener('change', function(evt) {
 		var rent = +evt.target.value;
-		tweenAttr({
-			obj: rentMeter, 
-			attr: 'percentage', 
-			ms: 600, //TODO: Debounce this.
-			dest: rent / 5000,
-			ease: ease.outElastic,
-		});
-		rentMeter.barValue = '$'+rent;
+		setRentDisplay(rent);
 	});
 	
 	var streetAddressSearchInput = document.querySelector('#address');
 	var streetAddressAutocomplete = new google.maps.places.Autocomplete(streetAddressSearchInput, { types: ['address'] });
-	//streetAddressAutocomplete.addListener('place_changed', storeNewPlaceData);
+	streetAddressAutocomplete.addListener('place_changed', function() {
+		var loc = streetAddressAutocomplete.getPlace().geometry.location; //TODO: Error handling.
+		loadNearbyProperties({x:loc.lng(), y:loc.lat()})
+		.then(recomputeMeter);
+	});
 });
 
-//Set up listeners for automatic advancement of the step.
+
+
 DOMContentLoadedPromise.then(function() {
-	//For each row, when an input is defocussed, check if all inputs in the row are filled before advancing.
+	document.querySelector('#use-my-location').addEventListener('click', function() {
+		navigator.geolocation.getCurrentPosition(function loadCurrentLocation(pos) { 
+			loadNearbyProperties({x:pos.coords.longitude, y:pos.coords.latitude})
+			.then(function() { 
+				recomputeMeter();
+				var addressInput = document.querySelector('#address');
+				addressInput.value = "my current location";
+				setTimeout(addressInput.dispatchEvent.bind(addressInput, new Event('change')), 750);
+			});
+		});
+	});
 });
+
+
+Promise.all([
+	DOMContentLoadedPromise,
+	loadNearbyProperties({x:-123.1207, y:49.2827}),
+]).then(recomputeMeter);
+
+
+function loadNearbyProperties(point) {
+	searchCenter = point;
+	return getJsonPromise('get', '/api/0.1/areaRent?around='+encodeURIComponent(JSON.stringify(point)))
+	.then(function(data) { 
+		nearbyProperties = data; 
+	});
+}
+
+
+
+function recomputeMeter() {
+	if(!nearbyProperties.length) { return; }
+	
+	var averageStep = 50;
+	var weightedPrices = computeWeightedAverageRent();
+	
+	var minMaxWindow = 100 - Math.min(10, document.querySelectorAll('[cehaschanged]').length)*7;
+	minNearbyRent = Math.min.apply(0, 
+		weightedPrices
+			.slice(0,minMaxWindow)
+			.map(function(prop) { return parseInt(prop.value); })
+	);
+	rentMeter.minLabel = formatAsDollar(minNearbyRent);
+	
+	maxNearbyRent = Math.max.apply(0, 
+		weightedPrices
+			.slice(0,minMaxWindow)
+			.map(function(prop) { return parseInt(prop.value); })
+	);
+	rentMeter.maxLabel = formatAsDollar(maxNearbyRent);
+	
+	var average = '' + averageStep*Math.round(1/averageStep * getWeightedAverage(weightedPrices));
+	document.querySelector('#average-rent .rent').textContent = formatAsDollar(average);
+}
+function computeWeightedAverageRent() { //Gets property monthly rent and a weighting. Sorted from highest to lowest weight.
+	return nearbyProperties
+	.map(function(prop) {
+		var weight = 1000/prop.distance; //Closer properties count more. One that's twice as close counts twice as much.
+		var factors = 1;
+		
+		var bedrooms = parseInt(document.querySelector('[name="bedrooms"]').value);
+		if(prop.bedrooms !== null && isFinite(bedrooms)) {
+			weight /= Math.abs(prop.bedrooms - bedrooms) + 1;
+			factors++;
+		}
+		
+		var full_bath = parseInt(document.querySelector('[name="full bathrooms"]').value);
+		if(prop.full_bathrooms !== null && isFinite(full_bath)) {
+			weight /= Math.abs(prop.full_bathrooms - full_bath) + 1;
+			factors++;
+		}
+		
+		var half_bath = parseInt(document.querySelector('[name="half bathrooms"]').value);
+		if(prop.half_bathrooms !== null && isFinite(half_bath)) {
+			weight /= Math.abs(prop.half_bathrooms - half_bath)/4 + 1;
+			factors++;
+		}
+		
+		var isApartment = document.querySelector('[value="apartment"]').checked;
+		if((prop.type_of_rental||'').toLowerCase() === 'apartment' && isApartment) {
+			weight *= 4;
+			factors++;
+		}
+		
+		var isHouse = document.querySelector('[value="house"]').checked;
+		if(((prop.type_of_rental||'').toLowerCase() === 'house' || (prop.type_of_rental||'').toLowerCase() === 'townhouse') && isHouse) {
+			weight *= 4;
+			factors++;
+		}
+		
+		var isFurnished = document.querySelector('[value="furnished"]').checked;
+		if(((prop.furnishings||'').toLowerCase() === 'fully' || (prop.furnishings||'').toLowerCase() === 'partly') && isFurnished) {
+			weight *= 2;
+			factors++;
+		}
+		
+		var isUnfurnished = document.querySelector('[value="unfurnished"]').checked;
+		if(((prop.furnishings||'').toLowerCase() === 'minimum' || (prop.furnishings||'').toLowerCase() === 'unfurnished') && isUnfurnished) {
+			weight *= 2;
+			factors++;
+		}
+		
+		//new, decent, or livable
+		var isNew = document.querySelector('[value="new"]').checked;
+		if(((prop.listing_condition||'').toLowerCase() === 'new' || (prop.listing_condition||'').toLowerCase() === 'decent') && isNew) {
+			weight *= 2;
+			factors++;
+		}
+		
+		//new, decent, or livable
+		var isOld = document.querySelector('[value="old"]').checked;
+		if((prop.listing_condition||'').toLowerCase() === 'livable' && isOld) {
+			weight *= 2;
+			factors++;
+		}
+		
+		return { 
+			value: parseInt(prop.monthly_rent), 
+			weight: weight,
+			factors: factors,
+		};
+	})
+	.sort(function(a,b) { return b.weight - a.weight; });
+}
+function getWeightedAverage(weightedValues) {
+	if(!weightedValues.length) { return 0; }
+	var valueAccum = 0, weightAccum = 0;
+	weightedValues.forEach(function(weightedValue) {
+		valueAccum += weightedValue.value * weightedValue.weight;
+		weightAccum += weightedValue.weight;
+	});
+	return valueAccum / weightAccum;
+}
+
+
+
+function formatAsDollar(val) {
+	val = ''+val;
+	if(val.length > 3) {
+		val = val.slice(0,-3) + ',' + val.slice(-3);
+	}
+	val = '$' + val;
+	return val;
+}
+
+
+
+var rentMeterFrames = [];
+function setRentDisplay(rent) {
+	rentMeter.barValue = formatAsDollar(rent);
+	cancelTweenAttr(rentMeterFrames);
+	rentMeterFrames = tweenAttr({
+		obj: rentMeter, 
+		attr: 'percentage', 
+		ms: 600,
+		dest: (rent - minNearbyRent) / (maxNearbyRent - minNearbyRent),
+		ease: ease.outElastic,
+	});
+}

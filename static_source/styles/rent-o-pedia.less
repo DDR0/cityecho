@@ -56,6 +56,16 @@ input {
 	opacity: 1;
 }
 
+//Turn off number spinner buttons.
+input[type=number]::-webkit-inner-spin-button, 
+input[type=number]::-webkit-outer-spin-button { 
+  -webkit-appearance: none; 
+  margin: 0; 
+}
+input[type=number] {
+    -moz-appearance:textfield;
+}
+
 
 
 .line-pane {
@@ -192,8 +202,11 @@ input {
 	left: 14.5vmin;
 	width: 5vmin;
 	height: 5vmin;
-	background-color: transparent;
+	background-color: rgba(255,255,255,0.0);
+	&:hover { background-color: rgba(255,255,255,0.2); }
+	transition: background-color 75ms linear;
 	border: 0 solid white;
+	cursor: pointer;
 	
 	//overrides for UA stylesheet setting fixed-size attributes
 	font-size: @font-reactive-small;
@@ -205,6 +218,8 @@ input {
 	
 	&.disabled {
 		opacity: 0.4;
+		background-color: rgba(255,255,255,0.0);
+		cursor: default;
 	}
 }
 
@@ -275,7 +290,27 @@ input {
 		width: 21.1vmin;
 	}
 	[name="address"] {
-		width: 48vmin;
+		width: 46vmin;
+	}
+}
+
+#use-my-location {
+	.no-select;
+	color: black;
+	background-color: @flat-red;
+	border: 0 solid black;
+	width: 4.9vmin;
+	height: 4.9vmin;
+	border: 0 solid white;
+	border-radius: 0.8vmin;
+	padding: 0;
+	margin-left: 1vmin;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	> img {
+		width: 3.1vmin;
+		height: 3.1vmin;
 	}
 }
 
@@ -283,7 +318,7 @@ input:checked ~ span {
 	background-color: @flat-red;
 }
 input:not(:checked) ~ span {
-	border: 2px solid white;
+	border: 0.2vmin solid white;
 }
 
 #structure, #state {
@@ -334,4 +369,10 @@ input:not(:checked) ~ span {
 	top: 92.5vmin;
 	font-size: @font-reactive-huge;
 	text-align: center;
+}
+
+
+
+.pac-container {
+    transform: translateY(~'calc(-180px + -4.9vmin)'); //Try to get the google maps autocomplete on screen.
 }

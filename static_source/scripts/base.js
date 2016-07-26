@@ -117,7 +117,7 @@ var loggedInAs = function(userId) {
 function getJsonPromise(verb, url, body) {
 	var config = {
 		method: verb, 
-		credentials: 'same-origin', 
+		credentials: 'same-origin',
 	};
 	if(body) { config.body = JSON.stringify(body); }
 	

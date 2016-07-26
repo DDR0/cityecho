@@ -255,6 +255,14 @@ const signedToken = {
 
 
 
+function assertLatLong(point) {
+	if(point && (point.y < -90 || point.y > 90 || point.x < -180 || point.x > 180)) {
+		throw new Error('point lat or long out of bounds' + point ? ` (lat ${point.y}° lng ${point.x}°)` : ''); }
+	return point;
+}
+
+
+
 //Set up the http interface for nginx.
 const srv = http.createServer(respondToHttpRequest);
 srv.listen(conf.httpPort);
@@ -541,6 +549,10 @@ const actions = Object.freeze({
 	qboTest: {
 		GET: {authed:false, action:qboTest},
 	},
+	
+	areaRent: {
+		GET: {authed:false, action:getAreaRent},
+	}
 		
 });
 if('toString' in actions) {
@@ -580,7 +592,7 @@ function getOpenListings(params) { return psrExec(`
 			listing_house_rules f,
 			listing_application_documents g
 		where 
-			a.available_not_taken = true and
+			ifnull(a.available_not_taken, true) = true and
 			a.location is not null and
 			b.id = a.id and 
 			c.id = a.id and 
@@ -588,7 +600,7 @@ function getOpenListings(params) { return psrExec(`
 			e.id = a.id and 
 			f.id = a.id and 
 			g.id = a.id
-		limit 1000;
+		limit 100;
 	`); 
 }
 
@@ -654,6 +666,7 @@ function setSingleValue(params, auth) {
 	checkRequiredParamsExist(params, {'field':true, 'category':true, 'id':true, 'value':'defined'});
 	
 	if(params.category === 'listing' && params.field === 'location') {
+		assertLatLong(params.value); //Ensure no invalid values are set.
 		return pswExec(`
 			update listing_primary_info
 			set location = st_geomFromText('point(${parseFloat(params.value.x)} ${parseFloat(params.value.y)})')
@@ -718,6 +731,7 @@ function createListing(params, auth) {
 		'image':true,
 	});
 	checkRequiredParamsExist(params.location, {x:true, y:true});
+	assertLatLong(params.location);
 	
 	//optional parameters
 	params.address = params.address || null;
@@ -798,7 +812,7 @@ function create3rdPartyListing(params) {
 		params.type_of_rental = params.type_of_rental || null;
 		params.listing_description_summary = params.listing_description_summary || null;
 		
-		params.location = params.location || null;
+		params.location = assertLatLong(params.location || null);
 		params.listing_description_full = params.listing_description_full || null;
 		params.full_bathrooms = params.full_bathrooms || null;
 		params.available_on = params.available_on ? moment(params.available_on) : null;
@@ -1400,4 +1414,29 @@ function qboTest() {
 			}
 		});
 	}));
+}
+
+
+
+function getAreaRent(params) {
+	const around = assertLatLong(JSON.parse(params.around));
+	console.log(params, around);
+	return psrExec(`
+		select 
+			a.monthly_rent, a.type_of_rental,
+			b.furnishings, b.bedrooms, b.full_bathrooms, b.half_bathrooms,
+			c.listing_condition,
+			ST_Distance_Sphere(a.location_indexed, st_geomFromText('point(${parseFloat(around.x)} ${parseFloat(around.y)})')) as distance 
+		from 
+			listing_primary_info a,
+			listing_amenities b,
+			listing_desc c
+		where 
+			a.location is not null and
+			#1000 >= ST_Distance_Sphere(a.location_indexed, st_geomFromText('point(${parseFloat(around.x)} ${parseFloat(around.y)})')) and #measured in meters
+			b.id = a.id and
+			c.id = a.id
+		order by distance 
+		limit 100;
+	`).then(dump);
 }
