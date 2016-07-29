@@ -355,7 +355,8 @@ function respondToHttpRequest(req, res) {
 				durationMs:requestDuration(),
 			}, 'response successful');
 		})
-		.error(reason=>{
+		.catch(reason=>{
+			log.warn(reason, 'caught reason');
 			if(reason.message === 'logged out') {
 				shortResponse({status:403, msg:'{"reason": "logged out"}'});
 			} else {
@@ -365,7 +366,7 @@ function respondToHttpRequest(req, res) {
 					err:reason, //see reason.stack for error stack?
 					durationMs:requestDuration(),
 				}, 'response promise failed'); 
-				shortResponse({status:500, msg:'{}'});
+				shortResponse({status:500, msg:reason._report||'{}'});
 			}
 		});
 		
@@ -552,7 +553,11 @@ const actions = Object.freeze({
 	
 	areaRent: {
 		GET: {authed:false, action:getAreaRent},
-	}
+	},
+	
+	registerRentOPediaEmail: {
+		POST: {authed:false, action:registerRentOPediaEmail},
+	},
 		
 });
 if('toString' in actions) {
@@ -1419,8 +1424,9 @@ function qboTest() {
 
 
 function getAreaRent(params) {
+	log.info(params, 'getAreaRent');
+	
 	const around = assertLatLong(JSON.parse(params.around));
-	console.log(params, around);
 	return psrExec(`
 		select 
 			a.monthly_rent, a.type_of_rental,
@@ -1433,10 +1439,32 @@ function getAreaRent(params) {
 			listing_desc c
 		where 
 			a.location is not null and
-			#1000 >= ST_Distance_Sphere(a.location_indexed, st_geomFromText('point(${parseFloat(around.x)} ${parseFloat(around.y)})')) and #measured in meters
+			1000 >= ST_Distance_Sphere(a.location_indexed, st_geomFromText('point(${parseFloat(around.x)} ${parseFloat(around.y)})')) and #measured in meters
 			b.id = a.id and
 			c.id = a.id
 		order by distance 
 		limit 100;
 	`).then(dump);
+}
+
+
+
+function registerRentOPediaEmail(params) {
+	log.info(params, 'registerRentOPediaEmail');
+	
+	return pswExec(`
+		insert into rent_o_pedia_emails
+			(user_id,  email,  bedrooms,  full_bathrooms,  half_bathrooms,  type_of_rental,  furnishings,  listing_condition)
+		values
+			(:user_id, :email, :bedrooms, :full_bathrooms, :half_bathrooms, :type_of_rental, :furnishings, :listing_condition)
+	`, params)
+	.catch(error=>{
+		if(error.message.includes('Duplicate entry')) {
+			return new Promise.resolve({});
+		} else {
+			error._report = 'database error';
+			throw error;
+		}
+	})
+	.then(()=>({}));
 }

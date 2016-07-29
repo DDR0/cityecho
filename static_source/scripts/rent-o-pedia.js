@@ -415,3 +415,38 @@ function setRentDisplay(rent) {
 		ease: ease.outElastic,
 	});
 }
+
+
+
+DOMContentLoadedPromise.then(function() {
+	document.querySelector('#email-sign-up-button').addEventListener('click', registerEmail);
+	function registerEmail(event) {
+		var email = document.querySelector('#prompt-email').value;
+		var bedrooms = parseInt(document.querySelector('[name="bedrooms"]').value);
+		var full_bathrooms = parseInt(document.querySelector('[name="full bathrooms"]').value);
+		var half_bathrooms = parseInt(document.querySelector('[name="half bathrooms"]').value);
+		var isApartment = document.querySelector('[value="apartment"]').checked;
+		var isHouse = document.querySelector('[value="house"]').checked;
+		var isFurnished = document.querySelector('[value="furnished"]').checked;
+		var isUnfurnished = document.querySelector('[value="unfurnished"]').checked;
+		var isNew = document.querySelector('[value="new"]').checked;
+		var isOld = document.querySelector('[value="old"]').checked;
+		
+		if(!email) { return; }
+		
+		getJsonPromise('post', '/api/0.1/registerRentOPediaEmail', {
+			user_id: store.get('my/login/id') || null,
+			email: email,
+			bedrooms: bedrooms,
+			full_bathrooms: full_bathrooms,
+			half_bathrooms: half_bathrooms,
+			type_of_rental: isApartment ? 'apartment' : isHouse ? 'house' : null,
+			furnishings: isFurnished ? 'furnished' : isUnfurnished ? 'unfurnished' : null,
+			listing_condition: isNew ? 'new' : isOld ? 'livable' : null,
+		}).then(function() {
+			alert("Thank you for signing up! We'll email you a confirmation in the next few days.");
+		}).catch(function(e) {
+			alert("Drat, email registration seems to be broken. You should probably just email us directly at info@cityecho.ca. (The error message just says, rather unhelpfully, " + e.message + ".)");
+		});
+	}
+});
