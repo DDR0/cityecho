@@ -38,7 +38,7 @@ function tweenAttr(cfg) { //{obj, attr, ms, dest[, ease]} → [timeout]: Make su
 	
 	cfg.ease = cfg.ease || function(t) { return t; };
 	
-	return new Float64Array(steps).map(function(_, step) {
+	return [].map.call(new Float64Array(steps), function(_, step) {
 		step++;
 		return setTimeout(function() {
 			cfg.obj[cfg.attr] = start + attrStep * cfg.ease(step/steps)*steps;
