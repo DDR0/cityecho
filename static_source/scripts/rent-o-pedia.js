@@ -21,12 +21,12 @@ var rentMeter = {
 var progressMeter = { 
 	context: null,
 	color: '#f0ce98',
-	title: 'accuracy',
+	title: 'step',
 	subtitle: '',
 	percentage: 1/2.5 - 0.2,
 	barValue: '',
-	minLabel: 'low',
-	maxLabel: 'high',
+	minLabel: '',
+	maxLabel: '',
 };
 
 function tweenAttr(cfg) { //{obj, attr, ms, dest[, ease]} → [timeout]: Make sure not to animate the same property twice at the same time. Call cancelTweenAttr([timeout]) to cancel an animation.
@@ -449,4 +449,12 @@ DOMContentLoadedPromise.then(function() {
 			alert("Drat, email registration seems to be broken. You should probably just email us directly at info@cityecho.ca. (The error message just says, rather unhelpfully, " + e.message + ".)");
 		});
 	}
+});
+
+
+
+DOMContentLoadedPromise.then(function() {
+	document.querySelector('#toggle-menu').addEventListener('click', function() { 
+		this.classList.toggle('expanded'); 
+	});
 });

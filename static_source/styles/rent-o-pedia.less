@@ -90,7 +90,7 @@ input[type=number] {
 	margin-right: 1.6vmin;
 }
 
-#menu {
+#toggle-menu {
 	margin-right: 2.5vmin;
 	width: 3.5vmin;
 	height: 3.5vmin;
@@ -105,6 +105,32 @@ input[type=number] {
 	box-shadow: 0 0.2vmin 0.1vmin 0.1vmin rgba(0, 0, 0, 0.25);
 	cursor: pointer;
 }
+
+#menu {
+	display: flex;
+	flex-direction: column;
+	position: absolute;
+	top: 6vmin;
+	right: 2vmin;
+	background-color: white;
+	color: @text-dark;
+	padding: 0;
+	z-index: 10;
+	padding: 1vmin 0 1vmin 0;
+	> * {
+		clear: both;
+		padding: 2vmin 4vmin 2vmin 4vmin; 
+	}
+	> *:hover {
+		background-color: lightgrey;
+	}
+}
+
+#toggle-menu:not(.expanded) ~ #menu {
+	display: none;
+}
+
+
 
 
 
@@ -289,6 +315,7 @@ input[type=number] {
 	> img {
 		width: 3.1vmin;
 		height: 3.1vmin;
+		margin: auto; //center the image horizontally in Safari
 	}
 }
 
@@ -354,3 +381,6 @@ input:not(:checked) ~ span {
 .pac-container {
     transform: translateY(~'calc(-180px + -4.9vmin)'); //Try to get the google maps autocomplete on screen.
 }
+
+
+
