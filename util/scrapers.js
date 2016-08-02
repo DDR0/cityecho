@@ -42,7 +42,7 @@ if(!currentWebsite.selector) { throw new Error('unrecognised page ' + location.h
 
 currentWebsite.setup()
 .then(scrape)
-//.catch(function(e) { console.error('general error', e); })
+.catch(function(e) { console.error('general error', e); })
 .then(wait(3+Math.random()*2)) //Wait a moment after all the network requests are done, try to be at least a /bit/ inconspicuous. This is not to let the network requests finish; they all get resolved in the previous step.
 .then(goToNextDestination);
 
@@ -315,8 +315,8 @@ function scrape(initOutput) { //If init output, use that list instead of the cur
 			extractedData.key = 'kYquo Q1LV kGPttb_a1fCqal';
 			
 			
-			//return upload('https://cityecho.in/api/0.1/create3rdPartyListing', extractedData)
-			return upload('http://24.86.8.8:8002/api/0.1/create3rdPartyListing', extractedData)
+			return upload('https://cityecho.in/api/0.1/create3rdPartyListing', extractedData)
+			// return upload('http://24.86.8.8:8002/api/0.1/create3rdPartyListing', extractedData)
 			.then(function(r) {
 				if(!r.id && !r.exists) { return; }
 				console.log(r.exists?'v2: updated':'created' + ' listing ' + r.id);
