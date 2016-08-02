@@ -43,7 +43,7 @@ if(!currentWebsite.selector) { throw new Error('unrecognised page ' + location.h
 currentWebsite.setup()
 .then(scrape)
 .catch(function(e) { console.error('general error', e); })
-.then(wait(3+Math.random()*2)) //Wait a moment after all the network requests are done, try to be at least a /bit/ inconspicuous. This is not to let the network requests finish; they all get resolved in the previous step.
+.then(wait(6+Math.random()*4)) //Wait a moment after all the network requests are done, try to be at least a /bit/ inconspicuous. This is not to let the network requests finish; they all get resolved in the previous step.
 .then(goToNextDestination);
 
 
@@ -337,6 +337,6 @@ function scrape(initOutput) { //If init output, use that list instead of the cur
 		});
 	} catch(e) {
 		console.error(lastQuery, e);
-		alert(e + ': Please contact your local David for parts and service. Version is 6.');
+		alert(e + ': Please contact your local David for parts and service. Version is 7.');
 	}
 }
