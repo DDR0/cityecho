@@ -1444,7 +1444,7 @@ function getAreaRent(params) {
 			c.id = a.id
 		order by distance 
 		limit 100;
-	`).then(dump);
+	`);
 }
 
 
