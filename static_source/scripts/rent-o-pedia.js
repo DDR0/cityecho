@@ -1,5 +1,5 @@
 /* eslint-env browser */
-/* global Promise, google, moment, debounce, DOMContentLoadedPromise, GoogleMapLoadedPromise, loggedIn, loggedInAs, store, renderFromTemplate, parseQueryUrl, getJsonPromise, toggleNaturalHeight, Pikaday, parseJsonOrElse, getImageUrl */
+/* global ce, Promise, google, moment, debounce, DOMContentLoadedPromise, GoogleMapLoadedPromise, loggedIn, loggedInAs, store, renderFromTemplate, parseQueryUrl, getJsonPromise, toggleNaturalHeight, Pikaday, parseJsonOrElse, getImageUrl */
 "use strict";
 
 var nearbyProperties = []; //Eventually populated with the properties known to us, in a ~1km radius.
@@ -456,5 +456,46 @@ DOMContentLoadedPromise.then(function() {
 DOMContentLoadedPromise.then(function() {
 	document.querySelector('#toggle-menu').addEventListener('click', function() { 
 		this.classList.toggle('expanded'); 
+	});
+	
+	document.querySelector('#toggle-menu-click-away').addEventListener('click', function(event) {
+		document.querySelector('#toggle-menu').classList.remove('expanded');
+	});
+	
+	ce.base.addEventHandlersOn('.create-account', 'click', function(elem) {
+		document.querySelector('#toggle-menu').classList.remove('expanded');
+		ce.base.modal({
+			title: 'Create New Account',
+			body: [
+				{ type: 'input', attrs: { class:'email', type:'email', placeholder:'email' } },
+				{ type: 'input', attrs: { class:'password', type:'password', placeholder:'password' } },
+			]
+		}).then(function(modal) {
+			ce.auth.fetchNewAccount(
+				modal.querySelector('.email').value, 
+				modal.querySelector('.password').value
+			);
+		});
+	});
+	
+	ce.base.addEventHandlersOn('.log-in', 'click', function(elem) {
+		document.querySelector('#toggle-menu').classList.remove('expanded');
+		ce.base.modal({
+			title: 'Log In',
+			body: [
+				{ type: 'input', attrs: { class:'email', type:'email', placeholder:'email' } },
+				{ type: 'input', attrs: { class:'password', type:'password', placeholder:'password' } },
+			]
+		}).then(function(modal) {
+			ce.auth.fetchLogin(
+				modal.querySelector('.email').value, 
+				modal.querySelector('.password').value
+			);
+		});
+	});
+	
+	ce.base.addEventHandlersOn('.log-out', 'click', function(elem) {
+		document.querySelector('#toggle-menu').classList.remove('expanded');
+		ce.auth.fetchLogout();
 	});
 });

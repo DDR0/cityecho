@@ -1,5 +1,8 @@
 @charset "UTF-8";
 
+@import "_colours";
+@import "_z-indices";
+
 @button-roundness-tiny: 2px;
 @button-roundness-big: 6px;
 
@@ -62,6 +65,13 @@ a {
 	cursor: default;
 }
 
+.no-button-styles {
+	background-color: transparent;
+	border-width: 0;
+	border-radius: 0;
+	font: inherit;
+}
+
 input, select, textarea {
 	color: inherit;
 }
@@ -90,6 +100,10 @@ input[type="radio"] {
 	display: none;
 }
 
+button {
+	cursor: pointer;
+}
+
 .button-common {
 	.no-select;
 	
@@ -100,7 +114,6 @@ input[type="radio"] {
 	color: white;
 	font-size: 18px;
 	letter-spacing: 0.3px;
-	cursor: pointer;
 	border-width: 0;
 	padding: 0.5rem 2rem 0.5rem 2rem;
 	transform: translateY(0);
@@ -114,4 +127,61 @@ input[type="radio"] {
 .hidden {
 	position: absolute;
 	left: -99999px;
+}
+
+
+
+.ce-modal-click-away {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	position: fixed;
+	top: 0;
+	left: 0;
+	width: 100%;
+	height: 100%;
+	z-index: @z-modal-click-away;
+}
+
+.ce-modal {
+	display: flex;
+	flex-direction: column;
+	max-width: 50%;
+	min-width: 250px;
+	color: @text-dark;
+	background-color: white;
+	font-size: @font-medium;
+	
+	input {
+		background-color: rgba(0, 0, 0, 0.1);
+		border-width: 0;
+		border-radius: 0;
+		margin-bottom: 0.3rem;
+		padding: 1rem 0 1rem 2rem;
+	}
+	.input-placeholder-color(rgba(0, 0, 0, 0.6));
+	
+	.header {
+		display: flex;
+		justify-content: space-between;
+		padding: 1rem;
+		.spacer {
+			flex: 0 1 1.5rem;
+			width: 1.5rem; //needed to keep text from wrapping by one word
+		}
+	}
+	
+	.close-button {
+		.no-button-styles;
+		align-self: flex-start; //stick to top of dialog
+		border-left: 1rem;
+		margin-top: -0.35rem;
+		margin-right: -0.5rem;
+	}
+	
+	.submit-button {
+		.no-button-styles;
+		padding: 1rem;
+		width: 100%;
+	}
 }

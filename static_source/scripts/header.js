@@ -1,5 +1,5 @@
 /* eslint-env browser */
-/* global Promise, eventPromise, DOMContentLoadedPromise, store, loggedIn, loggedInAs, parseQueryUrl*/
+/* global ce, Promise, eventPromise, DOMContentLoadedPromise, store, loggedIn, loggedInAs, parseQueryUrl*/
 
 "use strict";
 
@@ -41,14 +41,35 @@ DOMContentLoadedPromise.then(function() {
 	logPassword.addEventListener('keydown', function(e) { if((e.which||e.keycode)===13) { logSubmit.dispatchEvent(new Event('click')); } });
 	signPassword.addEventListener('keydown', function(e) { if((e.which||e.keycode)===13) { signSubmit.dispatchEvent(new Event('click')); } });
 	
+	logSubmit.addEventListener('click', submitLogIn);
+	logSubmit.parentElement.addEventListener('submit', submitLogIn);
 	
+	signSubmit.addEventListener('click', submitSignUp);
+	signSubmit.parentElement.addEventListener('submit', submitSignUp);
+	
+	function submitLogIn(event) {
+		handleLoginWith(
+			logFeedback,
+			ce.auth.fetchLogin(logEmail.value, logPassword.value) );
+		
+		return ce.base.stopEvent(event);
+	}
+	
+	function submitSignUp(event) {
+		handleLoginWith(
+			signFeedback,
+			ce.auth.fetchNewAccount(signEmail.value, signPassword.value) );
+		
+		return ce.base.stopEvent(event);
+	}
+	
+	
+	//Takes DOM element feedback, fetch promise.
 	function handleLoginWith(feedback, fetchPromise) {
+		feedback.textContent = 'Working…';
+		feedback.className = feedbackClass;
+		
 		return fetchPromise
-		.then(function(response) {
-			if(response.status < 200 || response.status >= 300) { 
-				throw new Error(response.statusText); }
-			return response.json();
-		})
 		.catch(function(e) {
 			feedback.textContent = 'Sorry, an error happened.';
 			feedback.className = feedbackClass + ' negative';
@@ -56,20 +77,13 @@ DOMContentLoadedPromise.then(function() {
 		})
 		.then(function(response) {
 			if(response.success) {
-				feedback.textContent = 'You\'re in!';
+				feedback.textContent = 'We\'re in!';
 				feedback.className = feedbackClass + ' positive'; //Unsets negative class.
 				window.setTimeout(function() { 
 					log.className = ''; 
 					feedback.textContent = '';
 					feedback.className = feedbackClass;
 				}, 500);
-				
-				store
-				.set('my/login/id', response.id)
-				.set('my/login/name', response.name)
-				.set('my/login/authedUntil', Date.now() + 2*24*60*60*1000) //two days
-				.set('my/login/email', logEmail.value);
-				document.dispatchEvent(new Event('ceGeneralUpdate'));
 			} else {
 				feedback.textContent = 'Unknown email or password.';
 				feedback.className = feedbackClass + ' negative'; //Unsets negative class.
@@ -78,87 +92,25 @@ DOMContentLoadedPromise.then(function() {
 	}
 	
 	
-	
-	logSubmit.addEventListener('click', submitLogIn);
-	logSubmit.parentElement.addEventListener('submit', submitLogIn);
-	
-	signSubmit.addEventListener('click', submitSignUp);
-	signSubmit.parentElement.addEventListener('submit', submitSignUp);
-	
-	function submitLogIn(event) {
-		logFeedback.textContent = 'Working…';
-		logFeedback.className = feedbackClass;
-		
-		handleLoginWith(
-			logFeedback,
-			fetch('/api/0.1/login', {
-				method: 'POST',
-				credentials: 'same-origin', //Allow the sending/setting of cookies for this request. (Defaults to 'don't set anything'.)
-				body: JSON.stringify({
-					email: logEmail.value,
-					password: logPassword.value,
-				}),
-			})
-		);
-		
-		event.stopPropagation();
-		event.preventDefault();
-		return false;
-	}
-	
-	function submitSignUp(event) {
-		signFeedback.textContent = 'Working…';
-		signFeedback.className = feedbackClass;
-		
-		handleLoginWith(
-			signFeedback,
-			fetch('/api/0.1/createAccount', {
-				method: 'POST',
-				credentials: 'same-origin',
-				body: JSON.stringify({
-					email: signEmail.value,
-					password: signPassword.value,
-				}),
-			})
-			.then(function(val) { return val; })
-		);
-		
-		event.stopPropagation();
-		event.preventDefault();
-		return false;
-	}
-	
-		
-	
-	document.getElementById('header-log-out').addEventListener('click', function(event) {
+	document.getElementById('header-log-out').addEventListener('click', function submitLogout(event) {
 		var logOutElement = this;
 		logOutElement.className = "clicked";
-		fetch('/api/0.1/logout', { method:'POST', credentials:'same-origin' })
-		.then(function(response) {
-			if(response.status < 200 || response.status >= 300) { 
-				throw new Error(response.statusText); }
-		})
-		.then(function() {
-			localStorage.clear(); //get rid of potentially sensitive session data, takes with it the cache though. :(
-			location.reload();
-			//document.dispatchEvent(new Event('ceGeneralUpdate')); no reason to; we just refreshed the page
-		});
 		
-		event.preventDefault();
-		event.stopPropagation();
-		return false;
+		ce.auth.fetchLogout()
+		.then(ce.bound(location, 'reload'));
+		
+		return ce.base.stopEvent(event);
 	});
 	
 	
 	
-	var updateLoginFields = function() {
-		//document.getElementById('header-login-panel').className = loggedIn() ? 'logged-in' : 'logged-out';
+	updateLoginFields();
+	document.addEventListener('ceGeneralUpdate', updateLoginFields);
+	function updateLoginFields() {
 		document.body.setAttribute('logged-in', loggedIn());
 		document.getElementById('header-account-name').textContent = 'Welcome, ' + store.get('my/login/name') + '!';
 		document.getElementById('header-account-name').setAttribute('href', '/profile?id=' + store.get('my/login/id'));
 		logEmail.value = store.get('my/login/email');
 		signEmail.value = store.get('my/login/email');
-	};
-	updateLoginFields();
-	document.addEventListener('ceGeneralUpdate', updateLoginFields);
+	}
 });

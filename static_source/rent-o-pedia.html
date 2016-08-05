@@ -20,11 +20,13 @@ ${file('_head_fields.html')}
 			<div id="header-bar">
 				<span id="header-update-text"><strong>rent-o-pedia</strong> alpha</span>
 				<button id="toggle-menu">Menu</button>
+				<div id="toggle-menu-click-away"></div>
 				<div id="menu">
 					<a href='/'>home</a>
-					<a href='/profile'>profile</a>
-					<a href='/log-in'>log in</a>
-					<a href='/log-out'>log out</a>
+					<a class="create-account if-logged-out">create account</a>
+					<a href='/profile' class="if-logged-in">profile</a>
+					<a class="log-in if-logged-out">log in</a>
+					<a class="log-out if-logged-in">log out</a>
 					<a href='mailto:info@cityecho.ca'>report issue</a>
 				</div>
 			</div>

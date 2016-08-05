@@ -8,6 +8,25 @@
 	background-color: @background;
 }
 
+.input-placeholder-color(@color) {
+	::-webkit-input-placeholder {
+		color: @color;
+		opacity: 1;
+	}
+	::-moz-placeholder {
+		color: @color;
+		opacity: 1;
+	}
+	:-ms-input-placeholder {
+		color: @color;
+		opacity: 1;
+	}
+	::input-placeholder {
+		color: @color;
+		opacity: 1;
+	}
+}
+
 @text-light: #eee;
 @background-dark: #4b4b4b;
 @text-dark: #333;

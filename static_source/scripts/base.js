@@ -3,15 +3,53 @@
 
 "use strict";
 
+var ce = {
+	auth: {
+		detokenizeJwt: detokenizeJwt,
+		refreshLogin: refreshLogin,
+	},
+	base: {
+		eventPromise: eventPromise,
+		debounce: debounce,
+		parseQueryUrl: parseQueryUrl,
+		loggedIn: loggedIn,
+		loggedInAs: loggedInAs,
+		getJsonPromise: getJsonPromise,
+		renderFromTemplate: renderFromTemplate,
+		setInputValue: setInputValue,
+		getInputValue: getInputValue,
+		toggleNaturalHeight: toggleNaturalHeight,
+		getImageUrl: getImageUrl,
+		resizeImageForUpload: ceResizeImageForUpload,
+		getPlaceComponent: getPlaceComponent,
+		parseJsonOrElse: parseJsonOrElse,
+	},
+	store: {},
+	
+	//Debugging functions should be easily accessible.
+	dump: dump,
+	pdump: pdump,
+};
+
 //Return a promise wrapper around an event. This still has all the issues with the event model, in that if the event doesn't happen during the promise's lifetime, the promise will never resolve.
 function eventPromise(event) {
 	return new Promise(window.addEventListener.bind(window, event));
 }
-//Initialise any loading event promises now; before anything's actually loaded. If the event does not fire; the promise will never suceed.
-var DOMContentLoadedPromise = eventPromise('DOMContentLoaded');
-var DocumentLoadPromise = eventPromise('load');
-var GoogleMapLoadedPromise = new Promise(function(resolve) { window.initGoogleMap = resolve; });
+//Initialise loading event promises now, before anything else is loaded. If the event does not fire because it already occurred the promise will never activate.
+var DOMContentLoadedPromise = ce.base.DOMContentLoadedPromise =
+	eventPromise('DOMContentLoaded');
+var DocumentLoadPromise = ce.base.DocumentLoadPromise =
+	eventPromise('load');
+var GoogleMapLoadedPromise = ce.base.GoogleMapLoadedPromise =
+	new Promise(function(resolve) { window.initGoogleMap = resolve; });
 
+
+DOMContentLoadedPromise.then(function() {
+	document.body.setAttribute('logged-in', loggedIn());
+});
+document.addEventListener('ceGeneralUpdate', function() {
+	document.body.setAttribute('logged-in', loggedIn());
+});
 
 
 // Returns a function, that, as long as it continues to be invoked, will not
@@ -57,8 +95,12 @@ function detokenizeJwt(token) {
 
 
 
-var store = (function() {
+var store = ce.store = (function() {
 	var cache = {};
+	document.addEventListener('ceGeneralUpdate', function() {
+		cache = {};
+	});
+	
 	var accessors = {
 		get: function(path) { 
 			return cache[path] || JSON.parse(localStorage[path]||'""'); 
@@ -103,14 +145,14 @@ var store = (function() {
 	return accessors;
 })();
 
-var loggedIn = function() {
+function loggedIn() {
 	return store.get('my/login/id') && 
 		store.get('my/login/authedUntil') > Date.now();
-};
-var loggedInAs = function(userId) {
+}
+function loggedInAs(userId) {
 	return store.get('my/login/id') === userId && 
 		store.get('my/login/authedUntil') > Date.now();
-};
+}
 
 
 
@@ -141,7 +183,7 @@ function getJsonPromise(verb, url, body) {
 
 
 function renderFromTemplate(options, data) {
-	//options: {string templateId, string targetId || node target}: target gets the rendered template as it's innerHTML.
+	//options: {obj template || string templateId[, string targetId || node target]}: target gets the rendered template as it's innerHTML.
 	//data: The object containing the data to populate the template with.
 	//The template is a node (a script tag with type text/template) containing a valid javascript object. JSON is acceptable, but not required.
 	
@@ -155,18 +197,26 @@ function renderFromTemplate(options, data) {
 	}
 	
 	var template;
-	try {
-		if(options.templateId) {
-			var templateNode = document.getElementById(options.templateId);
-			if (!templateNode) throw new Error('template node #'+options.templateId+' not found');
-			template = templateNode.compiledTemplate || (templateNode.compiledTemplate = eval('0,'+templateNode.textContent)); //Add the '0,' because the object is interpreted as block otherwise. We could use JSON.parse here, but JSON is significantly less pleasant than JS object literals to work with. (eg; no comments)
-		} else {
-			if (!options.template) throw new Error('template must be an element');
-			template = options.template.compiledTemplate || (options.template.compiledTemplate = eval('0,'+options.template.textContent));
+	if(options.template) {
+		template = options.template;
+	}
+	else if(options.templateId) {
+		try {
+			if(options.templateId) {
+				var templateNode = document.getElementById(options.templateId);
+				if (!templateNode) throw new Error('template node #'+options.templateId+' not found');
+				template = templateNode.compiledTemplate || (templateNode.compiledTemplate = eval('0,'+templateNode.textContent)); //Add the '0,' because the object is interpreted as block otherwise. We could use JSON.parse here, but JSON is significantly less pleasant than JS object literals to work with. (eg; no comments)
+			} else {
+				if (!options.template) throw new Error('template must be an element');
+				template = options.template.compiledTemplate || (options.template.compiledTemplate = eval('0,'+options.template.textContent));
+			}
+		} catch(e) {
+			console.error('Template JS Parse Error', e); //Firefox reports this error as coming from this file, line 4, no stack trace. This logging statement reports the correct stack of the error itself.
+			throw e;
 		}
-	} catch(e) {
-		console.error('Template JS Parse Error', e); //Firefox reports this error as coming from this file, line 4, no stack trace. This logging statement reports the correct stack of the error itself.
-		throw e;
+	}
+	else {
+		throw new Error('no template or templateId specified');
 	}
 	
 	target.innerHTML = '';
@@ -385,7 +435,7 @@ function getPlaceComponent(googlePlace, type) {
 
 
 //A version of JSON.parse that won't throw errors, instead falling back to a default value.
-//  The motivation was that I didn't want a JSON error in one record to hose the entire search pane.
+// eg, one bad record should not hose the entire search pane.
 function parseJsonOrElse(json, fallback) {
 	if(!json) { return fallback; }
 	
@@ -395,3 +445,139 @@ function parseJsonOrElse(json, fallback) {
 	
 	return result;
 }
+
+
+(function() {
+	ce.base.stopEvent = function(event) {
+		event.stopPropagation(),
+		event.preventDefault();
+		return false;
+	};
+
+
+
+	function checkResponse(response) {
+		if(response.status < 200 || response.status >= 300) { 
+			throw new Error(response.statusText); }
+		return response.json();
+	}
+	
+	function storeLogin(response) {
+		if(response.success) {
+			store
+				.set('my/login/id', response.id)
+				.set('my/login/name', response.name)
+				.set('my/login/authedUntil', Date.now() + 2*24*60*60*1000) //two days
+				.set('my/login/email', response.email);
+			document.dispatchEvent(new Event('ceGeneralUpdate'));
+		}
+		return response;
+	}
+	
+	function storeLogout(response) {
+		localStorage.clear(); //get rid of potentially sensitive session data, takes with it the cache though. :(
+		document.dispatchEvent(new Event('ceGeneralUpdate'));
+		return response;
+	}
+	
+	ce.auth.fetchNewAccount = function(email, password) {
+		return fetch('/api/0.1/createAccount', {
+			method: 'POST',
+			credentials: 'same-origin', //Allow the sending/setting of cookies for this request. (Defaults to 'don't set anything'.)
+			body: JSON.stringify({
+				email: email,
+				password: password,
+			}),
+		})
+		.then(checkResponse)
+		.then(storeLogin);
+	};
+
+	ce.auth.fetchLogin = function(email, password) {
+		return fetch('/api/0.1/login', {
+			method: 'POST',
+			credentials: 'same-origin',
+			body: JSON.stringify({
+				email: email,
+				password: password,
+			}),
+		})
+		.then(checkResponse)
+		.then(storeLogin);
+	};
+
+	ce.auth.fetchLogout = function() {
+		return fetch('/api/0.1/logout', { method:'POST', credentials:'same-origin' })
+		.then(checkResponse)
+		.then(storeLogout);
+	};
+
+
+
+	//Returns an Array of elements listened to.
+	ce.base.addEventHandlersOn = function(selector, eventName, eventHandler) {
+		return [].map.call(document.querySelectorAll(selector), function(targetElement) {
+			var boundHandler = eventHandler.bind(0,targetElement);
+			targetElement.addEventListener(eventName, boundHandler);
+			return [targetElement, eventName, boundHandler];
+		});
+	};
+	
+	
+	
+	//Deduplicate the object chain when binding a function. For example, callbackFn(foo.bar.baz.myFunction.bind(foo.bar.baz)) -> ce.bound(foo.bar.baz, 'myFunction').
+	ce.bound = function(object, key) {
+		return object[key].bind(object);
+	};
+	
+	
+	
+	//cfg: {title:string, [text:string, ][body:renderFromTemplate child, ][submitButton:string]} -> promise -> dom element of modal to be selected upon
+	ce.base.modal = function(cfg) {
+		return new Promise(function(resolve, reject) {
+			var modal = ce.base.renderFromTemplate({template: 
+				[{
+					type: 'div',
+					attrs: { class:'ce-modal-click-away' },
+					children: [{
+						type: 'div',
+						attrs: { class:'ce-modal' },
+						children: [].concat(
+							{ type: 'div', attrs: { class:'header' }, children: [
+								{ type:'h2', category:'-', field:'title' },
+								{ type:'span', attrs:{class:'spacer'} },
+								{ type:'button', attrs:{class:'close-button'}, children:['⨯'] },
+							] },
+							cfg.text ? { type:'p', category:'-', field:'text' } : [],
+							cfg.body || [],
+							{ type: 'div', children: [
+								{ type:'button', attrs:{class:'submit-button'}, children:[cfg.submitButton||'OK'] },
+							] }
+						),
+					}]
+				}]
+			}, cfg);
+			
+			modal.addEventListener('click', function() {
+				modal.parentNode.removeChild(modal);
+				reject('closed');
+			});
+			
+			modal.querySelector('.ce-modal').addEventListener('click', function(event) {
+				event.stopPropagation();
+			});
+			
+			modal.querySelector('.close-button').addEventListener('click', function() {
+				modal.parentNode.removeChild(modal);
+				reject('closed');
+			});
+			
+			modal.querySelector('.submit-button').addEventListener('click', function() {
+				modal.parentNode.removeChild(modal);
+				resolve(modal);
+			});
+			
+			document.body.appendChild(modal);
+		});
+	};
+})();

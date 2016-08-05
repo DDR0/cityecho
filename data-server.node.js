@@ -951,7 +951,7 @@ function getLoginToken(params) {
 	params.email = params.email.toLowerCase(); //Emails are suppose to be case-sensitive, but in practise they're not.
 
 	return psrExec(
-		`select id, password, name from accounts where email=:email;`,
+		`select id, email, password, name from accounts where email=:email;`,
 		params
 	)
 	.then(accounts=>{
@@ -973,6 +973,7 @@ function getLoginToken(params) {
 							success: true, 
 							_authTokenCookie: cred,
 							id: account.id,
+							email: account.email,
 							name: account.name,
 						}));
 				} else {
@@ -984,7 +985,7 @@ function getLoginToken(params) {
 }
 
 function getLogoutToken() {
-	return Promise.resolve({_authTokenCookie: '',});
+	return Promise.resolve({ _authTokenCookie: '', success: true });
 }
 
 //TODO: Add in createLogin here. Don't forget to check if the user already exists, and, if they do, log them in to that account instead. Also, email verification.
@@ -993,7 +994,7 @@ function createAccount(params) {
 	params.email = params.email.toLowerCase();
 	
 	return psrExec(
-		`select id, password, name from accounts where email=:email;`,
+		`select id, email, password, name from accounts where email=:email;`,
 		params
 	).then(accounts => {
 		//If the account exists, email a password reset link instead of an email confirmation email.
