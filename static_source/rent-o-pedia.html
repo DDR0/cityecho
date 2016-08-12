@@ -4,8 +4,6 @@
 ${file('_head_fields.html')}
 		<title>Rent-O-Pedia - Cityecho Demo</title>
 		
-		<script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyA2L9sXIChuxVO4kkrjMi1MqqCLyIR_Rno&libraries=places"></script>
-		
 		<link rel="stylesheet" type="text/css" href="/styles/rent-o-pedia.css">
 		<script src="/scripts/rent-o-pedia.js"></script>
 		
@@ -16,7 +14,10 @@ ${file('_head_fields.html')}
 		<meta property="og:image:secure_url" content="https://cityecho.in/images/og:image/rent-o-pedia.png"/>
 	</head>
 	<body>
+		<div id="background"></div>
 		<div class="line-pane">
+			<a class="ce-flat-logo" href="/">cE</a>
+			
 			<div id="header-bar">
 				<span id="header-update-text"><strong>rent-o-pedia</strong> alpha</span>
 				<button id="toggle-menu">Menu</button>
@@ -37,15 +38,47 @@ ${file('_head_fields.html')}
 				<span>for <strong>Canadians</strong></span>
 			</div>
 			
-			<canvas id="progress-o-meter">progress</canvas>
-			<span id="progress-counter">1/3</span>
+			<div id="radar">
+				<div id="radar-map"></div>
+				<div id="radar-spinner"></div>
+			</div>
+			<div id="radar-interior-shadow">
+				<div id="radar-dot"></div>
+			</div>
+			<svg id="radar-data" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" version="1.1"> <!-- This embed started life as text-overlay.min.svg, but has been heavily edited. -->
+				<filter id="dropshadow" height="130%"> <!-- From http://stackoverflow.com/questions/6088409/svg-drop-shadow-using-css3 -->
+					<feGaussianBlur in="SourceAlpha" stdDeviation="2"/> <!-- stdDeviation is how much to blur -->
+					<feOffset dx="0" dy="1" result="offsetblur"/> <!-- how much to offset -->
+					<feComponentTransfer>
+						<feFuncA type="linear" slope="0.75"/>
+					</feComponentTransfer>
+					<feMerge> 
+						<feMergeNode/> <!-- this contains the offset blurred image -->
+						<feMergeNode in="SourceGraphic"/> <!-- this contains the element that the filter is applied to -->
+					</feMerge>
+				</filter>
+				
+				<path id="radar-text-circle" d="m480,250a230,230,0,1,1,-460,0,230,230,0,1,1,460,0z" stroke-width="0" fill="none"/>
+				
+				<text style="filter:url(#dropshadow)">
+					<textPath xlink:href="#radar-text-circle" startOffset="875">
+						<tspan id="search-radius">2km radius</tspan>
+					</textPath>
+				</text>
+				
+				<text style="filter:url(#dropshadow)">
+					<textPath xlink:href="#radar-text-circle" startOffset="1150">
+						<tspan id="number-of-similar-rentals">16 similar rentals</tspan>
+					</textPath>
+				</text>
+			</svg>
 			
 			<canvas id="rent-o-meter">
 				<p>Your rent, <span class="barValue">unknown</span>, is roughly <span class="percentage"></span> of the way between the minimum rent for your area (<span class="minLabel">unknown</span>) and the maximum (<span class="maxLabel">unknown</span>).</p>
 				<p><span class="title"></span> - <span class="subtitle"></span></p>
 			</canvas>
 			<span id="average-rent">
-				<span class="average">AVG </span><span class="rent">$0</span><span class="monthly">/M</span>
+				<span class="average">AVG.</span><span class="rent">$0</span><span class="monthly">/M</span>
 			</span>
 			
 			<button id="previous-step" class="disabled">
@@ -128,7 +161,9 @@ ${file('_head_fields.html')}
 					</div>
 				</div>
 			</div>
-			<a class="ce-flat-logo" href="/">cE</a>
 		</div>
+		
+		<!-- Can't be async because may load before callback in place. -->
+		<script defer src="https://maps.googleapis.com/maps/api/js?key=AIzaSyA2L9sXIChuxVO4kkrjMi1MqqCLyIR_Rno&callback=initGoogleMap&signed_in=false&libraries=places"></script>
 	</body>
 </html>

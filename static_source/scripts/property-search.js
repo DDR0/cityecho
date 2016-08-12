@@ -268,7 +268,7 @@ document.addEventListener('cePropertyDataUpdated', function loadMapMarkers() {
 		.map(function(rental) {
 			var marker = { //Airbnb probably uses google.maps.OverlayView
 				map: null, //Filled in later if the marker is to be displayed on the map.
-				optimized: false, //Markers sometimes have faint lines through them if optimization is enabled. I guess the browser is rendering the icons to tiles, and then displaying the tiles on the map. On high-dpi screens, this fails at the seams where the tiles meet because the browsers interpolate between the tile pixel (a solid colour, where our markers have been rendered) and transparent, the off-tile color.
+				optimized: true, //Markers sometimes have faint lines through them if optimization is enabled. I guess the browser is rendering the icons to tiles, and then displaying the tiles on the map. On high-dpi screens, this fails at the seams where the tiles meet because the browsers interpolate between the tile pixel (a solid colour, where our markers have been rendered) and transparent, the off-tile color.
 				position: { 
 					lat: +rental.location.x,
 					lng: +rental.location.y,

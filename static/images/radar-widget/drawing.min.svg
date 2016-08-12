@@ -1,0 +1,16 @@
+<!-- Created with Inkscape (http://www.inkscape.org/) -->
+<svg xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns="http://www.w3.org/2000/svg" height="500" width="500" version="1.1" xmlns:cc="http://creativecommons.org/ns#" xmlns:dc="http://purl.org/dc/elements/1.1/">
+<metadata>
+<rdf:RDF>
+<cc:Work rdf:about="">
+<dc:format>image/svg+xml</dc:format>
+<dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+<dc:title/>
+</cc:Work>
+</rdf:RDF>
+</metadata>
+<g transform="translate(0,-552.36218)">
+<path transform="translate(0,552.36218)" fill="#76cdc0" d="M-10-10v520h520v-520h-520zm260,40c121.5,0,220,98.5,220,220s-98.5,220-220,220-220-98.5-220-220,98.5-220,220-220z"/>
+<path d="m490,250a240,240,0,1,1,-480,0,240,240,0,1,1,480,0z" transform="matrix(0.91666668,0,0,0.91666668,20.833331,573.19551)" stroke="#e28683" stroke-dasharray="none" stroke-miterlimit="4" stroke-width="30" fill="none"/>
+</g>
+</svg>

@@ -1430,7 +1430,7 @@ function getAreaRent(params) {
 	const around = assertLatLong(JSON.parse(params.around));
 	return psrExec(`
 		select 
-			a.monthly_rent, a.type_of_rental,
+			a.monthly_rent, a.type_of_rental, a.location,
 			b.furnishings, b.bedrooms, b.full_bathrooms, b.half_bathrooms,
 			c.listing_condition,
 			ST_Distance_Sphere(a.location_indexed, st_geomFromText('point(${parseFloat(around.x)} ${parseFloat(around.y)})')) as distance 

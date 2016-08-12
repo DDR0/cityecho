@@ -1,0 +1,18 @@
+<!-- Created with Inkscape (http://www.inkscape.org/) -->
+<svg xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns="http://www.w3.org/2000/svg" height="8" width="8" version="1.1" xmlns:cc="http://creativecommons.org/ns#" xmlns:dc="http://purl.org/dc/elements/1.1/">
+<metadata>
+<rdf:RDF>
+<cc:Work rdf:about="">
+<dc:format>image/svg+xml</dc:format>
+<dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+<dc:title/>
+</cc:Work>
+</rdf:RDF>
+</metadata>
+<g transform="translate(0,-8)">
+<path d="m13,8.5a4.5,4.5,0,1,1,-9,0,4.5,4.5,0,1,1,9,0z" fill-opacity="0.21739131" transform="matrix(0.55555555,0,0,0.55555555,-0.68162765,8.0255518)" fill="#000"/>
+<path d="m13,8.5a4.5,4.5,0,1,1,-9,0,4.5,4.5,0,1,1,9,0z" fill-opacity="0.21739131" transform="matrix(0.55555555,0,0,0.55555555,-0.68162765,7.7665172)" fill="#000"/>
+<path d="m13,8.5a4.5,4.5,0,1,1,-9,0,4.5,4.5,0,1,1,9,0z" fill-opacity="0.21739131" transform="matrix(0.55555555,0,0,0.55555555,-0.68162765,7.5368142)" fill="#000"/>
+<path d="m13,8.5a4.5,4.5,0,1,1,-9,0,4.5,4.5,0,1,1,9,0z" transform="matrix(0.55555555,0,0,0.55555555,-0.68162775,7.2845864)" fill="#e28683"/>
+</g>
+</svg>

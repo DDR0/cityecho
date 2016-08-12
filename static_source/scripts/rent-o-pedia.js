@@ -1,5 +1,5 @@
 /* eslint-env browser */
-/* global ce, Promise, google, moment, debounce, DOMContentLoadedPromise, GoogleMapLoadedPromise, loggedIn, loggedInAs, store, renderFromTemplate, parseQueryUrl, getJsonPromise, toggleNaturalHeight, Pikaday, parseJsonOrElse, getImageUrl */
+/* global ce, Promise, google, moment, debounce, DOMContentLoadedPromise, GoogleMapLoadedPromise, loggedIn, loggedInAs, store, renderFromTemplate, parseQueryUrl, getJsonPromise, toggleNaturalHeight, Pikaday, parseJsonOrElse, getImageUrl, userPosition:true */
 "use strict";
 
 var nearbyProperties = []; //Eventually populated with the properties known to us, in a ~1km radius.
@@ -7,24 +7,32 @@ var searchCenter = null;
 var minNearbyRent = 0;
 var maxNearbyRent = 2000;
 
+var googleMap;
+var _userPosition = { lat:49.2827, lng:-123.1207 }; //Vancouver
+Object.defineProperty(window, 'userPosition', {
+	get: function() { return _userPosition; },
+	set: function(pos) { 
+		if(pos.lat && pos.lng) {
+			_userPosition = pos;
+			if(!otherPositionRequested) {
+				googleMap && googleMap.panTo && googleMap.panTo(_userPosition);
+			}
+		} else {
+			console.error('tried to set lat/lng to null island');
+		}
+	},
+});
+
+var otherPositionRequested = false;
+
+
 var rentMeter = { 
 	context: null,
 	color: '#e78382',
 	title: 'rent-o-pedia',
-	subtitle: 'by cityecho',
+	subtitle: '',
 	percentage: 0,
 	barValue: '$0',
-	minLabel: '$0',
-	maxLabel: '$0',
-};
-
-var progressMeter = { 
-	context: null,
-	color: '#f0ce98',
-	title: 'step',
-	subtitle: '',
-	percentage: 1/2.5 - 0.2,
-	barValue: '',
 	minLabel: '',
 	maxLabel: '',
 };
@@ -60,12 +68,9 @@ var ease = {
 
 DOMContentLoadedPromise.then(function() {
 	rentMeter.context = document.querySelector('#rent-o-meter').getContext('2d'),
-	progressMeter.context = document.querySelector('#progress-o-meter').getContext('2d');
-	
 	requestAnimationFrame(function scheduleDrawMeter() {
 		requestAnimationFrame(scheduleDrawMeter);
 		drawMeter(rentMeter);
-		drawMeter(progressMeter);
 		//cycle++; (Math.sin(cycle/60)+1)/2;
 	});
 });
@@ -106,7 +111,7 @@ function drawMeter(cfg) {
 	c.fillText(cfg.subtitle, 0,-5*s);
 	
 	//title
-	c.shadowColor = 'rgba(0, 0, 0, 0.4)';
+	c.shadowColor = 'rgba(0, 0, 0, 0.6)';
 	c.shadowOffsetY = 0.5*s;
 	c.shadowBlur = 0.5*s;
 	c.font = 'bold ' + (s*10)+'px ' + style.fontFamily;
@@ -167,16 +172,6 @@ window.addEventListener('hashchange', function(event) {
 var progressCounterFrames = [];
 function _goToStep(instant, step) {
 	if(!isFinite(step)) { return; } //no location hash; take no action
-	
-	document.querySelector('#progress-counter').textContent = Math.min(step, 3)+'/3';
-	cancelTweenAttr(progressCounterFrames);
-	progressCounterFrames = tweenAttr({
-		obj: progressMeter, 
-		attr: 'percentage', 
-		ms: instant?0:400, //Eh, who's going to click the next button more than twice a second?
-		dest: step/2.5 - 0.2, //Don't start from the bottom of the meter, it looks daunting.
-		ease: ease.outElastic,
-	});
 	
 	document.querySelector('#previous-step').classList[step<=1?'add':'remove']('disabled');
 	document.querySelector('#next-step').classList[step>=4?'add':'remove']('disabled');
@@ -243,12 +238,21 @@ DOMContentLoadedPromise.then(function() {
 		var rent = +evt.target.value;
 		setRentDisplay(rent);
 	});
-	
+});
+
+Promise.all([
+	DOMContentLoadedPromise,
+	GoogleMapLoadedPromise,
+]).then(function() {
 	var streetAddressSearchInput = document.querySelector('#address');
 	var streetAddressAutocomplete = new google.maps.places.Autocomplete(streetAddressSearchInput, { types: ['address'] });
 	streetAddressAutocomplete.addListener('place_changed', function() {
+		otherPositionRequested = true;
+		
 		var loc = streetAddressAutocomplete.getPlace().geometry.location; //TODO: Error handling.
-		loadNearbyProperties({x:loc.lng(), y:loc.lat()})
+		googleMap.panTo({ lat:loc.lat(), lng:loc.lng() });
+		
+		loadNearbyProperties({ x:loc.lng(), y:loc.lat() })
 		.then(recomputeMeter);
 	});
 });
@@ -257,15 +261,36 @@ DOMContentLoadedPromise.then(function() {
 
 DOMContentLoadedPromise.then(function() {
 	document.querySelector('#use-my-location').addEventListener('click', function() {
-		navigator.geolocation.getCurrentPosition(function loadCurrentLocation(pos) { 
-			loadNearbyProperties({x:pos.coords.longitude, y:pos.coords.latitude})
-			.then(function() { 
-				recomputeMeter();
-				var addressInput = document.querySelector('#address');
-				addressInput.value = "my current location";
-				setTimeout(addressInput.dispatchEvent.bind(addressInput, new Event('change')), 750);
-			});
-		});
+		otherPositionRequested = false;
+		googleMap.panTo(userPosition);
+		
+		console.log('1 using current location');
+		document.querySelector('#address').value = "my location";
+		
+		var loadCurrentLocationData = function() {
+			return loadNearbyProperties({ x:userPosition.lng, y:userPosition.lat })
+				.then(function() { 
+					recomputeMeter();
+					var addressInput = document.querySelector('#address');
+					addressInput.value = "my current location";
+					setTimeout(addressInput.dispatchEvent.bind(addressInput, new Event('change')), 750);
+				});
+		};
+		
+		navigator.geolocation.getCurrentPosition(
+			function loadCurrentLocation(pos) { 
+				console.log('2 using current location');
+				userPosition = { lng:pos.coords.longitude, lat:pos.coords.latitude };
+				loadCurrentLocationData();
+				
+			},
+			function loadCurrentLocationFail(err) { 
+				console.log('3 using current location', err);
+				document.querySelector('#address').value = "my location (old)";
+				loadCurrentLocationData();
+			},
+			{ timeout:1000, enableHighAccuracy:true }
+		);
 	});
 });
 
@@ -278,9 +303,29 @@ Promise.all([
 
 function loadNearbyProperties(point) {
 	searchCenter = point;
-	return getJsonPromise('get', '/api/0.1/areaRent?around='+encodeURIComponent(JSON.stringify(point)))
-	.then(function(data) { 
-		nearbyProperties = data; 
+	return Promise.all([
+		getJsonPromise('get', '/api/0.1/areaRent?around='+encodeURIComponent(JSON.stringify(point))),
+		GoogleMapLoadedPromise,
+	])
+	.then(function(values) {
+		var data = values[0]; 
+		console.log('loading properties');
+		
+		nearbyProperties.map(function(property) {
+			property.googleMarker.setMap(null); });
+		
+		nearbyProperties = data.map(function(dat) {
+			dat.googleMarker = new google.maps.Marker({ 
+				map: googleMap,
+				optimized: true, //Markers sometimes have faint lines through them if optimization is enabled. I guess the browser is rendering the icons to tiles, and then displaying the tiles on the map. On high-dpi screens, this fails at the seams where the tiles meet because the browsers interpolate between the tile pixel (a solid colour, where our markers have been rendered) and transparent, the off-tile color.
+				position: { 
+					lng: +dat.location.x,
+					lat: +dat.location.y,
+				},
+				icon: '/images/radar-widget/marker.min.svg',
+			});
+			return dat;
+		}); 
 	});
 }
 
@@ -298,17 +343,32 @@ function recomputeMeter() {
 			.slice(0,minMaxWindow)
 			.map(function(prop) { return parseInt(prop.value); })
 	);
-	rentMeter.minLabel = formatAsDollar(minNearbyRent);
+	//rentMeter.minLabel = formatAsDollar(minNearbyRent);
 	
 	maxNearbyRent = Math.max.apply(0, 
 		weightedPrices
 			.slice(0,minMaxWindow)
 			.map(function(prop) { return parseInt(prop.value); })
 	);
-	rentMeter.maxLabel = formatAsDollar(maxNearbyRent);
+	//rentMeter.maxLabel = formatAsDollar(maxNearbyRent);
 	
 	var average = '' + averageStep*Math.round(1/averageStep * getWeightedAverage(weightedPrices));
 	document.querySelector('#average-rent .rent').textContent = formatAsDollar(average);
+	
+	weightedPrices.slice(0,minMaxWindow).forEach(function(weighted) {
+		weighted.prop.googleMarker.setMap(googleMap);
+	});
+	weightedPrices.slice(minMaxWindow).forEach(function(weighted) {
+		weighted.prop.googleMarker.setMap(null);
+	});
+	
+	document.querySelector('#number-of-similar-rentals').textContent = 
+		Math.min(minMaxWindow, weightedPrices.length) + ' similar rentals';
+	
+	document.querySelector('#search-radius').textContent =
+		Math.round(weightedPrices.slice(0,minMaxWindow).reduce(function(a,weighted) {
+			return Math.max(a, weighted.prop.distance/1000);
+		}, 0)*10)/10 + 'km radius';
 }
 function computeWeightedAverageRent() { //Gets property monthly rent and a weighting. Sorted from highest to lowest weight.
 	return nearbyProperties
@@ -373,6 +433,7 @@ function computeWeightedAverageRent() { //Gets property monthly rent and a weigh
 		}
 		
 		return { 
+			prop: prop,
 			value: parseInt(prop.monthly_rent), 
 			weight: weight,
 			factors: factors,
@@ -410,7 +471,7 @@ function setRentDisplay(rent) {
 	rentMeterFrames = tweenAttr({
 		obj: rentMeter, 
 		attr: 'percentage', 
-		ms: 600,
+		ms: 1200,
 		dest: (rent - minNearbyRent) / (maxNearbyRent - minNearbyRent),
 		ease: ease.outElastic,
 	});
@@ -499,3 +560,64 @@ DOMContentLoadedPromise.then(function() {
 		ce.auth.fetchLogout();
 	});
 });
+
+
+
+GoogleMapLoadedPromise.then(function() {
+	console.log('hi');
+	
+	//Use the native grab cursor if available.
+	var nativeGrab = function() {
+		var a = document.createElement('a');
+		a.style.cursor = 'grabbing';
+		return a.style.cursor === 'grabbing';
+	}();
+	
+	googleMap = new google.maps.Map(document.querySelector('#radar-map'), {
+		zoom: 14,
+		center: userPosition,
+		disableDefaultUI: true,
+		styles: [{
+			featureType: 'all',
+			stylers: [
+			{ saturation: -80 }
+			]
+		},{
+			featureType: 'road.arterial',
+			elementType: 'geometry',
+			stylers: [
+			{ hue: '#00ffee' },
+			{ saturation: 50 }
+			]
+		},{
+			featureType: 'poi.business',
+			elementType: 'labels',
+			stylers: [
+			{ visibility: 'off' }
+			]
+		}]
+	});
+	
+	document.dispatchEvent(new Event('googleMapsStarted'));
+});
+
+
+
+if(navigator.geolocation) {
+	navigator.geolocation.watchPosition(
+		function(pos) {
+			if(!otherPositionRequested) {
+				userPosition = {
+					lat: pos.coords.latitude,
+					lng: pos.coords.longitude,
+				};
+				console.log('new pos:', userPosition);
+				
+				loadNearbyProperties({x:-123.1207, y:49.2827})
+				.then(recomputeMeter);
+			}
+		}, 
+		function(error) { console.warn('automatic geolocation error', error); }, 
+		{ enableHighAccuracy: true }
+	);
+}

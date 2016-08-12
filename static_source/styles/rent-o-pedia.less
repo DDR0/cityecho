@@ -163,7 +163,97 @@ input[type=number] {
 
 
 
-#progress-o-meter {
+#radar {
+	border-radius: 50%;
+	position: absolute;
+	top: 17vmin;
+	left: 37vmin;
+	width: 55vmin;
+	height: 55vmin;
+	
+	border: 2.75vmin solid transparent;
+	overflow: hidden;
+	z-index: @z-normal; //make overflow hidden take effect
+}
+
+#radar-map {
+	width: 100%;
+	height: 100%;
+	position: absolute;
+	top: 0;
+}
+
+@keyframes rotating {
+	from {
+		-ms-transform: rotate(0deg);
+		-moz-transform: rotate(0deg);
+		-webkit-transform: rotate(0deg);
+		-o-transform: rotate(0deg);
+		transform: rotate(0deg);
+	}
+	to {
+		-ms-transform: rotate(360deg);
+		-moz-transform: rotate(360deg);
+		-webkit-transform: rotate(360deg);
+		-o-transform: rotate(360deg);
+		transform: rotate(360deg);
+	}
+}
+
+#radar-spinner {
+	width: 20%;
+	height: 50%;
+	position: absolute;
+	bottom: 50%;
+	right: 50%;
+	//background-image: url('/images/radar-widget/triangle-tiny.png');
+	background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAABkCAYAAAC/zKGXAAACsklEQVRYw62WsW4UMRCGv7mWliaJtA8DNaKDCtFAgZAQEop4OcQTUUQkudzd2h6KmfV5fetdI8XSapv/vn/+mfHq5M/vXy/2+/0N9/fX/L2/4u7uhjheAVfAtT9XOyChJJAEKLudve1Mb0wokoq3Asmf6egOUFQjIgkRdTEFUQsiCpqAWBC1+AFOJKL+g7O9VkQxmoiFmgunI0YUiYiLRErr/OysZDXrS0EqUwNEhOi2sbJWQHYvX73WXJ+VUVvn1JDUiGSq1tTJOs0mVNV3JkICiQtinQuF5IFcJI0as5XEBWIltDAukItenoWahSWVOrUWTV+ajBGHN29tJ8/EejLZGrOTaTEuAhVCyjnHReu8QWYbqjoroV2J6K0qU6cyNT6N6E9qW5eTkV2s570UZvEmVsSL7VnoIwJoAA2InJtfE4d379V2MhMbNV5essZk7IT5Ap9rnQuttujXojkZH6PEIkzDOvdSL6azFCZY8tmW16nFx0jaslazlZDv+ZJw+PBRQcbqgi02HNCO1NbL0ZcjrhOVYMlp1+iBooklrQuVpRp1mQjhPPcWEUleY1gbIU4J9Yd/yRqbTE7dIoqCjoWQxmQAZERmVJaFkpvenszw6bN9zXT2eaFlHXzmceEjVd3GuXWLSPLlnQJpK0wExk7ifNVaYRLCya1XwyRPHrYarl7juvXw5asijEWdTWvvpYwbk5kWIzc9rRPJY1wj9tZoqzZ2hJEAcppatGYdixaxZp2A06b18O27ghyduGqNLYZ9CNaFmoUbRDh4P3XL+uiBNonH6UpsEGX0pm8SR6d2CQ+bwuHHrYIcgLhFBOkg+nkEQo9w32kt+17iEzB2COXQKbR597TnBBx7rAPw1GOdgIceofYJ7f/u43MSSV3E4fan9oaht8b/EcpTL/Hh+a3/AZ2XBU6ryEgQAAAAAElFTkSuQmCC');
+	background-size: 100% 100%;
+	animation: rotating 15s linear infinite;
+	transform-origin: bottom right;
+}
+
+#radar-dot {
+	width: 1.5vmin;
+	height: 1.5vmin;
+	border-radius: 50%;
+	background-color: @flat-yellow;
+	box-shadow: 0 0.2vmin 0.1vmin 0.1vmin rgba(0, 0, 0, 0.25);
+}
+
+#radar-interior-shadow {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	
+	border-radius: 50%;
+	position: absolute;
+	top: 17vmin;
+	left: 37vmin;
+	width: 55vmin;
+	height: 55vmin;
+	
+	border: 3vmin solid @flat-red;
+	border-radius: 50%;
+	box-shadow: 0 0.2vmin 0.1vmin 0.1vmin rgba(0, 0, 0, 0.25),
+	      inset 0 0.2vmin 0.1vmin 0.1vmin rgba(0, 0, 0, 0.25);
+}
+
+#radar-data {
+	border-radius: 50%;
+	position: absolute;
+	top: 17vmin;
+	left: 37vmin;
+	width: 55vmin;
+	height: 55vmin;
+	
+	fill: currentColor;
+	font-size: 18px;
+	font-weight: bold;
+}
+
+
+#rent-o-meter {
 	position: absolute; 
 	left: 13.4vmin;
 	top: 43.0vmin;
@@ -172,33 +262,15 @@ input[type=number] {
 	color: @flat-yellow;
 }
 
-#progress-counter {
+#average-rent {
 	position: absolute;
 	left: 13.4vmin;
 	top: 59.6vmin;
 	width: 19.6vmin;
 	text-align: center;
 	font-weight: bold;
-}
-
-#rent-o-meter {
-	position: absolute; 
-	left: 36vmin;
-	top: 15vmin;
-	width: 57.38vmin;
-	height: 48.28vmin;
-	color: @flat-red;
-}
-
-#average-rent {
-	position: absolute;
-	left: 36vmin;
-	top: 64.5vmin;
-	width:  57.38vmin;
-	text-align: center;
-	font-weight: bold;
-	> .rent {
-		font-size: @font-reactive-huge;
+	> .average, > .monthly {
+		font-size: @font-reactive-small;
 	}
 	> .monthly {
 		vertical-align: top;
@@ -374,8 +446,8 @@ input:not(:checked) ~ span {
 .ce-flat-logo {
 	position: absolute;
 	font-weight: bold;
-	left: 93.4vmin;
-	top: 92.5vmin;
+	left: 1.9vmin;
+	top: 0.3vmin;
 	font-size: @font-reactive-huge;
 	text-align: center;
 }
