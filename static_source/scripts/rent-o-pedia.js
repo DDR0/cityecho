@@ -335,25 +335,28 @@ function loadNearbyProperties(point) {
 function recomputeMeter() {
 	if(!nearbyProperties.length) { return; }
 	
-	var averageStep = 50;
+	var averageStep = 1;
 	var weightedPrices = computeWeightedAverageRent();
+	var averageRent = getWeightedAverage(weightedPrices);
 	
 	var minMaxWindow = 100 - Math.min(10, document.querySelectorAll('[cehaschanged]').length)*7;
-	minNearbyRent = Math.min.apply(0, 
-		weightedPrices
-			.slice(0,minMaxWindow)
-			.map(function(prop) { return parseInt(prop.value); })
-	);
+	//minNearbyRent = Math.min.apply(0, 
+	//	weightedPrices
+	//		.slice(0,minMaxWindow)
+	//		.map(function(prop) { return parseInt(prop.value); })
+	//);
 	//rentMeter.minLabel = formatAsDollar(minNearbyRent);
-	
-	maxNearbyRent = Math.max.apply(0, 
-		weightedPrices
-			.slice(0,minMaxWindow)
-			.map(function(prop) { return parseInt(prop.value); })
-	);
+	//
+	//maxNearbyRent = Math.max.apply(0, 
+	//	weightedPrices
+	//		.slice(0,minMaxWindow)
+	//		.map(function(prop) { return parseInt(prop.value); })
+	//);
 	//rentMeter.maxLabel = formatAsDollar(maxNearbyRent);
+	minNearbyRent = 0;
+	maxNearbyRent = averageRent*2;
 	
-	var average = '' + averageStep*Math.round(1/averageStep * getWeightedAverage(weightedPrices));
+	var average = '' + averageStep*Math.round(1/averageStep * averageRent);
 	document.querySelector('#average-rent .rent').textContent = formatAsDollar(average);
 	
 	weightedPrices.slice(0,minMaxWindow).forEach(function(weighted) {
@@ -370,6 +373,8 @@ function recomputeMeter() {
 		Math.round(weightedPrices.slice(0,minMaxWindow).reduce(function(a,weighted) {
 			return Math.max(a, weighted.prop.distance/1000);
 		}, 0)*10)/10 + 'km radius';
+		
+	setRentDisplay(+document.querySelector('[name="rent"]').value);
 }
 function computeWeightedAverageRent() { //Gets property monthly rent and a weighting. Sorted from highest to lowest weight.
 	return nearbyProperties
