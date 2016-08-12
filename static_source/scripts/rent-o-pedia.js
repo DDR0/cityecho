@@ -158,6 +158,7 @@ function drawMeter(cfg) {
 //Use this to set the current step. Triggers a hashchange event, which does the dirty work of actually bringing the step into view.
 function setStep(step) {
 	window.location.hash = step;
+	document.querySelector('#step-dots').setAttribute('step', step);
 }
 
 DOMContentLoadedPromise.then(function() {

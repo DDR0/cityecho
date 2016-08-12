@@ -1,4 +1,5 @@
 @import "_base";
+@import "_sharing_buttons";
 
 @flat-green: #76CDC0;
 @flat-red: #e78382;
@@ -69,15 +70,39 @@ input[type=number] {
 	padding-top: 1.3vmin;
 }
 
-#header-update-text {
+#sharing-buttons {
 	margin-right: 1.6vmin;
+	font-size: @font-reactive-small;
+	
+}
+
+.resp-sharing-button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	box-shadow: 
+		0 0.2vmin 0.1vmin 0.1vmin rgba(0, 0, 0, 0.25),
+		0vmin 0vmin 0vmin 0.5vmin @flat-green;
+	
+	//override default style
+	margin: 0 1vmin;
+	border-radius: 50%;
+	border-width: 0;
+	padding: 0.3vmin 0 0 0;
+	width: 3vmin;
+	height: 3vmin;
+}
+.resp-sharing-button__link {
+	.no-outline;
 }
 
 #toggle-menu {
-	margin-right: 2.5vmin;
+	.no-outline;
+	margin-right: 1.5vmin;
 	width: 3.5vmin;
 	height: 3.5vmin;
 	background-image: url('/images/icons/hamburger-menu.min.svg');
+	background-origin: border-box;
 	background-size: cover;
 	border-radius: 50%;
 	color: transparent;
@@ -87,6 +112,9 @@ input[type=number] {
 	padding: 0;
 	box-shadow: 0 0.2vmin 0.1vmin 0.1vmin rgba(0, 0, 0, 0.25);
 	cursor: pointer;
+	&:hover {
+		background-color: rgba(0,0,0,0.25);
+	}
 }
 
 #toggle-menu-click-away {
@@ -107,7 +135,7 @@ input[type=number] {
 	flex-direction: column;
 	position: absolute;
 	top: 6vmin;
-	right: 2vmin;
+	right: 1.5vmin;
 	background-color: white;
 	color: @text-dark;
 	padding: 0;
@@ -140,23 +168,19 @@ input[type=number] {
 
 
 #rent-o-pedia-tagline {
-	position: absolute;
-	top: 0;
-	left: 0;
-	width: 100vmin;
 	> * {
 		position: absolute;
 	}
 	> *:nth-child(1) {
-		left: 4.2vmin;
+		left: 8.2vmin;
 		top: 8.5vmin;
 	}
 	> *:nth-child(2) {
-		left: 13vmin;
+		left: 17vmin;
 		top: 14vmin;
 	}
 	> *:nth-child(3) {
-		left: 5.5vmin;
+		left: 9.5vmin;
 		top: 18.3vmin;
 	}
 }
@@ -166,12 +190,12 @@ input[type=number] {
 #radar {
 	border-radius: 50%;
 	position: absolute;
-	top: 17vmin;
+	top: 12vmin;
 	left: 37vmin;
 	width: 55vmin;
 	height: 55vmin;
 	
-	border: 2.75vmin solid transparent;
+	border: 2.75vmin solid transparent; //Give the map a bit of an interior negative margin, compared to the border overlay, so the edges get alpha blended correctly.
 	overflow: hidden;
 	z-index: @z-normal; //make overflow hidden take effect
 }
@@ -227,7 +251,7 @@ input[type=number] {
 	
 	border-radius: 50%;
 	position: absolute;
-	top: 17vmin;
+	top: 12vmin;
 	left: 37vmin;
 	width: 55vmin;
 	height: 55vmin;
@@ -241,7 +265,7 @@ input[type=number] {
 #radar-data {
 	border-radius: 50%;
 	position: absolute;
-	top: 17vmin;
+	top: 12vmin;
 	left: 37vmin;
 	width: 55vmin;
 	height: 55vmin;
@@ -253,6 +277,7 @@ input[type=number] {
 
 
 #rent-o-meter {
+	.no-select;
 	position: absolute; 
 	left: 13.4vmin;
 	top: 43.0vmin;
@@ -304,18 +329,18 @@ input[type=number] {
 }
 
 #previous-step {
-	top: 79.95vmin;
+	top: 71.95vmin;
 }
 
 #next-step {
-	top: 85.3vmin;
+	top: 77.3vmin;
 	transform: scaleY(-1);
 }
 
 #criteria {
 	position: absolute;
 	left: 22vmin;
-	top: 70vmin;
+	top: 62vmin;
 	height: 30vmin;
 	width: 70vmin;
 	.row {
@@ -361,6 +386,25 @@ input[type=number] {
 	}
 }
 
+#step-dots {
+	.no-select;
+	position: absolute;
+	left: 95vmin;
+	top: 72vmin;
+	> li::after {
+		content: "◦";
+	}
+	&[step="1"] > li:nth-child(1)::after {
+		content: "•";	
+	}
+	&[step="2"] > li:nth-child(2)::after {
+		content: "•";	
+	}
+	&[step="3"] > li:nth-child(3)::after {
+		content: "•";	
+	}
+}
+
 #rent-and-address {
 	span {
 		display: inline-block;
@@ -391,6 +435,9 @@ input[type=number] {
 		width: 3.1vmin;
 		height: 3.1vmin;
 		margin: auto; //center the image horizontally in Safari
+	}
+	&:hover {
+		background-color: darken(@flat-red, 10%)
 	}
 }
 

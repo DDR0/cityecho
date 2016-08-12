@@ -19,7 +19,9 @@ ${file('_head_fields.html')}
 			<a class="ce-flat-logo" href="/">cE</a>
 			
 			<div id="header-bar">
-				<span id="header-update-text"><strong>rent-o-pedia</strong> alpha</span>
+				<span id="sharing-buttons">
+${file('_sharing_buttons.html')}
+				</span>
 				<button id="toggle-menu">Menu</button>
 				<div id="toggle-menu-click-away"></div>
 				<div id="menu">
@@ -33,9 +35,9 @@ ${file('_head_fields.html')}
 			</div>
 			
 			<div id="rent-o-pedia-tagline">
-				<h1>rent-o-pedia</h1>
-				<span>powered by <strong>Canadians</strong></span>
-				<span>for <strong>Canadians</strong></span>
+				<h1>rent-o-pedia</h1> 
+				<span>powered by <strong>Canadians</strong></span> 
+				<span>for <strong>Canadians</strong></span> 
 			</div>
 			
 			<div id="radar">
@@ -161,6 +163,12 @@ ${file('_head_fields.html')}
 					</div>
 				</div>
 			</div>
+			
+			<ul id="step-dots" step="1">
+				<li></li>
+				<li></li>
+				<li></li>
+			</ul>
 		</div>
 		
 		<!-- Can't be async because may load before callback in place. -->

@@ -72,6 +72,11 @@ a {
 	font: inherit;
 }
 
+.no-outline {
+	outline: 0; //remove dotted outline on click of button
+	&::-moz-focus-inner { border: 0; }
+}
+
 input, select, textarea {
 	color: inherit;
 }

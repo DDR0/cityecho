@@ -1,6 +1,9 @@
 <svg xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns="http://www.w3.org/2000/svg" height="1000" width="1000" version="1.1">
-<rect height="3" width="282" y="283" x="89" fill="#FFF"/>
-<rect height="568" width="3" y="283" x="87" fill="#FFF"/>
-<rect height="3" width="110" y="850" x="87" fill="#FFF"/>
-<rect height="101" width="3" y="801" x="195" fill="#FFF"/>
+	<rect height="1" width="295" y="30" x="650" fill="#FFF"/>
+	<rect height="73" width="1" y="30" x="650" fill="#FFF"/>
+	
+	<rect height="1" width="283" y="283" x="88" fill="#FFF"/> <!-- top-left horizontal -->
+	<rect height="488" width="1" y="283" x="87" fill="#FFF"/> 
+	<rect height="1" width="109" y="770" x="87" fill="#FFF"/> <!-- bottom-left horizontal -->
+	<rect height="101" width="1" y="721" x="195" fill="#FFF"/>
 </svg>
