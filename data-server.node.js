@@ -824,6 +824,9 @@ function create3rdPartyListing(params) {
 		params.available_until = params.available_until ? moment(params.available_until) : params.available_on ? moment(params.available_on).add(1, 'week') : null;
 		params.pictures = params.pictures ? JSON.stringify(params.pictures) : '[]';
 		
+		params.furnishings = params.furnishings || null;
+		params.laundry = params.laundry || null;
+		
 		//generated parameters
 		params.newId = newDatabaseId();
 		params.ownerId = null;
@@ -867,6 +870,8 @@ function create3rdPartyListing(params) {
 					pswExec(`
 						update listing_amenities
 						set 
+							furnishings = coalesce(furnishings, :furnishings),
+							laundry = coalesce(laundry, :laundry),
 							bedrooms = coalesce(bedrooms, :bedrooms),
 							wheelchair_accessible = coalesce(wheelchair_accessible, :wheelchair_accessible),
 							full_bathrooms = coalesce(full_bathrooms, :full_bathrooms)
@@ -915,9 +920,9 @@ function create3rdPartyListing(params) {
 					`, params),
 					pswExec(`
 						insert into listing_amenities 
-							(id, bedrooms, wheelchair_accessible, full_bathrooms) 
+							(id,     furnishings,  laundry,  bedrooms,  wheelchair_accessible,  full_bathrooms) 
 						values 
-							(:newId, :bedrooms, :wheelchair_accessible, :full_bathrooms);
+							(:newId, :furnishings, :laundry, :bedrooms, :wheelchair_accessible, :full_bathrooms);
 					`, params),
 					pswExec(`
 						insert into listing_address 

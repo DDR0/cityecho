@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Scraper
 // @namespace    http://cityecho.in/
-// @version      0.1
+// @version      8
 // @description  try to take over the world!
 // @author       DDR
 // @match        http://24.86.8.8:8002/*
@@ -270,6 +270,8 @@ function scrape(initOutput) { //If init output, use that list instead of the cur
 							square_feet: (/([0-9\.]+)ft2/.exec(firstTagList)||[]).pop() || null,
 							available_on: q('property_date') && q('property_date').getAttribute('date'), //available_until should be inferred as a week in the future
 							pets_allowed: !!/\w are OK - \w/.exec(lastTagList) || null,
+							furnishings: /furnished/.exec(lastTagList) && 'fully',
+							laundry: /w\/d in unit/.exec(lastTagList) && 'in suite',
 							pictures: [].map.call(
 								q('.multiimage') && q('.multiimage').querySelectorAll('.thumb') || [], 
 								function(a) { return a.href; } ),
@@ -337,6 +339,6 @@ function scrape(initOutput) { //If init output, use that list instead of the cur
 		});
 	} catch(e) {
 		console.error(lastQuery, e);
-		alert(e + ': Please contact your local David for parts and service. Version is 7.');
+		alert(e + ': Please contact your local David for parts and service.');
 	}
 }
