@@ -384,13 +384,19 @@ function computeWeightedAverageRent() { //Gets property monthly rent and a weigh
 		
 		var bedrooms = parseInt(document.querySelector('[name="bedrooms"]').value);
 		if(prop.bedrooms !== null && isFinite(bedrooms)) {
-			weight /= Math.abs(prop.bedrooms - bedrooms) + 1;
+			if(prop.bedrooms !== bedrooms) {
+				weight = 0;
+			}
+			//weight /= Math.abs(prop.bedrooms - bedrooms) + 1;
 			factors++;
 		}
 		
 		var full_bath = parseInt(document.querySelector('[name="full bathrooms"]').value);
 		if(prop.full_bathrooms !== null && isFinite(full_bath)) {
-			weight /= Math.abs(prop.full_bathrooms - full_bath) + 1;
+			if(prop.full_bathrooms !== full_bath) {
+				weight = 0;
+			}
+			//weight /= Math.abs(prop.full_bathrooms - full_bath) + 1;
 			factors++;
 		}
 		
