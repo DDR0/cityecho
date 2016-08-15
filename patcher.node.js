@@ -150,7 +150,8 @@ psFunc('ping')
 .then(fileNames=>{
 	if(!fileNames.length) { throw new Error('No patches found!'); }
 	
-	const patchesAvailable = fileNames.sort().map((name)=>{
+	const patchesAvailable = fileNames
+	.map((name)=>{
 		if(name.split('.').length !== 4) { 
 			console.error(name.split('.'));
 			throw new Error(name + ': Bad patch name format, must be #.patch-name.±.js'); 
@@ -162,7 +163,8 @@ psFunc('ping')
 		const lang = name.split('.')[3]; if(lang !== 'js') { throw new Error(name + ': Must be .js file.'); }
 		const md5 = child_process.spawnSync('md5sum', [`patches/${name}`], {encoding:'utf8'}).stdout.split(' ').shift();
 		return { version, name:patchName, direction, md5, file:name };
-	});
+	})
+	.sort((patchA, patchB) => patchA.version - patchB.version);
 	
 	return patchesAvailable;
 })
