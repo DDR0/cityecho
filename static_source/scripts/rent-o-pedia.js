@@ -336,8 +336,8 @@ function recomputeMeter() {
 	if(!nearbyProperties.length) { return; }
 	
 	var averageStep = 1;
-	var weightedPrices = computeWeightedAverageRent()
-		.filter(function(prop) { return prop.weight; });
+	var allWeightedPrices = computeWeightedAverageRent();
+	var weightedPrices = allWeightedPrices.filter(function(prop) { return prop.weight; });
 	var averageRent = getWeightedAverage(weightedPrices);
 	
 	var minMaxWindow = 100 - Math.min(10, document.querySelectorAll('[cehaschanged]').length)*7;
@@ -348,10 +348,10 @@ function recomputeMeter() {
 	var average = '' + averageStep*Math.round(1/averageStep * averageRent);
 	document.querySelector('#average-rent .rent').textContent = formatAsDollar(average);
 	
-	weightedPrices.slice(0,minMaxWindow).forEach(function(weighted) {
-		weighted.prop.googleMarker.setMap(googleMap);
+	allWeightedPrices.slice(0,minMaxWindow).forEach(function(weighted) {
+		weighted.prop.googleMarker.setMap(weighted.weight?googleMap:null);
 	});
-	weightedPrices.slice(minMaxWindow).forEach(function(weighted) {
+	allWeightedPrices.slice(minMaxWindow).forEach(function(weighted) {
 		weighted.prop.googleMarker.setMap(null);
 	});
 	
