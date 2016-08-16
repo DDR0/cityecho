@@ -336,23 +336,12 @@ function recomputeMeter() {
 	if(!nearbyProperties.length) { return; }
 	
 	var averageStep = 1;
-	var weightedPrices = computeWeightedAverageRent();
+	var weightedPrices = computeWeightedAverageRent()
+		.filter(function(prop) { return prop.weight; });
 	var averageRent = getWeightedAverage(weightedPrices);
 	
 	var minMaxWindow = 100 - Math.min(10, document.querySelectorAll('[cehaschanged]').length)*7;
-	//minNearbyRent = Math.min.apply(0, 
-	//	weightedPrices
-	//		.slice(0,minMaxWindow)
-	//		.map(function(prop) { return parseInt(prop.value); })
-	//);
-	//rentMeter.minLabel = formatAsDollar(minNearbyRent);
-	//
-	//maxNearbyRent = Math.max.apply(0, 
-	//	weightedPrices
-	//		.slice(0,minMaxWindow)
-	//		.map(function(prop) { return parseInt(prop.value); })
-	//);
-	//rentMeter.maxLabel = formatAsDollar(maxNearbyRent);
+	
 	minNearbyRent = 0;
 	maxNearbyRent = averageRent*2;
 	
