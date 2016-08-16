@@ -454,13 +454,12 @@ function computeWeightedAverageRent() { //Gets property monthly rent and a weigh
 	.sort(function(a,b) { return b.weight - a.weight; });
 }
 function getWeightedAverage(weightedValues) {
-	if(!weightedValues.length) { return 0; }
 	var valueAccum = 0, weightAccum = 0;
 	weightedValues.forEach(function(weightedValue) {
 		valueAccum += weightedValue.value * weightedValue.weight;
 		weightAccum += weightedValue.weight;
 	});
-	return valueAccum / weightAccum;
+	return valueAccum / weightAccum || 0;
 }
 
 
