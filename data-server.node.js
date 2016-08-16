@@ -1449,7 +1449,7 @@ function getAreaRent(params) {
 			b.id = a.id and
 			c.id = a.id
 		order by distance 
-		limit 100;
+		limit 500;
 	`);
 }
 
