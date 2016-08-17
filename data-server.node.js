@@ -798,7 +798,7 @@ function create3rdPartyListing(params) {
 		log.info({params}, 'creating new 3rd party listing');
 		
 		//required parameters
-		checkRequiredParamsExist(params, { '3rd_party_source':true });
+		checkRequiredParamsExist(params, { '3rd_party_source':true, 'monthly_rent':true });
 		params.third_party_source = params['3rd_party_source']; //can't sub in starting with a numeral
 		//checkRequiredParamsExist(params.location, {x:true, y:true});
 		
@@ -808,7 +808,6 @@ function create3rdPartyListing(params) {
 		params.province = params.province || null;
 		params.postal_code = params.postal_code || null;
 		params.listing_title = params.listing_title || null;
-		params.monthly_rent = params.monthly_rent || null;
 		params.bedrooms = params.bedrooms || null;
 		params.square_feet = params.square_feet || null;
 		params.smoking_allowed_inside = params.smoking_allowed_inside || null;
@@ -1445,6 +1444,7 @@ function getAreaRent(params) {
 			listing_desc c
 		where 
 			a.location is not null and
+			a.monthly_rent is not null and
 			1000 >= ST_Distance_Sphere(a.location_indexed, st_geomFromText('point(${parseFloat(around.x)} ${parseFloat(around.y)})')) and #measured in meters
 			b.id = a.id and
 			c.id = a.id

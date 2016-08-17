@@ -265,7 +265,6 @@ DOMContentLoadedPromise.then(function() {
 		otherPositionRequested = false;
 		googleMap.panTo(userPosition);
 		
-		console.log('1 using current location');
 		document.querySelector('#address').value = "my location";
 		
 		var loadCurrentLocationData = function() {
@@ -280,13 +279,11 @@ DOMContentLoadedPromise.then(function() {
 		
 		navigator.geolocation.getCurrentPosition(
 			function loadCurrentLocation(pos) { 
-				console.log('2 using current location');
 				userPosition = { lng:pos.coords.longitude, lat:pos.coords.latitude };
 				loadCurrentLocationData();
 				
 			},
 			function loadCurrentLocationFail(err) { 
-				console.log('3 using current location', err);
 				document.querySelector('#address').value = "my location (old)";
 				loadCurrentLocationData();
 			},
@@ -310,7 +307,6 @@ function loadNearbyProperties(point) {
 	])
 	.then(function(values) {
 		var data = values[0]; 
-		console.log('loading properties');
 		
 		nearbyProperties.map(function(property) {
 			property.googleMarker.setMap(null); });
@@ -336,8 +332,10 @@ function recomputeMeter() {
 	if(!nearbyProperties.length) { return; }
 	
 	var averageStep = 1;
-	var allWeightedPrices = computeWeightedAverageRent();
-	var weightedPrices = allWeightedPrices.filter(function(prop) { return prop.weight; });
+	var allWeightedPrices = computeWeightedAverageRent()
+		.filter(function(prop) { return prop.value; });
+	var weightedPrices = allWeightedPrices
+		.filter(function(prop) { return prop.weight; });
 	var averageRent = getWeightedAverage(weightedPrices);
 	
 	var minMaxWindow = 100 - Math.min(10, document.querySelectorAll('[cehaschanged]').length)*7;
@@ -564,8 +562,6 @@ DOMContentLoadedPromise.then(function() {
 
 
 GoogleMapLoadedPromise.then(function() {
-	console.log('hi');
-	
 	//Use the native grab cursor if available.
 	var nativeGrab = function() {
 		var a = document.createElement('a');
@@ -611,13 +607,12 @@ if(navigator.geolocation) {
 					lat: pos.coords.latitude,
 					lng: pos.coords.longitude,
 				};
-				console.log('new pos:', userPosition);
 				
 				loadNearbyProperties({x:-123.1207, y:49.2827})
 				.then(recomputeMeter);
 			}
 		}, 
-		function(error) { console.warn('automatic geolocation error', error); }, 
+		function(error) {}, 
 		{ enableHighAccuracy: true }
 	);
 }
