@@ -6,7 +6,7 @@ Cityecho
 DEV INSTALL NOTES:
 - Server
 	- nginx: Set up server to serve this folder.
-	- mysql-server: Set up.
+	- mysql-server: Set up. In project ~, sudo ln -s $(pwd)/init/CityEcho.cnf /etc/mysql/conf.d/CityEcho.cnf
 	- install nodejs 5.2.0
 - Make deps
 	- sudo apt-get install npm        (only if needed, provided by nodejs)
