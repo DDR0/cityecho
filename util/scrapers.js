@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Scraper
 // @namespace    http://cityecho.in/
-// @version      8
+// @version      9
 // @description  try to take over the world!
 // @author       DDR
 // @match        http://24.86.8.8:8002/*
@@ -64,7 +64,7 @@ function rentHelloSetup() {
 function craigslistIndexSetup() {
 	//Reset the search by going back to the start page.
 	if(location.href === 'http://vancouver.craigslist.ca/search/apa' || location.href === 'http://vancouver.craigslist.ca/search/van/apa') { 
-		alert('starting new craigslist scraping session');
+		console.log('starting new craigslist scraping session');
 		sessionStorage.clear();
 	}
 	
@@ -339,6 +339,6 @@ function scrape(initOutput) { //If init output, use that list instead of the cur
 		});
 	} catch(e) {
 		console.error(lastQuery, e);
-		alert(e + ': Please contact your local David for parts and service.');
+		console.error(e + ': Please contact your local David for parts and service.');
 	}
 }
