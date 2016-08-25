@@ -29,7 +29,7 @@ var otherPositionRequested = false;
 var rentMeter = { 
 	context: null,
 	color: '#e78382',
-	title: 'rent-o-pedia',
+	title: 'your rent',
 	subtitle: '',
 	percentage: 0,
 	barValue: '$0',
@@ -38,6 +38,7 @@ var rentMeter = {
 };
 
 function tweenAttr(cfg) { //{obj, attr, ms, dest[, ease]} → [timeout]: Make sure not to animate the same property twice at the same time. Call cancelTweenAttr([timeout]) to cancel an animation.
+	if(!isFinite(cfg.dest)) { cfg.dest = 0; } //Don't tween to infinity, things get stuck as NaNs.
 	if(cfg.obj[cfg.attr] === Math.max(0, Math.min(cfg.dest, 1))) { return []; } //Keep the arrow still when returning from step 4 to step 3, the 1.0 mark on the scale, on the rent-o-pedia step guage.
 	cfg.ms = Math.max(cfg.ms, 1000/60); //Animate at least one frame; otherwise, the target value is never set.
 	var steps = cfg.ms/(1000/60);
@@ -239,15 +240,6 @@ DOMContentLoadedPromise.then(function() {
 		dot.addEventListener('click', setStep.bind(0,step+1));
 	});
 });
-	
-	
-	
-DOMContentLoadedPromise.then(function() {	
-	document.querySelector('[name="rent"]').addEventListener('change', function(evt) {
-		var rent = +evt.target.value;
-		setRentDisplay(rent);
-	});
-});
 
 
 
@@ -339,8 +331,6 @@ function loadNearbyProperties(point) {
 
 
 function recomputeMeter() {
-	if(!nearbyProperties.length) { return; }
-	
 	var averageStep = 1;
 	var allWeightedPrices = computeWeightedAverageRent()
 		.filter(function(prop) { return prop.value; });
@@ -374,6 +364,8 @@ function recomputeMeter() {
 		}, 0)*10)/10 || 2.5) + 'km radius';
 		
 	setRentDisplay(+document.querySelector('[name="rent"]').value);
+	
+	setMapZoom(weightedPrices.map(function(weightedPrice) { return weightedPrice.prop; }));
 }
 function computeWeightedAverageRent() { //Gets property monthly rent and a weighting. Sorted from highest to lowest weight.
 	return nearbyProperties
@@ -482,7 +474,7 @@ function setRentDisplay(rent) {
 		obj: rentMeter, 
 		attr: 'percentage', 
 		ms: 1200,
-		dest: (rent - minNearbyRent) / (maxNearbyRent - minNearbyRent),
+		dest: (rent - minNearbyRent) / (maxNearbyRent - minNearbyRent) || 0,
 		ease: ease.outElastic,
 	});
 }
@@ -628,3 +620,22 @@ if(navigator.geolocation) {
 		{ enableHighAccuracy: true }
 	);
 }
+
+function setMapZoom(properties) { 
+	if(!properties.length) { return; }
+	var bounds = new google.maps.LatLngBounds();
+	properties.forEach(function(prop) { 
+		bounds.extend(prop.googleMarker.position); 
+		bounds.extend({ //Mirror each position around the search center, so we don't end up recentering the map away from it.
+			lng: prop.googleMarker.position.lng() + (searchCenter.x - prop.googleMarker.position.lng())*2, 
+			lat: prop.googleMarker.position.lat() + (searchCenter.y - prop.googleMarker.position.lat())*2,
+		});
+	});
+	googleMap.fitBounds(bounds);
+}
+
+window.addEventListener('resize', function() {
+	//Explicitly pan to center first, because recomputeMeter will not reset the center and zoom of the map if there are no found results.
+	googleMap.panTo({ lng:searchCenter.x, lat:searchCenter.y });
+	recomputeMeter();
+});
