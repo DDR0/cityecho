@@ -387,21 +387,18 @@ input[type=number] {
 }
 
 #step-dots {
-	.no-select;
 	position: absolute;
 	left: 95vmin;
 	top: 72vmin;
 	> li::after {
 		content: "◦";
+		cursor: pointer;
 	}
-	&[step="1"] > li:nth-child(1)::after {
-		content: "•";	
-	}
-	&[step="2"] > li:nth-child(2)::after {
-		content: "•";	
-	}
+	&[step="1"] > li:nth-child(1)::after,
+	&[step="2"] > li:nth-child(2)::after,
 	&[step="3"] > li:nth-child(3)::after {
 		content: "•";	
+		cursor: auto;
 	}
 }
 
