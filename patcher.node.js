@@ -181,7 +181,7 @@ psFunc('ping')
 	
 	const forwardPatchesAvailable = patches.available.filter(p=>p.direction==='+');
 	
-	const currentPatchVersion = Math.max.apply(0,patches.applied.map((p)=>p.version));
+	const currentPatchVersion = Math.max(-1, Math.max.apply(0,patches.applied.map((p)=>p.version))); //in case we have no patches, start from after -1.
 	
 	let targetPatchVersion = +forwardPatchesAvailable.slice(-1).pop().version;
 	if(process.argv[2] === 'seek') {

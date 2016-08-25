@@ -57,7 +57,7 @@ conf.db = {
 	remote: {
 		user: 'super',
 		password: 'JwsvITBoH3JClaILDlzIomw8MqhfSE',
-		host: 'cityecho.cxv7uvqo0pde.us-west-2.rds.amazonaws.com',
+		host: 'cityecho2.cxv7uvqo0pde.us-west-2.rds.amazonaws.com',
 	}
 };
 
