@@ -2,10 +2,10 @@
 set -eu
 set -o pipefail
 
-echo "This interactive script will get a *new* SSH key for CityEcho."
+echo -e "\x1b[94mThis interactive script will get a *new* SSH key for CityEcho. It appears in this blue, and supercedes letsencrypt-nosudo which appears in white. \x1b[39m"
 
 
-echo "Updating https://github.com/diafygi/letsencrypt-nosudo…"
+echo -e "\x1b[94mUpdating https://github.com/diafygi/letsencrypt-nosudo…\x1b[39m"
 
 if [ ! -d letsencrypt-nosudo ]; then
 	git clone https://github.com/diafygi/letsencrypt-nosudo
@@ -15,8 +15,9 @@ else
 	git pull
 fi
 
+echo -e "\x1b[94m"
 read -p "Ensure any changes from Git to diafygi/letsencrypt-nosudo are legit, then press «enter» to continue."
-echo
+echo -e "\x1b[39m"
 cd "../"
 
 rm -rf letsencrypt-nosudo-files
@@ -43,14 +44,15 @@ cd letsencrypt-nosudo-files
 	# cp "domain.key" "domain.ca.key"
 	
 	#ce.in
-	echo -e "\n\n\n(KEY 2/2) LINKED USER.KEY TO CE-KEY, YOUR PRIVATE KEY. (YOU MAY RUN THE PROMPTED COMMANDS UNMODIFIED.)"
-	echo -e "STEP 4: PLACE THE RESPONSE IN ssl-certificate-acme-challenge-response.txt (THE CONTENTS OF r.wfile.write(…)) ON THE SERVER."
+	echo -e "\x1b[94m\n\n\n(KEY 2/2) LINKED USER.KEY TO CE-KEY, YOUR PRIVATE KEY. (YOU MAY RUN THE PROMPTED COMMANDS UNMODIFIED.)\x1b[39m"
+	echo -e "\x1b[94mSTEP 4: PLACE THE RESPONSE PAYLOAD (THE CONTENTS OF r.wfile.write(…)) IN ssl-certificate-acme-challenge-response.txt ON THE SERVER. I.E.; DON'T ACTUALLY RUN THE PYTHON COMMAND.\x1b[39m"
 	python ../letsencrypt-nosudo/sign_csr.py --email robertsdavidddr@gmail.com --public-key ce-key.pub domain.in.csr > signed.in.crt
 	mv domain.key domain.in.key
 	rm user.key
 	
 cd "../"
 echo
-echo "For AWS ELB, your private key is letsencrypt-nosudo-files/domain.*.key." #I think.
-echo "For AWS ELB, your private key is letsencrypt-nosudo-files/signed.*.crt."
-eval $EDITOR letsencrypt-nosudo-files/domain.*.key letsencrypt-nosudo-files/signed.*.crt
+echo -e "\x1b[94mFor AWS ELB, your private key is letsencrypt-nosudo-files/domain.*.key.\x1b[39m"
+echo -e "\x1b[94mFor AWS ELB, your public key certificate is letsencrypt-nosudo-files/signed.*.crt.\x1b[39m"
+echo -e "\x1b[94mFor AWS ELB, the certificate chain is intermediate.txt.\x1b[39m"
+eval $EDITOR letsencrypt-nosudo-files/domain.*.key letsencrypt-nosudo-files/signed.*.crt intermediate.txt
