@@ -363,13 +363,15 @@ function recomputeMeter() {
 		weighted.prop.googleMarker.setMap(null);
 	});
 	
-	document.querySelector('#number-of-similar-rentals').textContent = 
-		Math.min(minMaxWindow, weightedPrices.length) + ' similar rentals';
+	var numberOfRentals = Math.min(minMaxWindow, weightedPrices.length);
+	document.querySelector('#number-of-similar-rentals').textContent = numberOfRentals === 1 ? 
+		'1 similar rental' :
+		(numberOfRentals || 'no') + ' similar rentals';
 	
 	document.querySelector('#search-radius').textContent =
-		Math.round(weightedPrices.slice(0,minMaxWindow).reduce(function(a,weighted) {
+		(Math.round(weightedPrices.slice(0,minMaxWindow).reduce(function(a,weighted) {
 			return Math.max(a, weighted.prop.distance/1000);
-		}, 0)*10)/10 + 'km radius';
+		}, 0)*10)/10 || 2.5) + 'km radius';
 		
 	setRentDisplay(+document.querySelector('[name="rent"]').value);
 }
