@@ -294,9 +294,16 @@ function respondToHttpRequest(req, res) {
 			return shortResponse({status:500, msg:'{"reason": "database connection error"}'});
 		}
 		
+		//Should be set to null by nginx.
 		if(req.domain !== null) {
-			log.warn({reqId}, 'API accessor domain not null'); //Should be set to null by nginx.
+			log.warn({reqId}, 'API accessor domain not null');
 			return shortResponse({status:403, msg:'{"reason": "incorrect API accessor"}'});
+		}
+		
+		//Weak csrf check. Probably can be removed if causes troubles… or just skipped if undefined.
+		if(!conf.accessorDomainWhitelist.find(regex=>regex.test(req.headers.referer))) {
+			log.warn({reqId}, 'unknown API referrer');
+			return shortResponse({status:403, msg:'{"reason": "unknown referrer"}'});
 		}
 		
 		const parsedUrl = parseQueryUrl(req.url);
