@@ -235,11 +235,21 @@ DOMContentLoadedPromise.then(function() {
 		});
 	});
 	
+	[].forEach.call(document.querySelectorAll('#step-dots > *'), function(dot, step) {
+		dot.addEventListener('click', setStep.bind(0,step+1));
+	});
+});
+	
+	
+	
+DOMContentLoadedPromise.then(function() {	
 	document.querySelector('[name="rent"]').addEventListener('change', function(evt) {
 		var rent = +evt.target.value;
 		setRentDisplay(rent);
 	});
 });
+
+
 
 Promise.all([
 	DOMContentLoadedPromise,
