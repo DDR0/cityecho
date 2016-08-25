@@ -1452,7 +1452,7 @@ function getAreaRent(params) {
 		where 
 			a.location is not null and
 			a.monthly_rent is not null and
-			1000 >= ST_Distance_Sphere(a.location_indexed, st_geomFromText('point(${parseFloat(around.x)} ${parseFloat(around.y)})')) and #measured in meters
+			2500 >= ST_Distance_Sphere(a.location_indexed, st_geomFromText('point(${parseFloat(around.x)} ${parseFloat(around.y)})')) and #measured in meters
 			b.id = a.id and
 			c.id = a.id
 		order by distance 
