@@ -15,11 +15,16 @@ conf.developmentMode = developmentMode;
 conf.httpPort = 8003;
 conf.webroot = developmentMode ? 'http://localhost:8002' : 'https://cityecho.in';
 conf.accessorDomainWhitelist = [
-	/^https:\/\/cityecho\.in/, 
-	/^https:\/\/cityecho\.ca/, 
-	/^http:\/\/localhost/, 
-	/^http:\/\/24\.85\.31\.226/, 
-	/^http:\/\/174\.6\.132\.180/,
+	/^https?:\/\/cityecho\.in/, 
+	/^https?:\/\/cityecho\.ca/, 
+	/^https?:\/\/localhost/, 
+	/^https?:\/\/24\.85\.31\.226/, 
+	/^https?:\/\/174\.6\.132\.180/,
+	
+	/^https?:\/\/.*?\.craigslist\.ca/, //For the web scraper.
+	/^https?:\/\/renthello\.com/,
+	/^https?:\/\/www\.kijiji\.ca/,
+	/^https?:\/\/www\.padmapper\.com/,
 ];
 
 conf.bunyan = {
