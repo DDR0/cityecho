@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg width="101px" height="119px" viewBox="0 0 101 119" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+    <!-- Generator: sketchtool 39.1 (31720) - http://www.bohemiancoding.com/sketch -->
+    <title>0DB2F7DB-157B-4A3F-A2F3-D24A19EB453B</title>
+    <desc>Created with sketchtool.</desc>
+    <defs>
+        <rect id="path-1" x="39.5329123" y="25.3521127" width="13.5657544" height="19.4478873" rx="6.4"></rect>
+        <mask id="mask-2" maskContentUnits="userSpaceOnUse" maskUnits="objectBoundingBox" x="0" y="0" width="13.5657544" height="19.4478873" fill="white">
+            <use xlink:href="#path-1"></use>
+        </mask>
+    </defs>
+    <g id="Page-1" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="1-mission-statment-copy" transform="translate(-572.000000, -210.000000)" stroke="#FFFFFF">
+            <g id="echopay" transform="translate(512.000000, 71.000000)">
+                <g id="Mouse" transform="translate(110.247343, 198.399289) rotate(-23.000000) translate(-110.247343, -198.399289) translate(63.747343, 138.399289)">
+                    <ellipse id="Oval-17" stroke-width="2.5999999" cx="46.3157895" cy="60" rx="46.3157895" ry="60"></ellipse>
+                    <path d="M80.8421053,39.0803077 C78.2550338,28.1890387 72.7699255,18.947572 65.5555478,12.8729825 M26.5462366,11.8309859 C18.8259958,17.7614763 12.9058545,27.2225605 10.1052632,38.5015754" id="Oval-17" stroke-width="2.27999997"></path>
+                    <path d="M46.3157895,0.845070423 L46.3157895,36.3380282" id="Line" stroke-width="1.6" stroke-linecap="square"></path>
+                    <use id="Rectangle-67" mask="url(#mask-2)" stroke-width="3.2" fill="#FFFFFF" xlink:href="#path-1"></use>
+                </g>
+            </g>
+        </g>
+    </g>
+</svg>

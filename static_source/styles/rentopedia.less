@@ -1,9 +1,11 @@
 @import "_base";
 @import "_sharing_buttons";
 
-@flat-green: #76CDC0;
 @flat-red: #e78382;
 @flat-yellow: #f0ce98;
+@flat-green: #76CDC0;
+@flat-blue: #8ecff1;
+@flat-navy: #1e305d;
 
 @font-reactive-small: 1.4vmin; //1.4vmin is the equivalent of 14px if 100vmin is 1000px. Zeplin pages seem to be ~1024px, so it's reasonable to just divide any px measurement by 10 to convert to a vmin value.
 @font-reactive-medium: 2.4vmin;
@@ -11,12 +13,11 @@
 @font-reactive-huge: 5vmin;
 
 body {
-	height: 100vh;
-	width: 100vw;
-	background: @flat-green;
-	color: white;
+	display: flex;
+	flex-direction: column;
 	font-size: @font-reactive-medium;
 	overflow-x: hidden;
+	background-color: @flat-green;
 }
 
 a, label, button {
@@ -24,12 +25,12 @@ a, label, button {
 }
 
 strong {
-	font-weight: bold;
+	font-weight: @font-weight-heavy;
 }
 
 h1 {
 	font-size: @font-reactive-large;
-	font-weight: bold;
+	font-weight: @font-weight-heavy;
 }
 
 input {
@@ -52,13 +53,42 @@ input[type=number] {
 
 
 
+
+
+
 .line-pane {
 	position: relative;
 	width: 100vmin;
 	height: 100vmin;
 	margin: auto;
+	//background-size: contain;
+}
+
+
+
+.column-holder {
+	display: flex;
+	flex-direction: row;
+}
+.row-holder {
+	display: flex;
+	flex-direction: column;
+}
+
+
+
+#dials-page {
+	background: @flat-green;
+	color: white;
 	background-image: url('/images/background-lines/rent-o-meter.min.svg');
-	background-size: contain;
+	background-size: cover;
+	background-position: middle;
+	height: 87.2vmin; //Knock half the cityecho statement off the bottom of the page to make it look scrollable in landscape mode.
+	
+	.ce-flat-logo {
+		left: 1.9vmin;
+		top: 0.3vmin;
+	}
 }
 
 
@@ -234,6 +264,8 @@ input[type=number] {
 	background-size: 100% 100%;
 	animation: rotating 15s linear infinite;
 	transform-origin: bottom right;
+	
+	pointer-events: none;
 }
 
 #radar-dot {
@@ -242,6 +274,8 @@ input[type=number] {
 	border-radius: 50%;
 	background-color: @flat-yellow;
 	box-shadow: 0 0.2vmin 0.1vmin 0.1vmin rgba(0, 0, 0, 0.25);
+	
+	pointer-events: none;
 }
 
 #radar-interior-shadow {
@@ -260,6 +294,8 @@ input[type=number] {
 	border-radius: 50%;
 	box-shadow: 0 0.2vmin 0.1vmin 0.1vmin rgba(0, 0, 0, 0.25),
 	      inset 0 0.2vmin 0.1vmin 0.1vmin rgba(0, 0, 0, 0.25);
+	      
+	pointer-events: none;
 }
 
 #radar-data {
@@ -272,7 +308,9 @@ input[type=number] {
 	
 	fill: currentColor;
 	font-size: 18px;
-	font-weight: bold;
+	font-weight: @font-weight-heavy;
+	
+	pointer-events: none;
 }
 
 
@@ -292,7 +330,7 @@ input[type=number] {
 	top: 59.6vmin;
 	width: 19.6vmin;
 	text-align: center;
-	font-weight: bold;
+	font-weight: @font-weight-heavy;
 	> .average, > .monthly {
 		font-size: @font-reactive-small;
 	}
@@ -351,7 +389,7 @@ input[type=number] {
 		opacity: 1;
 		@transition-animation: 200ms cubic-bezier(0.645, 0.045, 0.355, 1);
 		transition: top @transition-animation, opacity @transition-animation;
-		font-weight: bold;
+		font-weight: @font-weight-heavy;
 		
 		> * {
 			margin-top: 3.5vmin;
@@ -397,8 +435,8 @@ input[type=number] {
 	&[step="1"] > li:nth-child(1)::after,
 	&[step="2"] > li:nth-child(2)::after,
 	&[step="3"] > li:nth-child(3)::after {
-		content: "•";	
-		cursor: auto;
+		content: "•";
+		cursor: default;	
 	}
 }
 
@@ -488,18 +526,400 @@ input:not(:checked) ~ span {
 
 .ce-flat-logo {
 	position: absolute;
-	font-weight: bold;
-	left: 1.9vmin;
-	top: 0.3vmin;
+	font-weight: @font-weight-heavy;
 	font-size: @font-reactive-huge;
 	text-align: center;
+	&:hover { text-decoration: underline; }
 }
 
 
 
-.pac-container {
-    transform: translateY(~'calc(-180px + -4.9vmin)'); //Try to get the google maps autocomplete on screen.
+//.pac-container {
+//    transform: translateY(~'calc(-180px + -4.9vmin)'); //Try to get the google maps autocomplete on screen.
+//}
+
+
+
+
+
+
+
+#intro-banner {
+	width: 100%;
+	font-size: @font-reactive-medium;
+	background-color: white;
+	color: @flat-green;
+	
+	@padding-side: 4vmin;
+	padding: 3vmin ~'calc( ( 100vw - 100vmin ) / 2 - ( @{padding-side} * 4 ) )' 3vmin ~'calc( ( 100vw - 100vmin ) / 2 - ( @{padding-side} * 2 ) )';
+	
+	> *:nth-child(1) {
+		font-size: @font-reactive-huge;
+		font-weight: @font-weight-heavy;
+		display: block;
+		padding-left: @padding-side;
+	}
+	
+	> *:nth-child(2) {
+		padding-left: ~'calc( @{padding-side} + 10vh )';
+		padding-right: @padding-side;
+		float: right;
+	}
+}
+
+
+	
+em {
+	font-size: @font-reactive-large;
+	font-weight: @font-weight-heavy;
 }
 
 
 
+
+
+
+#property-listing-page {
+	background-color: white;
+	.column-holder {
+		width: 100%;
+		justify-content: center;
+	}
+	.row-holder {
+		width: 50vw;
+		height: 30vmin;
+		color: white;
+		font-weight: @font-weight-bold;
+		position: relative;
+		background-repeat: no-repeat;
+		> * { position: absolute; }
+	}
+}
+
+#property-listing-pane {
+	background-color: @flat-green;
+	background-image: url('/images/flag.svg');
+	background-position: right 3vmin bottom 3vmin;
+	background-size: 15vmin;
+	
+	> * { width: 46.5vmin; }
+	> *:nth-child(1) { top: 2vmin;    right: 0vmin; }
+	> *:nth-child(2) { top: 5.25vmin; right: 0vmin; }
+	> *:nth-child(3) { top: 12vmin;   right: 0vmin; }
+	
+	em {
+		font-size: 4.7vmin;
+	}
+}
+#echopay-pane {
+	background-color: @flat-navy;
+	background-image: url('/images/mouse.svg');
+	background-position: left 5vmin bottom 6vmin;
+	background-size: 10vmin;
+	
+	> *:nth-child(1) { 
+		width: 45vmin;
+		top: 4vmin; 
+		left: 3vmin;
+		letter-spacing: 0.1vmin;
+	}
+	> *:nth-child(2) {
+		top: 8vmin;
+		left: 16.8vmin;
+		letter-spacing: 0.3vmin;
+		em { font-size: 5.8vmin; }
+	}
+}
+
+#renting-evolved-banner {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	height: 10vmin;
+	font-weight: @font-weight-heavy;
+	font-size: @font-reactive-large;
+	> *:nth-child(1) { //blank space
+		flex: 1 1 5vmin;
+		height: 5vmin;
+	}
+	> *:nth-child(2) { //renting
+		color: @flat-navy;
+	}
+	> *:nth-child(3) { //|-----
+		flex: 0 0 35vmin;
+		height: 3vmin;
+		margin: 1vmin;
+		background-image: url('/images/navy-├──.350x30.min.svg');
+		background-size: 100% 100%;
+	}
+	> *:nth-child(4) { //evolved
+		color: @flat-green;
+	}
+	> *:nth-child(5) { //------…
+		flex: 1 1 25vmin;
+		height: 3vmin;
+		margin: 1vmin;
+		margin-right: -1vmin;
+		background-image: url('/images/navy-───.350x30.min.svg');
+		background-size: 100% 100%;
+	}
+}
+
+#property-search-pane {
+	background-color: @flat-blue;
+	text-align: right;
+	letter-spacing: 0.14vmin;
+	background-image: url('/images/circuit.svg');
+	background-position: right 36vmin top 3vmin;
+	background-size: 12vmin;
+	
+	em { 
+		font-size: 4.8vmin;
+		letter-spacing: 0.3vmin;
+	}
+	> * {
+		right: 3vmin;
+		width: 45vmin;
+	}
+	> *:nth-child(1) { 
+		top: 13.5vmin; 
+	}
+	> *:nth-child(2) { 
+		top: 18.75vmin; 
+	}
+	> *:nth-child(3) {
+		top: 21vmin;
+	}
+}
+#roommate-search-pane {
+	background-color: @flat-red;
+	background-image: url('/images/network.svg');
+	background-position: left 3vmin bottom 3vmin;
+	background-size: 12vmin;
+	
+	em { 
+		font-size: 6.4vmin;
+		letter-spacing: 0.3vmin;
+	}
+	> *:nth-child(1) { 
+		top: 3vmin; 
+		left: 5vmin;
+		letter-spacing: 0.1vmin;
+	}
+	> *:nth-child(2) { 
+		top: 6vmin;
+		left: 9vmin;
+	}
+	> *:nth-child(3) {
+		top: 14vmin;
+		left: 32vmin;
+	}
+}
+
+
+
+
+
+
+#text-page {
+	background-color: @flat-navy;
+	color: white;
+	em { color: @flat-green; }
+	align-items: center;
+	> p { margin: 0 11vmin 5.5vmin 11vmin }
+}
+
+#echo-the-movement-header {
+	position: relative;
+	height: 32vmin;
+	display: block;
+	width: 100vmin;
+	font-size: 4.8vmin;
+	em { 
+		font-size: 7.2vmin;
+		color: white;
+	}
+	> * {
+		display: block;
+		position: absolute;
+	}
+	> *:nth-child(1) {
+		top: 3vmin;
+		left: 9vmin;
+	}
+	> *:nth-child(2) {
+		top: 11vmin;
+		left: 43vmin;
+	}
+	> *:nth-child(3) {
+		top: 20vmin;
+		left: 9vmin;
+	}
+}
+
+
+
+
+
+
+#message-us-page {
+	color: @flat-green;
+	background-color: white;
+	padding: 2.5vmin 5vmin;
+	background-color: white;
+	
+	> .row-holder {
+		flex: 1 1 35vmin;
+		margin: 2.5vmin 5vmin;
+	}
+	> .row-holder:nth-child(2) {
+		margin-top: 6vmin;
+	}
+	
+	input, textarea {
+		color: @text-dark;
+		&::-webkit-input-placeholder { opacity: 1; color: @text-grey; }
+		&:-ms-input-placeholder      { opacity: 1; color: @text-grey; }
+		&::-moz-placeholder          { opacity: 1; color: @text-grey; }
+		&:placeholder-shown          { opacity: 1; color: @text-grey; }
+		border: 1px solid @flat-green;
+		border-radius: 0.8vmin;
+		margin: 0.6vmin 0;
+		padding: 1vmin 2vmin;
+		font-size: @font-reactive-medium * 0.75;
+		max-width: 50vmin;
+	}
+	
+	textarea {
+		height: 10vmin;
+	}
+	
+	button {
+		color: white;
+		background-color: @flat-green;
+		font-size: @font-reactive-medium * 0.75;
+		border: 0px solid black;
+		border-radius: 1000px;
+		width: 8.5vmin;
+		height: 3.1vmin;
+		margin-top: 1vmin;
+	}
+	
+	li {
+		font-size: @font-reactive-medium * 0.75;
+		margin: 2vmin 0;
+	}
+	
+	a:hover {
+		text-decoration: underline;
+	}
+}
+
+
+
+
+
+
+
+.xywh(@x; @y; @w; @h) {
+	display: block;
+	position: absolute;
+	top: @y / 10.24vmin;
+	//This produces weird results sometimes, probably because everything's left-aligned and we want to base the expansion around the center-line. 
+	//left: ~'calc( ( 25vw + 75vmin ) * ( @{x} / 1024 - 0.5) + 50vw )'; //margin, ± x from middle
+	left: ~'calc( ( 100vw - 100vmin ) / 2 + @{x}vmin / 10.24 )';
+	width: @w * (1000 / 1024) / 10vmin;
+	height: @h * (1000 / 1024) / 10vmin;
+}
+
+.feature-page {
+	height: 100vmin;
+	width: 100%;
+	position: relative;
+	color: white;
+	
+	.icon, .line-group {
+		background-repeat: no-repeat;
+		background-size: contain;
+		background-position: center;
+	}
+	
+	.problem > img { width: 100%; }
+	a:hover * { text-decoration: underline; }
+	h2 { letter-spacing: 0.1vmin; line-height: 1.25; }
+	h2, h2 em { font-size: @font-reactive-huge; }
+	h2, h2 span { display: block; clear: both; }
+	.solution { text-align: justify; }
+	.ce-flat-logo { top: 91.21vmin; left: 90.33vmin; }
+}
+
+#blockwatch-page {
+	background-color: @flat-green;
+	.problem { .xywh(56,206,378,255); }
+	.icon { .xywh(570,245,250,250); background-image: url('/images/flag.svg'); }
+	h2 { .xywh(502,582,452,132); }
+	h2 span { float: right; }
+	.solution { .xywh(384,734,606,132); }
+	.line-group-1 { .xywh(448,360,112,3); background-image: url('/images/background-lines/white-112x3.min.svg'); }
+	.line-group-2 { .xywh(829,359,142,216); background-image: url('/images/background-lines/white-L-1.svg'); }
+}
+#search-assistant-page {
+	background-color: @flat-blue;
+	.problem { .xywh(530,209,461,269); }
+	.icon { .xywh(152,262,250,250); background-image: url('/images/circuit.svg'); }
+	h2 { .xywh(62,653,556,120); }
+	h2 span { float: left; }
+	.solution { .xywh(62,785,635,132); }
+	.line-group-1 { .xywh(420,359,96,3); background-image: url('/images/background-lines/white-96x3.min.svg'); }
+	.line-group-2 { .xywh(76,359,142,216); background-image: url('/images/background-lines/white-L-2.svg'); }
+}
+#rentopedia-page {
+	background-color: @flat-green;
+	.problem { .xywh(33,102,473,273); }
+	.icon { .xywh(207,444,329,235); background-image: url('/images/rentometer-icon.svg'); }
+	h2 { .xywh(445,572,509,120); }
+	h2 span { float: right; }
+	.solution { .xywh(309,728,645,165); }
+	.line-group-1 { .xywh(93,391,119,255); background-image: url('/images/background-lines/white-L-3.svg'); }
+	.line-group-2 { .xywh(529,600,128,74); background-image: url('/images/background-lines/white-T-3.svg'); }
+}
+#roommate-hub-page {
+	background-color: @flat-red;
+	.problem { .xywh(556,119,371,452); }
+	.icon { .xywh(160,220,250,250); background-image: url('/images/network.svg'); }
+	h2 { .xywh(70,571,566,120); }
+	h2 span { float: left; }
+	.solution { .xywh(70,705,672,99); }
+	.line-group-1 { .xywh(432,364,112,3); background-image: url('/images/background-lines/white-112x3.min.svg'); }
+	.line-group-2 { .xywh(93,364,91,186); background-image: url('/images/background-lines/white-T-4.svg'); }
+}
+#payment-assistant-page {
+	background-color: @flat-navy;
+	.problem { .xywh(53,163,460,268); }
+	.icon { .xywh(680,295,175,175); background-image: url('/images/echopay-icon-white.min.svg'); }
+	h2 { .xywh(336,587,612,120); }
+	h2 span { float: right; }
+	.solution { .xywh(246,727,700,165); }
+	.line-group-1 { .xywh(523,220,251,69); background-image: url('/images/background-lines/white-L-5.svg'); }
+	.line-group-2 { .xywh(737,480,121,96); background-image: url('/images/background-lines/white-T-5.svg'); }
+}
+#future-listing-page {
+	background-color: @flat-blue;
+	.problem { .xywh(52,116,385,459); }
+	.icon { .xywh(580,240,250,250); background-image: url('/images/circuit.svg'); }
+	h2 { .xywh(307,607,647,132); }
+	h2 span { float: right; }
+	.solution { .xywh(244,756,710,132); }
+	.line-group-1 { .xywh(455,378,112,3); background-image: url('/images/background-lines/white-112x3.min.svg'); }
+	.line-group-2 { .xywh(842,378,90,213); background-image: url('/images/background-lines/white-T-6.svg'); }
+}
+#payment-tracker-page {
+	background-color: @flat-navy;
+	.problem { .xywh(584,130,377,450); }
+	.icon { .xywh(165,259,263,273); background-image: url('/images/echopay-icon-white.min.svg'); }
+	h2 { .xywh(69,630,560,132); }
+	h2 span { float: left; }
+	.solution { .xywh(69,776,656,165); }
+	.line-group-1 { .xywh(448,393,120,3); background-image: url('/images/background-lines/white-120x3.min.svg'); }
+	.line-group-2 { .xywh(83,407,91,186); background-image: url('/images/background-lines/white-T-4.svg'); }
+}

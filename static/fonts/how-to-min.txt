@@ -1,0 +1,4 @@
+To min a font:
+- Open the master font (Avenir Next.ttc) in FontForge.
+- Select the glyphs you want to keep, and then invert that selection.
+- Create the .min.woff file for the glyph set you used.

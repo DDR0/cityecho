@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Created with Inkscape (http://www.inkscape.org/) -->
+
+<svg
+   xmlns:dc="http://purl.org/dc/elements/1.1/"
+   xmlns:cc="http://creativecommons.org/ns#"
+   xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+   xmlns:svg="http://www.w3.org/2000/svg"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   width="100"
+   height="80"
+   id="svg5574"
+   version="1.1"
+   inkscape:version="0.48.5 r10040"
+   sodipodi:docname="rentometer-icon.svg">
+  <defs
+     id="defs5576" />
+  <sodipodi:namedview
+     id="base"
+     pagecolor="#ffffff"
+     bordercolor="#666666"
+     borderopacity="1.0"
+     inkscape:pageopacity="0.0"
+     inkscape:pageshadow="2"
+     inkscape:zoom="7.7781746"
+     inkscape:cx="3.7320029"
+     inkscape:cy="43.920235"
+     inkscape:current-layer="layer1"
+     showgrid="true"
+     inkscape:document-units="px"
+     inkscape:grid-bbox="true"
+     showguides="true"
+     inkscape:guide-bbox="true"
+     inkscape:window-width="1956"
+     inkscape:window-height="1158"
+     inkscape:window-x="725"
+     inkscape:window-y="444"
+     inkscape:window-maximized="0">
+    <inkscape:grid
+       type="xygrid"
+       id="grid5582"
+       empspacing="5"
+       visible="true"
+       enabled="true"
+       snapvisiblegridlinesonly="true" />
+    <sodipodi:guide
+       orientation="0,1"
+       position="50,30"
+       id="guide6094" />
+  </sodipodi:namedview>
+  <metadata
+     id="metadata5579">
+    <rdf:RDF>
+      <cc:Work
+         rdf:about="">
+        <dc:format>image/svg+xml</dc:format>
+        <dc:type
+           rdf:resource="http://purl.org/dc/dcmitype/StillImage" />
+        <dc:title />
+      </cc:Work>
+    </rdf:RDF>
+  </metadata>
+  <g
+     id="layer1"
+     inkscape:label="Layer 1"
+     inkscape:groupmode="layer"
+     transform="translate(0,16)">
+    <path
+       sodipodi:type="arc"
+       style="fill:none;stroke:#e78382;stroke-width:7.50054884000000044;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-opacity:1;stroke-dasharray:none"
+       id="path5584"
+       sodipodi:cx="52.5"
+       sodipodi:cy="52.5"
+       sodipodi:rx="42.5"
+       sodipodi:ry="42.5"
+       d="M 13.766353,69.991558 C 4.1060324,48.599556 13.616439,23.426674 35.008442,13.766353 56.400444,4.1060324 81.573326,13.616439 91.233647,35.008442 c 5.004285,11.081587 5.022514,23.775889 0.05007,34.871803"
+       transform="matrix(0.99988123,0,0,0.99997242,-2.4885338,-17.489443)"
+       sodipodi:start="2.7174209"
+       sodipodi:end="6.7044851"
+       sodipodi:open="true" />
+    <path
+       sodipodi:type="arc"
+       style="fill:#e78382;fill-opacity:1;stroke:none"
+       id="path6096"
+       sodipodi:cx="50"
+       sodipodi:cy="70"
+       sodipodi:rx="10"
+       sodipodi:ry="10"
+       d="m 60,70 c 0,5.522847 -4.477153,10 -10,10 -5.522847,0 -10,-4.477153 -10,-10 0,-5.522847 4.477153,-10 10,-10 5.522847,0 10,4.477153 10,10 z"
+       transform="translate(0,-21.02852)" />
+    <path
+       style="fill:#e78382;fill-opacity:1;stroke:none"
+       d="m 50,13.97148 5,30 -10,0 z"
+       id="path6098"
+       inkscape:connector-curvature="0" />
+  </g>
+</svg>

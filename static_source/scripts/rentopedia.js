@@ -248,7 +248,13 @@ Promise.all([
 	GoogleMapLoadedPromise,
 ]).then(function() {
 	var streetAddressSearchInput = document.querySelector('#address');
-	var streetAddressAutocomplete = new google.maps.places.Autocomplete(streetAddressSearchInput, { types: ['address'] });
+	var streetAddressAutocomplete = new google.maps.places.Autocomplete(streetAddressSearchInput, { 
+		types: ['address'], 
+		componentRestrictions: {country: 'ca'},
+		bounds: new google.maps.LatLngBounds(
+			new google.maps.LatLng(-33.8902, 151.1759),
+			new google.maps.LatLng(-33.8474, 151.2631) ),
+	});
 	streetAddressAutocomplete.addListener('place_changed', function() {
 		otherPositionRequested = true;
 		
@@ -355,8 +361,8 @@ function recomputeMeter() {
 	
 	var numberOfRentals = Math.min(minMaxWindow, weightedPrices.length);
 	document.querySelector('#number-of-similar-rentals').textContent = numberOfRentals === 1 ? 
-		'1 similar rental' :
-		(numberOfRentals || 'no') + ' similar rentals';
+		'1 similar rented' :
+		(numberOfRentals || 'no') + ' similar rented';
 	
 	document.querySelector('#search-radius').textContent =
 		(Math.round(weightedPrices.slice(0,minMaxWindow).reduce(function(a,weighted) {
@@ -577,23 +583,25 @@ GoogleMapLoadedPromise.then(function() {
 		zoom: 14,
 		center: userPosition,
 		disableDefaultUI: true,
+		draggable: false,
+		scrollwheel: false,
 		styles: [{
 			featureType: 'all',
 			stylers: [
-			{ saturation: -80 }
+				{ saturation: -80 }
 			]
 		},{
 			featureType: 'road.arterial',
 			elementType: 'geometry',
 			stylers: [
-			{ hue: '#00ffee' },
-			{ saturation: 50 }
+				{ hue: '#00ffee' },
+				{ saturation: 50 }
 			]
 		},{
 			featureType: 'poi.business',
 			elementType: 'labels',
 			stylers: [
-			{ visibility: 'off' }
+				{ visibility: 'off' }
 			]
 		}]
 	});
