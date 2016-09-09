@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Scraper
-// @namespace    http://cityecho.in/
-// @version      10
+// @namespace    http://cityecho.ca/
+// @version      11
 // @description  try to take over the world!
 // @author       DDR
 // @match        http://24.86.8.8:8002/*
@@ -316,7 +316,7 @@ function scrape(initOutput) { //If init output, use that list instead of the cur
 		extractedData.key = 'kYquo Q1LV kGPttb_a1fCqal';
 		
 		
-		return upload('https://cityecho.in/api/0.1/create3rdPartyListing', extractedData)
+		return upload('https://cityecho.ca/api/0.1/create3rdPartyListing', extractedData)
 		// return upload('http://24.86.8.8:8002/api/0.1/create3rdPartyListing', extractedData)
 		.then(function(r) {
 			if(!r.id && !r.exists) { return; }
