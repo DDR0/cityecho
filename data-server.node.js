@@ -1187,7 +1187,7 @@ function deletePropertySearch(params, auth) {
 
 
 function sendTestEmail(params, auth) {
-	return sendEmail('info+test@cityecho.ca', {
+	return sendEmail('info+test@cityecho.ca', 'test email', {
 		body: {
 			intro: 'Welcome to Cityecho!',
 			action: {
@@ -1205,13 +1205,13 @@ function sendTestEmail(params, auth) {
 
 
 
-//Note: The results of this function .then shouldn't probably be sent to the browser.
-function sendEmail(destinationAddress, messageConfig) {
+function sendEmail(destinationAddress, header, messageConfig) {
 	messageConfig.body.name = messageConfig.body.name || destinationAddress;
+	if(typeof header !== 'string') { throw new Error('header must be string'); }
 	
 	return new Promise((resolve, reject)=>{
 		if(conf.developmentMode) {
-			log.warn('dev mode on, not sending email:', '\n'+mailGenerator.generatePlaintext(messageConfig));
+			log.warn('dev mode on, not sending email', header+'\n\n'+mailGenerator.generatePlaintext(messageConfig));
 			resolve({});
 		} else {
 			ses.sendEmail({
@@ -1234,7 +1234,7 @@ function sendEmail(destinationAddress, messageConfig) {
 						}
 					},
 					Subject: {
-						Data: 'cityecho test welcome',
+						Data: messageConfig.header.subject,
 						Charset: 'utf-8'
 					}
 				},
@@ -1265,7 +1265,7 @@ function sendEmailVerification(params, auth) {
 			email: assertTruthy(res[0].email), 
 			id: auth.id,
 		})
-		.then(token => sendEmail(res[0].email, {
+		.then(token => sendEmail(res[0].email, 'Cityecho Registration', {
 			body: {
 				intro: 'Welcome to Cityecho!',
 				action: {
@@ -1490,9 +1490,9 @@ function registerRentOPediaEmail(params) {
 
 
 function sendUsAMessage(params) {
-	return sendEmail('info+rentopedia-contact@cityecho.ca', {
+	return sendEmail('info+rentopedia-contact@cityecho.ca', 'website contact-us message', {
 		body: {
-			title: 'website contact-us email',
+			title: ' ',
 			greeting: ' ',
 			intro: [`${params.name} has sent CityEcho a message from ${params.url}.`, params.message],
 			action: {
@@ -1502,7 +1502,7 @@ function sendUsAMessage(params) {
 					link: 'mailto:'+params.address,
 				}
 			},
-			signature: 'Yours',
+			signature: 'Automatically yours',
 			product: { name: 'the Cityecho server' },
 		}
 	});
