@@ -302,7 +302,7 @@ function respondToHttpRequest(req, res) {
 		
 		//Weak csrf check. Probably can be removed if causes troubles… or just skipped if undefined.
 		if(!conf.accessorDomainWhitelist.find(regex=>regex.test(req.headers.referer))) {
-			log.warn({reqId}, 'unknown API referrer');
+			log.warn({reqId}, `unknown API referrer ${req.headers.referer}`);
 			return shortResponse({status:403, msg:'{"reason": "unknown referrer"}'});
 		}
 		
@@ -564,6 +564,10 @@ const actions = Object.freeze({
 	
 	registerRentOPediaEmail: {
 		POST: {authed:false, action:registerRentOPediaEmail},
+	},
+	
+	sendUsAMessage: {
+		POST: {authed:false, action:sendUsAMessage},
 	},
 		
 });
@@ -1205,49 +1209,47 @@ function sendTestEmail(params, auth) {
 function sendEmail(destinationAddress, messageConfig) {
 	messageConfig.body.name = messageConfig.body.name || destinationAddress;
 	
-	if(conf.developmentMode) { 
-		return Promise.resolve({
-			to: destinationAddress,
-			mail: mailGenerator.generatePlaintext(messageConfig),
-			reasonNotSent: 'development mode enabled',
-		}); 
-	}
-	
 	return new Promise((resolve, reject)=>{
-		ses.sendEmail({
-			Destination: {
-				ToAddresses: [
-					'info@cityecho.ca',
-					//'bounce@simulator.amazonses.com',
-				],
-			},
-			Message: {
-				Body: {
-					Html: { //use mailgen to make these
-						Data: mailGenerator.generate(messageConfig),
-						Charset: 'utf-8',
+		if(conf.developmentMode) {
+			log.warn('dev mode on, not sending email:', '\n'+mailGenerator.generatePlaintext(messageConfig));
+			resolve({});
+		} else {
+			ses.sendEmail({
+				Destination: {
+					ToAddresses: [
+						destinationAddress,
+						//'info@cityecho.ca',
+						//'bounce@simulator.amazonses.com',
+					],
+				},
+				Message: {
+					Body: {
+						Html: { //use mailgen to make these
+							Data: mailGenerator.generate(messageConfig),
+							Charset: 'utf-8',
+						},
+						Text: {
+							Data: mailGenerator.generatePlaintext(messageConfig),
+							Charset: 'utf-8'
+						}
 					},
-					Text: {
-						Data: mailGenerator.generatePlaintext(messageConfig),
+					Subject: {
+						Data: 'cityecho test welcome',
 						Charset: 'utf-8'
 					}
 				},
-				Subject: {
-					Data: 'cityecho test welcome',
-					Charset: 'utf-8'
+				Source: 'info@cityecho.ca',
+				ReturnPath: 'info@cityecho.ca', //TODO: Why is this emailing me complaints but not bounces at my personal address? Maybe if we go through Simple Notification Service we can automate the queue that way.
+			}, function(err, data) {
+				if (err) { 
+					log.error('email', err, err.stack); 
+					reject('Server could not send email.');
 				}
-			},
-			Source: 'info@cityecho.ca',
-			ReturnPath: 'info@cityecho.ca', //TODO: Why is this emailing me complaints but not bounces at my personal address? Maybe if we go through Simple Notification Service we can automate the queue that way.
-		}, function(err, data) {
-			if (err) { 
-				log.error('email', err, err.stack); 
-				reject('Server could not send email.');
-			}
-			
-			log.info('email', err, data);
-			resolve({err, data, v:11});
-		});
+				
+				log.info('email', data);
+				resolve({});
+			});
+		}
 	});
 }
 
@@ -1280,6 +1282,7 @@ function sendEmailVerification(params, auth) {
 	);
 }
 
+//Called when someone clicks the link in their activation email.
 function verifyUserEmail(params) {
 	//TODO: This function could really, really stand to be tested.
 	log.info(params, 'verify params');
@@ -1482,4 +1485,25 @@ function registerRentOPediaEmail(params) {
 		}
 	})
 	.then(()=>({}));
+}
+
+
+
+function sendUsAMessage(params) {
+	return sendEmail('info+rentopedia-contact@cityecho.ca', {
+		body: {
+			title: 'website contact-us email',
+			greeting: ' ',
+			intro: [`${params.name} has sent CityEcho a message from ${params.url}.`, params.message],
+			action: {
+				button: {
+					color: '#76CDC0',
+					text: 'reply to '+params.address,
+					link: 'mailto:'+params.address,
+				}
+			},
+			signature: 'Yours',
+			product: { name: 'the Cityecho server' },
+		}
+	});
 }

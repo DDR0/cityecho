@@ -33,9 +33,9 @@ server {
 
 #8003 reserved for CE data node server
 
-#Upgrade incoming HTTP requests from AWS ELB.
+#Upgrade incoming HTTP requests from AWS ELB to HTTPS requests, and redirect to the .ca domain from the .in domain.
 server {
    listen 8004 default_server;
-   server_name cityecho.in;
+   server_name cityecho.ca;
    rewrite ^ https://$server_name$request_uri? permanent;
 }

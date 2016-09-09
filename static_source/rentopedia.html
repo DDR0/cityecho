@@ -6,6 +6,7 @@ ${file('_head_fields.html')}
 		
 		<link rel="stylesheet" type="text/css" href="/styles/rentopedia.css">
 		<script src="/scripts/rentopedia.js"></script>
+		<script async defer src="/scripts/footer.js"></script>
 		
 		<meta property="og:url" content="https://cityecho.in/rentopedia"/>
 		<meta property="og:title" content="Rentopedia"/>
@@ -249,32 +250,6 @@ ${file('_sharing_buttons.html')}
 		
 		
 		
-		
-		<div id="message-us-page" class="column-holder">
-			<div class="row-holder">
-				<h2>leave us a message</h2>
-				<input placeholder="your name">
-				<input placeholder="your email">
-				<textarea placeholder="your message"></textarea>
-				<button>send</button>
-			</div>
-			
-			<div class="row-holder">
-				<h3><em>cityecho.</em></h3>
-				<ul>
-					<li><a href="/about-us">about us</a></li>
-					<li><a href="/how-it-works">how it works</a></li>
-					<li><a href="/privacy">privacy</a></li>
-					<li><a href="/terms-and-conditions">terms &amp; conditions</a></li>
-				</ul>
-			</div>
-		</div>
-		
-		
-		
-		
-		
-		
 		<div id="blockwatch-page" class="feature-page">
 			<span class="icon"></span>
 			<picture class="problem">
@@ -430,6 +405,35 @@ ${file('_sharing_buttons.html')}
 			<a class="ce-flat-logo" href="/">cE</a>
 			<span class="line-group line-group-1"></span>
 			<span class="line-group line-group-2"></span>
+		</div>
+		
+		
+		
+		
+		
+		
+		
+		<div id="footer" class="column-holder">
+			<div class="row-holder">
+				<h2>leave us a message</h2>
+				<input id="footer-email-name" placeholder="your name" disabled>
+				<input id="footer-email-address" placeholder="your email" disabled>
+				<textarea id="footer-email-message" placeholder="your message" disabled></textarea>
+				<span>
+					<button id="footer-email-send" disabled>send</button>
+					<span id="footer-email-feedback"></span>
+				</span>
+			</div>
+			
+			<div class="row-holder">
+				<h3><em>cityecho.</em></h3>
+				<ul>
+					<li><a href="/about-us">about us</a></li>
+					<li><a href="/how-it-works">how it works</a></li>
+					<li><a href="/privacy">privacy</a></li>
+					<li><a href="/terms-and-conditions">terms &amp; conditions</a></li>
+				</ul>
+			</div>
 		</div>
 		
 		

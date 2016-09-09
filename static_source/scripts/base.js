@@ -73,6 +73,14 @@ function debounce(wait, func, immediate) {
 
 
 
+function wait(ms) {
+	return new Promise(function(resolve) {
+		window.setTimeout(resolve, ms);
+	});
+}
+
+
+
 function parseQueryUrl(url) {
 	url = url || location.href;
 	var url_parts = url.split('?');

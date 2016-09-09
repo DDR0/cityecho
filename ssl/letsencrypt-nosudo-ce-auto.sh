@@ -34,21 +34,18 @@ cd letsencrypt-nosudo-files
 	ln -s ce-key user.key
 	
 	#cityecho.ca is currently not SSL-enabled.
-	# #ce.ca
-	# echo -e "\n\n\nNow to sign the keys for the two domains, cityecho.in and cityecho.ca."
-	# echo -e "(KEY 1/2) LINKED USER.KEY TO CE-KEY, YOUR PRIVATE KEY. (YOU MAY RUN THE PROMPTED COMMANDS UNMODIFIED.)"
-	# echo -e "STEP 4: PLACE THE RESPONSE IN ssl-certificate-acme-challenge-response.txt (THE CONTENTS OF r.wfile.write(…)) ON THE SERVER."
-	# read -p "Got that?"
-	# echo
-	# python ../letsencrypt-nosudo/sign_csr.py --email robertsdavidddr@gmail.com --public-key ce-key.pub domain.ca.csr > signed.ca.crt
-	# cp "domain.key" "domain.ca.key"
-	
-	#ce.in
-	echo -e "\x1b[94m\n\n\n(KEY 2/2) LINKED USER.KEY TO CE-KEY, YOUR PRIVATE KEY. (YOU MAY RUN THE PROMPTED COMMANDS UNMODIFIED.)\x1b[39m"
+	echo -e "\x1b[94m\n\n\n(KEY 1/2) LINKED USER.KEY TO CE-KEY, YOUR PRIVATE KEY. (YOU MAY RUN THE PROMPTED COMMANDS UNMODIFIED.)\x1b[39m"
 	echo -e "\x1b[94mSTEP 4: PLACE THE RESPONSE PAYLOAD (THE CONTENTS OF r.wfile.write(…)) IN ssl-certificate-acme-challenge-response.txt ON THE SERVER. I.E.; DON'T ACTUALLY RUN THE PYTHON COMMAND.\x1b[39m"
-	python ../letsencrypt-nosudo/sign_csr.py --email robertsdavidddr@gmail.com --public-key ce-key.pub domain.in.csr > signed.in.crt
-	mv domain.key domain.in.key
+	python ../letsencrypt-nosudo/sign_csr.py --email robertsdavidddr@gmail.com --public-key ce-key.pub domain.ca.csr > signed.ca.crt
+	mv domain.key domain.ca.key
 	rm user.key
+	
+	#ce.in is currently not SSL-enabled
+	# echo -e "\x1b[94m\n\n\n(KEY 2/2) LINKED USER.KEY TO CE-KEY, YOUR PRIVATE KEY. (YOU MAY RUN THE PROMPTED COMMANDS UNMODIFIED.)\x1b[39m"
+	# echo -e "\x1b[94mSTEP 4: PLACE THE RESPONSE PAYLOAD (THE CONTENTS OF r.wfile.write(…)) IN ssl-certificate-acme-challenge-response.txt ON THE SERVER. I.E.; DON'T ACTUALLY RUN THE PYTHON COMMAND.\x1b[39m"
+	# python ../letsencrypt-nosudo/sign_csr.py --email robertsdavidddr@gmail.com --public-key ce-key.pub domain.in.csr > signed.in.crt
+	# mv domain.key domain.in.key
+	# rm user.key
 	
 cd "../"
 echo
