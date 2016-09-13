@@ -522,13 +522,12 @@ function parseJsonOrElse(json, fallback) {
 
 
 
-	//Returns an Array of elements listened to.
+	//Returns an Array of elements listened to. Chainable.
 	ce.base.addEventHandlersOn = function(selector, eventName, eventHandler) {
-		return [].map.call(document.querySelectorAll(selector), function(targetElement) {
-			var boundHandler = eventHandler.bind(0,targetElement);
-			targetElement.addEventListener(eventName, boundHandler);
-			return [targetElement, eventName, boundHandler];
+		[].forEach.call(document.querySelectorAll(selector), function(targetElement) {
+			targetElement.addEventListener(eventName, eventHandler);
 		});
+		return ce.base.addEventHandlersOn;
 	};
 	
 	

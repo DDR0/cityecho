@@ -523,16 +523,18 @@ DOMContentLoadedPromise.then(function() {
 
 
 DOMContentLoadedPromise.then(function() {
-	document.querySelector('#toggle-menu').addEventListener('click', function() { 
-		this.classList.toggle('expanded'); 
-	});
+	ce.base.addEventHandlersOn
 	
-	document.querySelector('#toggle-menu-click-away').addEventListener('click', function(event) {
-		document.querySelector('#toggle-menu').classList.remove('expanded');
-	});
+	('.toggle-menu', 'click', function(event) { 
+		event.target.classList.toggle('expanded'); 
+	})
 	
-	ce.base.addEventHandlersOn('.create-account', 'click', function(elem) {
-		document.querySelector('#toggle-menu').classList.remove('expanded');
+	('.toggle-menu-click-away', 'click', function(event) {
+		document.querySelector('.toggle-menu.expanded').classList.remove('expanded');
+	})
+	
+	('.create-account', 'click', function(elem) {
+		document.querySelector('.toggle-menu.expanded').classList.remove('expanded');
 		ce.base.modal({
 			title: 'Create New Account',
 			body: [
@@ -545,10 +547,10 @@ DOMContentLoadedPromise.then(function() {
 				modal.querySelector('.password').value
 			);
 		});
-	});
+	})
 	
-	ce.base.addEventHandlersOn('.log-in', 'click', function(elem) {
-		document.querySelector('#toggle-menu').classList.remove('expanded');
+	('.log-in', 'click', function(elem) {
+		document.querySelector('.toggle-menu.expanded').classList.remove('expanded');
 		ce.base.modal({
 			title: 'Log In',
 			body: [
@@ -561,10 +563,10 @@ DOMContentLoadedPromise.then(function() {
 				modal.querySelector('.password').value
 			);
 		});
-	});
+	})
 	
-	ce.base.addEventHandlersOn('.log-out', 'click', function(elem) {
-		document.querySelector('#toggle-menu').classList.remove('expanded');
+	('.log-out', 'click', function(elem) {
+		document.querySelector('.toggle-menu.expanded').classList.remove('expanded');
 		ce.auth.fetchLogout();
 	});
 });
@@ -646,4 +648,97 @@ window.addEventListener('resize', function() {
 	//Explicitly pan to center first, because recomputeMeter will not reset the center and zoom of the map if there are no found results.
 	googleMap.panTo({ lng:searchCenter.x, lat:searchCenter.y });
 	recomputeMeter();
+});
+
+
+
+//Make header menu change visibility and colours as we scroll.
+DOMContentLoadedPromise.then(function() {
+	var header = document.querySelector('#scrolling-menu-bar');
+	var menuButton = header.querySelector('.toggle-menu');
+	
+	requestAnimationFrame(function() { //Don't animate the first transition.
+		header.style.transition = "background-color 200ms linear, opacity 200ms linear";
+	});
+	
+	window.addEventListener('scroll', styleHeaderBar); 
+	window.addEventListener('resize', styleHeaderBar); 
+	styleHeaderBar();
+	
+	var previousActiveSection;
+	function styleHeaderBar(event) {
+		var headerHeight = header.getBoundingClientRect().bottom;
+		
+		var sections = document.querySelectorAll('#dials-page, #intro-banner, #property-listing-page, #text-page, .feature-page');
+		sections = [].slice.call(sections).reverse();
+		var activeSection = sections.find(function(elem, i) { 
+			return elem.getBoundingClientRect().top < headerHeight; 
+		});
+		
+		if(previousActiveSection === activeSection) { return; }
+		previousActiveSection = activeSection;
+		console.log(activeSection);
+		
+		switch(activeSection.id) {
+			case 'dials-page': 
+				header.style.color = header.style.borderColor = '#1e305d';
+				header.style.backgroundColor = getComputedStyle(activeSection).backgroundColor;
+				header.style.opacity = 0;
+				header.style.pointerEvents = 'none';
+				menuButton.style.backgroundColor = '#1e305d';
+			break;
+			case 'intro-banner': 
+			case 'property-listing-page': 
+				header.style.color = header.style.borderColor = '#1e305d';
+				header.style.backgroundColor = 'white';
+				header.style.opacity = 1;
+				header.style.pointerEvents = 'auto';
+				menuButton.style.backgroundColor = '#1e305d';
+			break;
+			default:
+				header.style.color = header.style.borderColor = 'white';
+				header.style.backgroundColor = getComputedStyle(activeSection).backgroundColor;
+				header.style.opacity = 1;
+				header.style.pointerEvents = 'auto';
+				menuButton.style.backgroundColor = getComputedStyle(activeSection).backgroundColor; //If set to 'transparent', the icon is blurry in Chrome 53.
+		}
+	}
+});
+
+
+
+DOMContentLoadedPromise.then(function() {
+	var signUp = document.querySelector('#scrolling-menu-bar .email-sign-up'); //registerNewsletterEmail
+	var email = document.querySelector('#scrolling-menu-bar input[type="email"]');
+	email.removeAttribute('disabled');
+	email.setAttribute('type', 'email');
+	
+	signUp.addEventListener('click', registerEmail);
+	email.addEventListener('keydown', function(event) { event.keyCode === 13 && registerEmail(); });
+	
+	var hasRegisteredEmail = false;
+	function registerEmail() {
+		if(hasRegisteredEmail) { return; }
+		
+		if(!email.value) { 
+			email.setAttribute('placeholder', "you@example.com");
+			email.focus();
+			return;
+		}
+		
+		hasRegisteredEmail = true;
+		email.style.borderWidth = 0;
+		signUp.style.opacity = 0;
+		
+		getJsonPromise('post', '/api/0.1/registerNewsletterEmail', {email: email.value})
+		.then(function() {
+			email.value = 'Thank you!';
+		})
+		.catch(function() {
+			email.value = 'Something went wrong. :(';
+		});
+		email.setAttribute('disabled', '');
+		email.setAttribute('type', 'text');
+		email.value = 'working…';
+	}
 });

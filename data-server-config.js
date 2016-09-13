@@ -20,6 +20,7 @@ conf.accessorDomainWhitelist = [
 	/^https?:\/\/localhost/, 
 	/^https?:\/\/24\.85\.31\.226/, 
 	/^https?:\/\/174\.6\.132\.180/,
+	/^https?:\/\/24\.86\.8\.8/,
 	
 	/^https?:\/\/.*?\.craigslist\.ca/, //For the web scraper.
 	/^https?:\/\/renthello\.com/,

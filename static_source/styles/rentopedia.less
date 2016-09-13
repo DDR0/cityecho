@@ -50,6 +50,11 @@ input[type=number]::-webkit-outer-spin-button {
 input[type=number] {
     -moz-appearance:textfield;
 }
+	
+em {
+	font-size: 3vmin;
+	font-weight: @font-weight-heavy;
+}
 
 
 
@@ -126,14 +131,16 @@ input[type=number] {
 	.no-outline;
 }
 
-#toggle-menu {
+.toggle-menu {
 	.no-outline;
 	margin-right: 1.5vmin;
 	width: 3.5vmin;
 	height: 3.5vmin;
 	background-image: url('/images/icons/hamburger-menu.min.svg');
 	background-origin: border-box;
-	background-size: cover;
+	background-size: ~'calc(100% + 2px)';
+	background-position: -1px;
+	background-repeat: none;
 	border-radius: 50%;
 	color: transparent;
 	border: 0 solid white;
@@ -147,7 +154,7 @@ input[type=number] {
 	}
 }
 
-#toggle-menu-click-away {
+.toggle-menu-click-away {
 	position: fixed;
 	top: 0;
 	left: 0;
@@ -156,16 +163,13 @@ input[type=number] {
 	z-index: @z-menu-click-away;
 }
 
-#toggle-menu:not(.expanded) ~ #toggle-menu-click-away {
+.toggle-menu:not(.expanded) ~ .toggle-menu-click-away {
 	display: none;
 }
 
-#menu {
+.main-dropdown-menu {
 	display: flex;
 	flex-direction: column;
-	position: absolute;
-	top: 6vmin;
-	right: 1.5vmin;
 	background-color: white;
 	color: @text-dark;
 	padding: 0;
@@ -179,9 +183,19 @@ input[type=number] {
 	> *:hover {
 		background-color: lightgrey;
 	}
+	&.top {
+		position: absolute;
+		top: 6vmin;
+		right: 1.5vmin;
+	}
+	&.travelling {
+		position: fixed;
+		top: 6vmin;
+		right: 1.5vmin;
+	}
 }
 
-#toggle-menu:not(.expanded) ~ #menu {
+.toggle-menu:not(.expanded) ~ .main-dropdown-menu {
 	display: none;
 }
 
@@ -564,14 +578,73 @@ input:not(:checked) ~ span {
 		padding-left: ~'calc( @{padding-side} + 10vh )';
 		padding-right: @padding-side;
 		float: right;
+		margin-top: -1vmin;
 	}
 }
 
 
+
+#scrolling-menu-bar {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	position: fixed;
+	width: 100%;
+	color: @flat-navy;
+	border-color: @flat-navy;
+	background: white;
+	z-index: @z-gui-element;
+	top: 0; //Work around chrome positioning this at the top of the screen but firefox leaving space for the rent-o-meter first.
+	padding: 1.5vmin 3vmin 1.5vmin 2vmin;
 	
-em {
-	font-size: @font-reactive-large;
-	font-weight: @font-weight-heavy;
+	&.hidden {
+		pointer-events: none;
+		opacity: 0;
+	}
+	
+	> * {
+		flex: 0 0 auto;
+	}
+	
+	input {
+		flex: 0 1 28vmin;
+		.colors(inherit, transparent);
+		border-color: inherit;
+		font-size: @font-reactive-medium * 0.75;
+		padding-left: 0.8vmin;
+		height: 3.5vmin;
+	}
+	
+	button.email-sign-up {
+		.no-button-styles;
+		background-color: @flat-red;
+		border-radius: 500px;
+		color: white;
+		font-size: @font-reactive-medium * 0.75;
+		padding: 0.4vmin 0.8vmin;
+	}
+	
+	button.toggle-menu {
+		margin-right: 0;
+	}
+	
+	> *:nth-child(1) {
+		margin-right: 1vmin;
+	}
+	
+	> *:nth-child(2) {
+		margin-right: 1vmin;
+	}
+	
+	> *:nth-child(3) {
+		margin-right: 3vmin;
+	}
+}
+
+.main-dropdown-menu.travelling {
+	position: fixed;
+	top: 7vmin;
+	right: ~'calc(50vw - 48vmin)'; //don't use left, it resizes the menu
 }
 
 
@@ -581,13 +654,15 @@ em {
 
 #property-listing-page {
 	background-color: white;
+	font-size: 2.4vw;
+	
 	.column-holder {
 		width: 100%;
 		justify-content: center;
 	}
 	.row-holder {
 		width: 50vw;
-		height: 30vmin;
+		height: 30vw;
 		color: white;
 		font-weight: @font-weight-bold;
 		position: relative;
@@ -599,35 +674,35 @@ em {
 #property-listing-pane {
 	background-color: @flat-green;
 	background-image: url('/images/flag.svg');
-	background-position: right 3vmin bottom 3vmin;
-	background-size: 15vmin;
+	background-position: right 3vw bottom 3vw;
+	background-size: 15vw;
 	
-	> * { width: 46.5vmin; }
-	> *:nth-child(1) { top: 2vmin;    right: 0vmin; }
-	> *:nth-child(2) { top: 5.25vmin; right: 0vmin; }
-	> *:nth-child(3) { top: 12vmin;   right: 0vmin; }
+	> * { width: 46.5vw; }
+	> *:nth-child(1) { top: 2vw;    right: 0vw; }
+	> *:nth-child(2) { top: 5.25vw; right: 0vw; }
+	> *:nth-child(3) { top: 12vw;   right: 0vw; }
 	
 	em {
-		font-size: 4.7vmin;
+		font-size: 4.7vw;
 	}
 }
 #echopay-pane {
 	background-color: @flat-navy;
 	background-image: url('/images/mouse.svg');
-	background-position: left 5vmin bottom 6vmin;
-	background-size: 10vmin;
+	background-position: left 5vw bottom 6vw;
+	background-size: 10vw;
 	
 	> *:nth-child(1) { 
-		width: 45vmin;
-		top: 4vmin; 
-		left: 3vmin;
-		letter-spacing: 0.1vmin;
+		width: 45vw;
+		top: 4vw; 
+		left: 3vw;
+		letter-spacing: 0.1vw;
 	}
 	> *:nth-child(2) {
-		top: 8vmin;
-		left: 16.8vmin;
-		letter-spacing: 0.3vmin;
-		em { font-size: 5.8vmin; }
+		top: 8vw;
+		left: 16.8vw;
+		letter-spacing: 0.3vw;
+		em { font-size: 5.8vw; }
 	}
 }
 
@@ -635,20 +710,20 @@ em {
 	display: flex;
 	flex-direction: row;
 	align-items: center;
-	height: 10vmin;
+	height: 10vw;
 	font-weight: @font-weight-heavy;
-	font-size: @font-reactive-large;
+	font-size: 3.5vw;
 	> *:nth-child(1) { //blank space
-		flex: 1 1 5vmin;
-		height: 5vmin;
+		flex: 1 1 5vw;
+		height: 5vw;
 	}
 	> *:nth-child(2) { //renting
 		color: @flat-navy;
 	}
 	> *:nth-child(3) { //|-----
-		flex: 0 0 35vmin;
-		height: 3vmin;
-		margin: 1vmin;
+		flex: 0 0 35vw;
+		height: 3vw;
+		margin: 1vw;
 		background-image: url('/images/navy-├──.350x30.min.svg');
 		background-size: 100% 100%;
 	}
@@ -656,10 +731,10 @@ em {
 		color: @flat-green;
 	}
 	> *:nth-child(5) { //------…
-		flex: 1 1 25vmin;
-		height: 3vmin;
-		margin: 1vmin;
-		margin-right: -1vmin;
+		flex: 1 1 25vw;
+		height: 3vw;
+		margin: 1vw;
+		margin-right: -1vw;
 		background-image: url('/images/navy-───.350x30.min.svg');
 		background-size: 100% 100%;
 	}
@@ -668,51 +743,51 @@ em {
 #property-search-pane {
 	background-color: @flat-blue;
 	text-align: right;
-	letter-spacing: 0.14vmin;
+	letter-spacing: 0.14vw;
 	background-image: url('/images/circuit.svg');
-	background-position: right 36vmin top 3vmin;
-	background-size: 12vmin;
+	background-position: right 36vw top 3vw;
+	background-size: 12vw;
 	
 	em { 
-		font-size: 4.8vmin;
-		letter-spacing: 0.3vmin;
+		font-size: 4.8vw;
+		letter-spacing: 0.3vw;
 	}
 	> * {
-		right: 3vmin;
-		width: 45vmin;
+		right: 3vw;
+		width: 45vw;
 	}
 	> *:nth-child(1) { 
-		top: 13.5vmin; 
+		top: 13.5vw; 
 	}
 	> *:nth-child(2) { 
-		top: 18.75vmin; 
+		top: 18.75vw; 
 	}
 	> *:nth-child(3) {
-		top: 21vmin;
+		top: 21vw;
 	}
 }
 #roommate-search-pane {
 	background-color: @flat-red;
 	background-image: url('/images/network.svg');
-	background-position: left 3vmin bottom 3vmin;
-	background-size: 12vmin;
+	background-position: left 3vw bottom 3vw;
+	background-size: 12vw;
 	
 	em { 
-		font-size: 6.4vmin;
-		letter-spacing: 0.3vmin;
+		font-size: 6.4vw;
+		letter-spacing: 0.3vw;
 	}
 	> *:nth-child(1) { 
-		top: 3vmin; 
-		left: 5vmin;
-		letter-spacing: 0.1vmin;
+		top: 3vw; 
+		left: 5vw;
+		letter-spacing: 0.1vw;
 	}
 	> *:nth-child(2) { 
-		top: 6vmin;
-		left: 9vmin;
+		top: 6vw;
+		left: 9vw;
 	}
 	> *:nth-child(3) {
-		top: 14vmin;
-		left: 32vmin;
+		top: 14vw;
+		left: 32vw;
 	}
 }
 
@@ -724,19 +799,21 @@ em {
 #text-page {
 	background-color: @flat-navy;
 	color: white;
+	font-size: 2.4vw;
 	em { color: @flat-green; }
 	align-items: center;
-	> p { margin: 0 11vmin 5.5vmin 11vmin }
+	> p { margin: 0 11vw 5.5vw 11vw }
 }
 
 #echo-the-movement-header {
+	@scale-factor: 1.2;
 	position: relative;
-	height: 32vmin;
+	height: 32vw / @scale-factor;
 	display: block;
-	width: 100vmin;
-	font-size: 4.8vmin;
+	width: 100vw / @scale-factor;
+	font-size: 4.8vw / @scale-factor;
 	em { 
-		font-size: 7.2vmin;
+		font-size: 7.2vw / @scale-factor;
 		color: white;
 	}
 	> * {
@@ -744,16 +821,16 @@ em {
 		position: absolute;
 	}
 	> *:nth-child(1) {
-		top: 3vmin;
-		left: 9vmin;
+		top: 3vw / @scale-factor;
+		left: 9vw / @scale-factor;
 	}
 	> *:nth-child(2) {
-		top: 11vmin;
-		left: 43vmin;
+		top: 11vw / @scale-factor;
+		left: 43vw / @scale-factor;
 	}
 	> *:nth-child(3) {
-		top: 20vmin;
-		left: 9vmin;
+		top: 20vw / @scale-factor;
+		left: 9vw / @scale-factor;
 	}
 }
 

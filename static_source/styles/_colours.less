@@ -1,10 +1,10 @@
 .colors(@foreground; @background) {
 	color: @foreground;
-	a, input, select            { opacity: 1; color: @foreground; }
-	::-webkit-input-placeholder { opacity: 1; color: @foreground; }
-	:-ms-input-placeholder      { opacity: 1; color: @foreground; }
-	::-moz-placeholder          { opacity: 1; color: @foreground; }
-	:placeholder-shown          { opacity: 1; color: @foreground; }
+	a, input, select { opacity: 1; color: @foreground; }
+	::-webkit-input-placeholder, &::-webkit-input-placeholder { opacity: 1; color: @foreground; }
+	:-ms-input-placeholder,      &:-ms-input-placeholder      { opacity: 1; color: @foreground; }
+	::-moz-placeholder,          &::-moz-placeholder          { opacity: 1; color: @foreground; }
+	:placeholder-shown,          &:placeholder-shown          { opacity: 1; color: @foreground; }
 	background-color: @background;
 }
 

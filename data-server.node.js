@@ -569,6 +569,10 @@ const actions = Object.freeze({
 	sendUsAMessage: {
 		POST: {authed:false, action:sendUsAMessage},
 	},
+	
+	registerNewsletterEmail: {
+		POST: {authed:false, action:registerNewsletterEmail},
+	},
 		
 });
 if('toString' in actions) {
@@ -1506,4 +1510,18 @@ function sendUsAMessage(params) {
 			product: { name: 'the Cityecho server' },
 		}
 	});
+}
+
+
+
+function registerNewsletterEmail(params) {
+	checkRequiredParamsExist(params, {'email':true});
+	
+	return pswExec(`insert into newsletter_emails (email) values (:email)`, params)
+	//TODO: Send verification email.
+	.catch(error=>{
+		error._report = 'database error';
+		throw error;
+	})
+	.then(()=>({}));
 }
