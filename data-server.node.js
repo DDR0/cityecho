@@ -573,6 +573,10 @@ const actions = Object.freeze({
 	registerNewsletterEmail: {
 		POST: {authed:false, action:registerNewsletterEmail},
 	},
+	
+	cspReport: {
+		POST: {authed:false, action:recordCSPReport},
+	},
 		
 });
 if('toString' in actions) {
@@ -1524,4 +1528,11 @@ function registerNewsletterEmail(params) {
 		throw error;
 	})
 	.then(()=>({}));
+}
+
+
+
+function recordCSPReport(params) {
+	log.warn(params, 'csp report');
+	return Promise.resolve({});
 }
