@@ -17,10 +17,10 @@ const sqlStatementLogging = false; //Print out each statement as it's queued to 
 const Promise = require('bluebird'); Promise.config(conf.bluebird);
 
 if((process.argv[2]||'').slice(0,2) === '--') { process.argv[2] = process.argv[2].slice(2); } //I keep using --seek by accident.
-if(process.argv[2] === 'help' || !(1+[undefined, 'reset', 'seek', 'status', 'forget', 'run'].indexOf(process.argv[2]))) {
+if(process.argv[2] === 'help' || !(1+[undefined, 'reset', 'seek', 'status', 'forget', 'run', 'no-rewind'].indexOf(process.argv[2]))) {
 	console.info(`
 		
-Usage: patcher [[--]action [patch_number]]:
+Usage: patcher [[--]action [patch_number]] [--option]:
 
     Manipulate the CE database. Example, ./patcher seek -2 undoes the two most
 recently patches. Undo patches are stored in the database, so you don't have to
@@ -34,7 +34,7 @@ the previous patch you were working on (using the previous reversion patch), and
 apply the updated patch. If you changed a patch two revisions ago, patcher would
 revert and reapply both your patch and the most recent patch.
 
-Options:
+Actions:
     patcher:          Apply all available patches. Undo patches as needed 
                       if a past patch has been changed, or is no longer
                       available.
@@ -53,9 +53,15 @@ Options:
                       Handy if an undo patch isn't working, but may cause other
                       patches to fail. Negative numbers are not permitted.
                       
-    patcher run n     Dangerous. Apply patch n, without recording that it's
+    patcher run n:    Dangerous. Apply patch n, without recording that it's
                       been run. Positive numbers apply the patch, negative
-                      numbers revert the patch.`);
+                      numbers revert the patch.
+
+Options:
+    --no-rewind:      Don't revert any applied patches. Useful for preventing
+                      a valuable database from being accidentally reset.
+
+©2016 CityEcho`);
 	process.exit(process.argv[2] === 'help' ? 0 : -1);
 }
 
@@ -194,6 +200,14 @@ psFunc('ping')
 			.find((applied, index)=>applied.md5 !== (forwardPatchesAvailable[index]||{}).md5)
 		|| {version:Math.min(currentPatchVersion,targetPatchVersion)+1}
 	).version;
+	
+	//When we push to production, we shouldn't automatically reset the database because someone accidentally added some whitespace to patch 0.
+	if(1+process.argv.indexOf('no-rewind', 1) || 1+process.argv.indexOf('--no-rewind', 1)) {
+		if(rewindPastPatch <= currentPatchVersion) {
+			console.log(`Database would have to be rewound ${currentPatchVersion-rewindPastPatch+1} patche(s), past patch ${rewindPastPatch} ${patches.applied[rewindPastPatch].name}, but --no-rewind was specified. This is probably to prevent data loss as a rewound patch may drop tables or do other destructive actions. Think carefully before running patcher without the --no-rewind option.\nPatcher will now exit to prevent data loss.`);
+			process.exit(-4);
+		}
+	}
 	
 	if(process.argv[2] === 'status') {
 		console.log(`Database at version ${currentPatchVersion}. Patching will rewind ${currentPatchVersion-rewindPastPatch+1} to get to version ${rewindPastPatch-1} and apply ${targetPatchVersion-rewindPastPatch+1} new to get to version ${targetPatchVersion}.`);

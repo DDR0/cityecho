@@ -9,7 +9,7 @@ echo "sending nodejs api files & database patches"
 rsync --checksum --ignore-times --info=progress2 --copy-links --update --delete --recursive \
 	data-server.node.js data-server-config.js data-server.node.js.sh patcher.node.js patches \
 	ce1:~/cityecho/
-ssh ce1 'cd cityecho && nodejs patcher.node.js && cd ../ \
+ssh ce1 'cd cityecho && nodejs patcher.node.js --no-rewind && cd ../ \
 	&& sudo systemctl enable ce-api && sudo systemctl restart ce-api'
 echo "(re)started api"
 echo
