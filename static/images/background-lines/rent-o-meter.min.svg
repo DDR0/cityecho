@@ -1,9 +1,14 @@
-<svg xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns="http://www.w3.org/2000/svg" height="1000" width="1000" version="1.1">
-	<rect height="1" width="295" y="30" x="650" fill="#FFF"/>
-	<rect height="73" width="1" y="30" x="650" fill="#FFF"/>
+<svg xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns="http://www.w3.org/2000/svg" height="100" width="100" version="1.1">
+	<!-- top two horizontal bars -->
+	<rect height="00.10" width="53.30" y="03.03" x="39.26" fill="#FFF"/>
+	<rect height="00.10" width="76.17" y="33.20" x="11.91" fill="#FFF"/>
 	
-	<rect height="1" width="283" y="283" x="88" fill="#FFF"/> <!-- top-left horizontal -->
-	<rect height="488" width="1" y="283" x="87" fill="#FFF"/> 
-	<rect height="1" width="109" y="770" x="87" fill="#FFF"/> <!-- bottom-left horizontal -->
-	<rect height="101" width="1" y="721" x="195" fill="#FFF"/>
+	<!-- top and bottom horizontal square brackets for the #basic-statistics table -->
+	<rect height="00.10" width="34.67" y="41.21" x="59.18" fill="#FFF"/>
+	<rect height="02.15" width="00.10" y="41.31" x="59.18" fill="#FFF"/> <!-- left -->
+	<rect height="02.15" width="00.10" y="41.31" x="93.75" fill="#FFF"/>
+	
+	<rect height="00.10" width="34.67" y="59.38" x="59.18" fill="#FFF"/>
+	<rect height="02.15" width="00.10" y="57.23" x="59.18" fill="#FFF"/>  <!-- left -->
+	<rect height="02.15" width="00.10" y="57.23" x="93.75" fill="#FFF"/>
 </svg>

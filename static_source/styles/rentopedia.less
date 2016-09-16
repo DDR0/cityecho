@@ -37,7 +37,6 @@ input {
 	background-color: transparent;
 	border: 0.2vmin solid white;
 	border-radius: 0.8vmin;
-	height: 4.9vmin;
 }
 .input-placeholder-color(rgba(255, 255, 255, 0.6));
 
@@ -88,7 +87,7 @@ em {
 	background-image: url('/images/background-lines/rent-o-meter.min.svg');
 	background-size: cover;
 	background-position: middle;
-	height: 87.2vmin; //Knock half the cityecho statement off the bottom of the page to make it look scrollable in landscape mode.
+	height: 87vmin;
 	
 	.ce-flat-logo {
 		left: 1.9vmin;
@@ -133,18 +132,17 @@ em {
 
 .toggle-menu {
 	.no-outline;
-	margin-right: 1.5vmin;
+	margin-right: 3.3vmin;
 	width: 3.5vmin;
 	height: 3.5vmin;
 	background-image: url('/images/icons/hamburger-menu.min.svg');
 	background-origin: border-box;
 	background-size: ~'calc(100% + 2px)';
 	background-position: -1px;
-	background-repeat: none;
+	background-repeat: no-repeat;
 	border-radius: 50%;
-	color: transparent;
 	border: 0 solid white;
-	background-color: transparent;
+	background-color: @flat-green; //Transparent makes the hamburger all blurry on Chromium 53.
 	font-size: 0;
 	padding: 0;
 	box-shadow: 0 0.2vmin 0.1vmin 0.1vmin rgba(0, 0, 0, 0.25);
@@ -212,20 +210,18 @@ em {
 
 
 #rent-o-pedia-tagline {
-	> * {
-		position: absolute;
+	position: absolute;
+	font-weight: @font-weight-heavy;
+	top: 0.5vmin;
+	left: 2vmin;
+	h1 {
+		display: inline;
+		font-size: 3.6vmin;
+		letter-spacing: 0.10vmin;
 	}
-	> *:nth-child(1) {
-		left: 8.2vmin;
-		top: 8.5vmin;
-	}
-	> *:nth-child(2) {
-		left: 17vmin;
-		top: 14vmin;
-	}
-	> *:nth-child(3) {
-		left: 9.5vmin;
-		top: 18.3vmin;
+	span {
+		font-size: 2.0vmin;
+		letter-spacing: 0.06vmin;
 	}
 }
 
@@ -234,10 +230,10 @@ em {
 #radar {
 	border-radius: 50%;
 	position: absolute;
-	top: 12vmin;
-	left: 37vmin;
-	width: 55vmin;
-	height: 55vmin;
+	top: 36.82vmin;
+	left: 6.35vmin;
+	width: 47.66vmin;
+	height: 47.66vmin;
 	
 	border: 2.75vmin solid transparent; //Give the map a bit of an interior negative margin, compared to the border overlay, so the edges get alpha blended correctly.
 	overflow: hidden;
@@ -299,10 +295,10 @@ em {
 	
 	border-radius: 50%;
 	position: absolute;
-	top: 12vmin;
-	left: 37vmin;
-	width: 55vmin;
-	height: 55vmin;
+	top: 36.82vmin;
+	left: 6.35vmin;
+	width: 47.66vmin;
+	height: 47.66vmin;
 	
 	border: 3vmin solid @flat-red;
 	border-radius: 50%;
@@ -328,72 +324,37 @@ em {
 }
 
 
+
 #rent-o-meter {
 	.no-select;
 	position: absolute; 
-	left: 13.4vmin;
-	top: 43.0vmin;
-	width: 19.6vmin;
-	height: 16.6vmin;
+	top: 63.57vmin;
+	left: 63.57vmin;
+	width: 24.41vmin;
+	height: 20.67vmin;
 	color: @flat-yellow;
 }
 
-#average-rent {
+
+
+#call-to-action {
 	position: absolute;
-	left: 13.4vmin;
-	top: 59.6vmin;
-	width: 19.6vmin;
-	text-align: center;
+	top: 6.71vmin;
+	left: 4.49vmin;
+	width: 91.02vmin;
+	font-size: @font-reactive-large;
 	font-weight: @font-weight-heavy;
-	> .average, > .monthly {
-		font-size: @font-reactive-small;
-	}
-	> .monthly {
-		vertical-align: top;
-	}
+	letter-spacing: 0.2vmin;
+	text-align: center;
 }
 
 
-#next-step, #previous-step {
-	position: absolute;
-	left: 14.5vmin;
-	width: 5vmin;
-	height: 5vmin;
-	background-color: rgba(255,255,255,0.0);
-	&:hover { background-color: rgba(255,255,255,0.2); }
-	transition: background-color 75ms linear;
-	border: 0 solid white;
-	cursor: pointer;
-	
-	//overrides for UA stylesheet setting fixed-size attributes
-	font-size: @font-reactive-small;
-	padding: 0;
-	> img {
-		width: 1.25vmin;
-		height: 1.25vmin;
-	}
-	
-	&.disabled {
-		opacity: 0.4;
-		background-color: rgba(255,255,255,0.0);
-		cursor: default;
-	}
-}
 
-#previous-step {
-	top: 71.95vmin;
-}
-
-#next-step {
-	top: 77.3vmin;
-	transform: scaleY(-1);
-}
-
+@criteria-row-height: 4.7vmin;
 #criteria {
 	position: absolute;
-	left: 22vmin;
-	top: 62vmin;
-	height: 30vmin;
+	left: 15vmin;
+	top: 11.2vmin;
 	width: 70vmin;
 	.row {
 		display: flex;
@@ -402,31 +363,48 @@ em {
 		width: 100%;
 		opacity: 1;
 		@transition-animation: 200ms cubic-bezier(0.645, 0.045, 0.355, 1);
-		transition: top @transition-animation, opacity @transition-animation;
+		transition: left @transition-animation, opacity @transition-animation;
+		font-size: 2.4vmin;
 		font-weight: @font-weight-heavy;
 		
 		> * {
-			margin-top: 3.5vmin;
-			transition: margin-top @transition-animation,
+			margin-top: 2.5vmin;
 		}
 	}
+	.sub-row {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+	}
+	
 	.no-transition { transition: none; }
+	
+	input {
+		background-color: rgba(0, 0, 0, 0.2);
+		font-size: 2vmin;
+	}
 	
 	.hidden-above, .hidden-below {
 		pointer-events: none;
 		opacity: 0;
-		> * {
-			margin-top: 2vmin;
-		}
 	}
 	
 	//transitioned between with goToStep()
-	.row { top: 5vmin; }
-	.hidden-above { top: 0; }
-	.hidden-below { top: 10vmin; }
+	.row { left: 0vmin; }
+	.hidden-above { left: -5vmin; }
+	.hidden-below { left: 5vmin; }
 	
 	input {
 		padding: 0 1.1vmin;
+		height: @criteria-row-height;
+	}
+
+	input:checked ~ span {
+		background-color: @flat-red;
+	}
+	input:not(:checked) ~ span {
+		border: 0.2vmin solid white;
+		background-color: rgba(0, 0, 0, 0.2);
 	}
 	
 	label {
@@ -438,68 +416,64 @@ em {
 	}
 }
 
-#step-dots {
-	position: absolute;
-	left: 95vmin;
-	top: 72vmin;
-	> li::after {
-		content: "◦";
-		cursor: pointer;
+#rent-and-address {
+	> *:nth-child(1) {
+		> *:nth-child(1) { //70 vmin to work with
+			width: 10vmin;
+		}
+		> *:nth-child(2) {
+			width: 42vmin;
+		}
+		> *:nth-child(3) {
+			width: 14vmin;
+		}
 	}
-	&[step="1"] > li:nth-child(1)::after,
-	&[step="2"] > li:nth-child(2)::after,
-	&[step="3"] > li:nth-child(3)::after {
-		content: "•";
-		cursor: default;	
+	> *:nth-child(2) {
+		> *:nth-child(1) { //70 vmin to work with
+			width: 10vmin;
+		}
+		> *:nth-child(2) {
+			width: 42vmin;
+		}
+		> *:nth-child(3) {
+			width: 14vmin;
+		}
+	}
+	[name="address"] {
+		width: 100%;
 	}
 }
 
-#rent-and-address {
-	span {
-		display: inline-block;
-		width: 18.2vmin; 
-	}
-	[name="rent"] {
-		width: 21.1vmin;
-	}
-	[name="address"] {
-		width: 46vmin;
-	}
+#address-holder {
+	display: flex;
 }
 
 #use-my-location {
 	color: black;
-	background-color: @flat-red;
+	background-color: transparent;
 	border: 0 solid black;
-	width: 4.9vmin;
-	height: 4.9vmin;
+	width: @criteria-row-height;
+	height: @criteria-row-height;
 	border: 0 solid white;
 	border-radius: 0.8vmin;
 	padding: 0;
-	margin-left: 1vmin;
+	margin-left: -@criteria-row-height;
 	display: flex;
 	align-items: center;
 	justify-content: center;
+	opacity: 0.8;
 	> img {
 		width: 3.1vmin;
 		height: 3.1vmin;
 		margin: auto; //center the image horizontally in Safari
 	}
 	&:hover {
-		background-color: darken(@flat-red, 10%)
+		opacity: 1;
 	}
-}
-
-input:checked ~ span {
-	background-color: @flat-red;
-}
-input:not(:checked) ~ span {
-	border: 0.2vmin solid white;
 }
 
 #structure, #state {
 	.sub-row {
-		display: flex;
 		justify-content: space-between;
 	}
 	input {
@@ -538,6 +512,102 @@ input:not(:checked) ~ span {
 
 
 
+#next-step, #previous-step {
+	position: absolute;
+	top: 27.34vmin;
+	width: 15vmin;
+	background-color: rgba(255,255,255,0.0);
+	&:hover { background-color: rgba(255,255,255,0.2); }
+	transition: background-color 75ms linear;
+	border: 0 solid white;
+	cursor: pointer;
+	
+	//overrides for UA stylesheet setting fixed-size attributes
+	font-family: "Avenir Next", sans-serif;
+	font-size: 2vmin;
+	font-weight: @font-weight-heavy;
+	padding: 0;
+	text-decoration: underline;
+	
+	&.disabled {
+		opacity: 0.4;
+		background-color: rgba(255,255,255,0.0);
+		cursor: default;
+	}
+	
+	&::before, &::after {
+		text-decoration: none;
+	}
+}
+
+
+
+#previous-step {
+	right: 63.67vmin;
+	&::before { content: "◂ "; }
+}
+
+#next-step {
+	left: 63.67vmin;
+	&::after { content: " ▸"; }
+}
+
+#step-dots {
+	position: absolute;
+	left: 44.24vmin;
+	top: 27.02vmin;
+	> li {
+		display: inline-block;
+		padding: 0 0.75vmin;
+		font-size: 3.25vmin;
+		font-weight: @font-weight-heavy;
+	}
+	> li::after {
+		content: "◦"; //or ○
+		cursor: pointer;
+	}
+	&[step="1"] > li:nth-child(1)::after,
+	&[step="2"] > li:nth-child(2)::after,
+	&[step="3"] > li:nth-child(3)::after {
+		content: "•"; //or ●
+		cursor: default;	
+	}
+}
+
+
+
+
+
+
+
+
+
+#results-header {
+	position: absolute;
+	top: 35.84vmin;
+	left: 68.63vmin;
+	width: 14.4vmin;
+	font-size: @font-reactive-large;
+	font-weight: @font-weight-heavy;
+	text-align: center;
+}
+
+#basic-statistics {
+	position: absolute;
+	top: 42.5vmin;
+	left: 60.5vmin;
+	width: 33.37vmin;
+	font-size: 2vmin;
+	font-weight: @font-weight-heavy;
+	tr {
+		height: 5.5vmin;
+	}
+	#similar-rentals-label {
+		font-size: 1.4vmin;
+	}
+}
+
+
 .ce-flat-logo {
 	position: absolute;
 	font-weight: @font-weight-heavy;
@@ -545,12 +615,6 @@ input:not(:checked) ~ span {
 	text-align: center;
 	&:hover { text-decoration: underline; }
 }
-
-
-
-//.pac-container {
-//    transform: translateY(~'calc(-180px + -4.9vmin)'); //Try to get the google maps autocomplete on screen.
-//}
 
 
 
@@ -566,6 +630,7 @@ input:not(:checked) ~ span {
 	
 	@padding-side: 4vmin;
 	padding: 3vmin ~'calc( ( 100vw - 100vmin ) / 2 - ( @{padding-side} * 4 ) )' 3vmin ~'calc( ( 100vw - 100vmin ) / 2 - ( @{padding-side} * 2 ) )';
+	margin-bottom: -1px; //Fix a faint body-background-coloured seam on FF. It looks like a sub-pixel AA error between this panel and the next.
 	
 	> *:nth-child(1) {
 		font-size: @font-reactive-huge;
@@ -654,55 +719,61 @@ input:not(:checked) ~ span {
 
 #property-listing-page {
 	background-color: white;
-	font-size: 2.4vw;
+	font-size: 2.4vmin;
+	padding-bottom: ~'calc(25vw - 25vmin)';
 	
 	.column-holder {
 		width: 100%;
 		justify-content: center;
 	}
 	.row-holder {
-		width: 50vw;
-		height: 30vw;
+		width: 50vmin;
+		height: 30vmin;
 		color: white;
 		font-weight: @font-weight-bold;
 		position: relative;
 		background-repeat: no-repeat;
 		> * { position: absolute; }
 	}
+	
+	a:hover {
+		opacity: 0.9;
+		transition: opacity 0.2s linear;	
+	}
 }
 
 #property-listing-pane {
 	background-color: @flat-green;
 	background-image: url('/images/flag.svg');
-	background-position: right 3vw bottom 3vw;
-	background-size: 15vw;
+	background-position: right 3vmin bottom 3vmin;
+	background-size: 15vmin;
 	
-	> * { width: 46.5vw; }
-	> *:nth-child(1) { top: 2vw;    right: 0vw; }
-	> *:nth-child(2) { top: 5.25vw; right: 0vw; }
-	> *:nth-child(3) { top: 12vw;   right: 0vw; }
+	> * { width: 46.5vmin; }
+	> *:nth-child(1) { top: 2vmin;    right: 0vmin; }
+	> *:nth-child(2) { top: 5.25vmin; right: 0vmin; }
+	> *:nth-child(3) { top: 12vmin;   right: 0vmin; }
 	
 	em {
-		font-size: 4.7vw;
+		font-size: 4.7vmin;
 	}
 }
 #echopay-pane {
 	background-color: @flat-navy;
 	background-image: url('/images/mouse.svg');
-	background-position: left 5vw bottom 6vw;
-	background-size: 10vw;
+	background-position: left 5vmin bottom 6vmin;
+	background-size: 10vmin;
 	
 	> *:nth-child(1) { 
-		width: 45vw;
-		top: 4vw; 
-		left: 3vw;
-		letter-spacing: 0.1vw;
+		width: 45vmin;
+		top: 4vmin; 
+		left: 3vmin;
+		letter-spacing: 0.1vmin;
 	}
 	> *:nth-child(2) {
-		top: 8vw;
-		left: 16.8vw;
-		letter-spacing: 0.3vw;
-		em { font-size: 5.8vw; }
+		top: 8vmin;
+		left: 16.8vmin;
+		letter-spacing: 0.3vmin;
+		em { font-size: 5.8vmin; }
 	}
 }
 
@@ -710,20 +781,21 @@ input:not(:checked) ~ span {
 	display: flex;
 	flex-direction: row;
 	align-items: center;
-	height: 10vw;
+	height: 10vmin;
 	font-weight: @font-weight-heavy;
-	font-size: 3.5vw;
+	font-size: 3.5vmin;
+	overflow-x: hidden; //DDR 2016-09-16: Prevent the rightmost line from causing horizontal scrolling on FF and Safari. (I don't know why this isn't being captured by body's overflow-x: hidden.)
 	> *:nth-child(1) { //blank space
-		flex: 1 1 5vw;
-		height: 5vw;
+		flex: 1 1 5vmin;
+		height: 5vmin;
 	}
 	> *:nth-child(2) { //renting
 		color: @flat-navy;
 	}
 	> *:nth-child(3) { //|-----
-		flex: 0 0 35vw;
-		height: 3vw;
-		margin: 1vw;
+		flex: 0 0 35vmin;
+		height: 3vmin;
+		margin: 1vmin;
 		background-image: url('/images/navy-├──.350x30.min.svg');
 		background-size: 100% 100%;
 	}
@@ -731,10 +803,10 @@ input:not(:checked) ~ span {
 		color: @flat-green;
 	}
 	> *:nth-child(5) { //------…
-		flex: 1 1 25vw;
-		height: 3vw;
-		margin: 1vw;
-		margin-right: -1vw;
+		flex: 1 1 25vmin;
+		height: 3vmin;
+		margin: 1vmin;
+		margin-right: -1vmin;
 		background-image: url('/images/navy-───.350x30.min.svg');
 		background-size: 100% 100%;
 	}
@@ -743,51 +815,51 @@ input:not(:checked) ~ span {
 #property-search-pane {
 	background-color: @flat-blue;
 	text-align: right;
-	letter-spacing: 0.14vw;
+	letter-spacing: 0.14vmin;
 	background-image: url('/images/circuit.svg');
-	background-position: right 36vw top 3vw;
-	background-size: 12vw;
+	background-position: right 36vmin top 3vmin;
+	background-size: 12vmin;
 	
 	em { 
-		font-size: 4.8vw;
-		letter-spacing: 0.3vw;
+		font-size: 4.8vmin;
+		letter-spacing: 0.3vmin;
 	}
 	> * {
-		right: 3vw;
-		width: 45vw;
+		right: 3vmin;
+		width: 45vmin;
 	}
 	> *:nth-child(1) { 
-		top: 13.5vw; 
+		top: 13.5vmin; 
 	}
 	> *:nth-child(2) { 
-		top: 18.75vw; 
+		top: 18.75vmin; 
 	}
 	> *:nth-child(3) {
-		top: 21vw;
+		top: 21vmin;
 	}
 }
 #roommate-search-pane {
 	background-color: @flat-red;
 	background-image: url('/images/network.svg');
-	background-position: left 3vw bottom 3vw;
-	background-size: 12vw;
+	background-position: left 3vmin bottom 3vmin;
+	background-size: 12vmin;
 	
 	em { 
-		font-size: 6.4vw;
-		letter-spacing: 0.3vw;
+		font-size: 6.4vmin;
+		letter-spacing: 0.3vmin;
 	}
 	> *:nth-child(1) { 
-		top: 3vw; 
-		left: 5vw;
-		letter-spacing: 0.1vw;
+		top: 3vmin; 
+		left: 5vmin;
+		letter-spacing: 0.1vmin;
 	}
 	> *:nth-child(2) { 
-		top: 6vw;
-		left: 9vw;
+		top: 6vmin;
+		left: 9vmin;
 	}
 	> *:nth-child(3) {
-		top: 14vw;
-		left: 32vw;
+		top: 14vmin;
+		left: 32vmin;
 	}
 }
 
@@ -869,7 +941,7 @@ input:not(:checked) ~ span {
 	h2, h2 em { font-size: @font-reactive-huge; }
 	h2, h2 span { display: block; clear: both; }
 	.solution { text-align: justify; }
-	.ce-flat-logo { top: 91.21vmin; left: 90.33vmin; }
+	.ce-flat-logo { top: 91.21vmin; left: ~'calc(50vw + 38vmin)'; }
 }
 
 #blockwatch-page {
@@ -949,16 +1021,19 @@ input:not(:checked) ~ span {
 
 
 #footer {
-	color: @flat-green;
-	background-color: white;
+	justify-content: center;
 	padding: 2.5vmin 5vmin;
+	color: @flat-green;
 	background-color: white;
 	
 	> .row-holder {
-		flex: 1 1 35vmin;
 		margin: 2.5vmin 5vmin;
 	}
+	> .row-holder:nth-child(1) {
+		flex: 0 1 70vmin*(2/3);
+	}
 	> .row-holder:nth-child(2) {
+		flex: 0 1 70vmin*(1/3);
 		margin-top: 6vmin;
 	}
 	

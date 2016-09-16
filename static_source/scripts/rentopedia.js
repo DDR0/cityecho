@@ -18,7 +18,7 @@ Object.defineProperty(window, 'userPosition', {
 				googleMap && googleMap.panTo && googleMap.panTo(_userPosition);
 			}
 		} else {
-			console.error('tried to set lat/lng to null island');
+			console.error("can't to set lat or lng to 0");
 		}
 	},
 });
@@ -33,8 +33,8 @@ var rentMeter = {
 	subtitle: '',
 	percentage: 0,
 	barValue: '$0',
-	minLabel: '',
-	maxLabel: '',
+	minLabel: 'low',
+	maxLabel: 'high',
 };
 
 function tweenAttr(cfg) { //{obj, attr, ms, dest[, ease]} → [timeout]: Make sure not to animate the same property twice at the same time. Call cancelTweenAttr([timeout]) to cancel an animation.
@@ -98,15 +98,8 @@ function drawMeter(cfg) {
 	
 	c.translate(canvas.width/2,canvas.height/2); //center 0,0
 	
-	//end labels
-	c.fillStyle = 'white';
-	c.font = 'bold '+(1.5*(window.devicePixelRatio||1)+0.2*s)+'vmin ' + style.fontFamily;
-	c.textAlign = 'left';
-	c.fillText(cfg.minLabel, -(55*s), 40*s + 1*vmin);
-	c.textAlign = 'right';
-	c.fillText(cfg.maxLabel, +(55*s), 40*s + 1*vmin);
-	
 	//subtitle
+	c.fillStyle = 'white';
 	c.textAlign = 'center';
 	c.font = 'bold ' + (s*4)+'px ' + style.fontFamily;
 	c.fillText(cfg.subtitle, 0,-5*s);
@@ -118,6 +111,13 @@ function drawMeter(cfg) {
 	c.font = 'bold ' + (s*10)+'px ' + style.fontFamily;
 	
 	c.fillText(cfg.title, 0,-12*s);
+	
+	//end labels
+	c.font = 'bold '+(1.5*(window.devicePixelRatio||1)+0.2*s)+'vmin ' + style.fontFamily;
+	c.textAlign = 'left';
+	c.fillText(cfg.minLabel, -(55*s), 40*s + 1*vmin);
+	c.textAlign = 'right';
+	c.fillText(cfg.maxLabel, +(55*s), 40*s + 1*vmin);
 	
 	
 	c.scale(1,-1);
@@ -303,7 +303,7 @@ DOMContentLoadedPromise.then(function() {
 
 Promise.all([
 	DOMContentLoadedPromise,
-	loadNearbyProperties({x:-123.1207, y:49.2827}),
+	loadNearbyProperties({x:userPosition.lng, y:userPosition.lat}),
 ]).then(recomputeMeter);
 
 
@@ -350,7 +350,7 @@ function recomputeMeter() {
 	maxNearbyRent = averageRent*2;
 	
 	var average = '' + averageStep*Math.round(1/averageStep * averageRent);
-	document.querySelector('#average-rent .rent').textContent = formatAsDollar(average);
+	document.querySelector('#average-rent').textContent = formatAsDollar(average) + ' /mo';
 	
 	allWeightedPrices.slice(0,minMaxWindow).forEach(function(weighted) {
 		weighted.prop.googleMarker.setMap(weighted.weight?googleMap:null);
@@ -360,9 +360,9 @@ function recomputeMeter() {
 	});
 	
 	var numberOfRentals = Math.min(minMaxWindow, weightedPrices.length);
-	document.querySelector('#number-of-similar-rentals').textContent = numberOfRentals === 1 ? 
-		'1 similar rented' :
-		(numberOfRentals || 'no') + ' similar rented';
+	document.querySelector('#number-of-similar-rentals').innerHTML = numberOfRentals === 1 ? 
+		'1 <span id="similar-rentals-label">similar rental</span>' :
+		(numberOfRentals || 'no') + ' <span id="similar-rentals-label">similar rentals</span>';
 	
 	document.querySelector('#search-radius').textContent =
 		(Math.round(weightedPrices.slice(0,minMaxWindow).reduce(function(a,weighted) {
@@ -613,23 +613,23 @@ GoogleMapLoadedPromise.then(function() {
 
 
 
-if(navigator.geolocation) {
-	navigator.geolocation.watchPosition(
-		function(pos) {
-			if(!otherPositionRequested) {
-				userPosition = {
-					lat: pos.coords.latitude,
-					lng: pos.coords.longitude,
-				};
-				
-				loadNearbyProperties({x:-123.1207, y:49.2827})
-				.then(recomputeMeter);
-			}
-		}, 
-		function(error) {}, 
-		{ enableHighAccuracy: true }
-	);
-}
+//if(navigator.geolocation) {
+//	navigator.geolocation.watchPosition(
+//		function(pos) {
+//			if(!otherPositionRequested) {
+//				userPosition = {
+//					lat: pos.coords.latitude,
+//					lng: pos.coords.longitude,
+//				};
+//				
+//				loadNearbyProperties({x:pos.coords.longitude, y:pos.coords.latitude})
+//				.then(recomputeMeter);
+//			}
+//		}, 
+//		function(error) {}, 
+//		{ enableHighAccuracy: true }
+//	);
+//}
 
 function setMapZoom(properties) { 
 	if(!properties.length) { return; }
@@ -644,10 +644,15 @@ function setMapZoom(properties) {
 	googleMap.fitBounds(bounds);
 }
 
+var minSize = Math.min(innerWidth, innerHeight);
 window.addEventListener('resize', function() {
-	//Explicitly pan to center first, because recomputeMeter will not reset the center and zoom of the map if there are no found results.
-	googleMap.panTo({ lng:searchCenter.x, lat:searchCenter.y });
-	recomputeMeter();
+	var newMin = Math.min(innerWidth, innerHeight);
+	if(minSize !== newMin) {
+		minSize = newMin;
+		//Explicitly pan to center first, because recomputeMeter will not reset the center and zoom of the map if there are no found results.
+		googleMap.panTo({ lng:searchCenter.x, lat:searchCenter.y });
+		recomputeMeter();
+	}
 });
 
 
@@ -677,7 +682,6 @@ DOMContentLoadedPromise.then(function() {
 		
 		if(previousActiveSection === activeSection) { return; }
 		previousActiveSection = activeSection;
-		console.log(activeSection);
 		
 		switch(activeSection.id) {
 			case 'dials-page': 
@@ -700,7 +704,7 @@ DOMContentLoadedPromise.then(function() {
 				header.style.backgroundColor = getComputedStyle(activeSection).backgroundColor;
 				header.style.opacity = 1;
 				header.style.pointerEvents = 'auto';
-				menuButton.style.backgroundColor = getComputedStyle(activeSection).backgroundColor; //If set to 'transparent', the icon is blurry in Chrome 53.
+				menuButton.style.backgroundColor = getComputedStyle(activeSection).backgroundColor; //If set to 'transparent', the icon is blurry in Chromium 53.
 		}
 	}
 });

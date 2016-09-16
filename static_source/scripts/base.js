@@ -254,7 +254,6 @@ function renderFromTemplate(options, data) {
 		
 		if (!templateObj.type) throw new Error('Template missing "type" for a child of '+path+'. (eg; img, div, span…)');
 		path += templateObj.type;
-		
 		var elem = document.createElement(templateObj.type);
 		
 		Object.keys(templateObj.attrs||{}).forEach(function(key) {
