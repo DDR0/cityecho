@@ -207,30 +207,16 @@ DOMContentLoadedPromise.then(function() {
 	});
 	
 	[].forEach.call(document.querySelectorAll('#criteria > .row'), function(row) {
-		[].forEach.call(row.querySelectorAll('input'), function(input, _, inputCollection) {
-			input.addEventListener('change', function() {
-				recomputeMeter();
-				if(!row.hasAttribute('ceHasAdvanced')) {
-					if(input.type !== 'radio') { //Radio inputs are special. Every radio input of the same name will need to be marked as 'changed' even if it hasn't been, because they collectively represent one 'decision'.
-						input.setAttribute('ceHasChanged', '');
-					} else {
-						[].filter.call(inputCollection, function(otherInput) {
-							return otherInput.name === input.name;
-						}).map(function(input) {
-							input.setAttribute('ceHasChanged', '');
-						});
-					}
-					
-					var allInputsHaveChanged = [].map.call(inputCollection, function(input) { 
-						return input.hasAttribute('ceHasChanged'); 
-					}).reduce(function(a,b) { 
-						return a && b; 
-					}, true);
-					
-					if(allInputsHaveChanged) {
-						row.setAttribute('ceHasAdvanced', '');
-						setStep(Math.min(+window.location.hash.slice(1)+1, 4));
-					}
+		[].forEach.call(row.querySelectorAll('input, radio'), function(input) {
+			input.addEventListener('change', recomputeMeter);
+			input.addEventListener('change', saveSearchCriteriaForRentopedia.bind(0,false));
+			
+			//Make sure the focused element is in view. Focus can be changed out-of-view with tab.
+			input.addEventListener('focus', function(event) {
+				for(var el = event.target; !el.classList.contains('row'); el = el.parentElement);
+				if(el.classList.contains('hidden-above') || el.classList.contains('hidden-below')) {
+					for(var step = 0; el.parentElement.children.item(step) !== el; step++);
+					setStep(step+1);
 				}
 			});
 		});
@@ -263,6 +249,8 @@ Promise.all([
 		
 		loadNearbyProperties({ x:loc.lng(), y:loc.lat() })
 		.then(recomputeMeter);
+		
+		saveSearchCriteriaForRentopedia(false);
 	});
 });
 
@@ -270,32 +258,31 @@ Promise.all([
 
 DOMContentLoadedPromise.then(function() {
 	document.querySelector('#use-my-location').addEventListener('click', function() {
+		var addressInput = document.querySelector('#address');
+		
 		otherPositionRequested = false;
 		googleMap.panTo(userPosition);
 		
-		document.querySelector('#address').value = "my location";
-		
-		var loadCurrentLocationData = function() {
-			return loadNearbyProperties({ x:userPosition.lng, y:userPosition.lat })
-				.then(function() { 
-					recomputeMeter();
-					var addressInput = document.querySelector('#address');
-					addressInput.value = "my current location";
-					setTimeout(addressInput.dispatchEvent.bind(addressInput, new Event('change')), 750);
-				});
-		};
+		addressInput.value = "getting your location…";
 		
 		navigator.geolocation.getCurrentPosition(
 			function loadCurrentLocation(pos) { 
+				addressInput.value = "my location";
+				
 				userPosition = { lng:pos.coords.longitude, lat:pos.coords.latitude };
-				loadCurrentLocationData();
+				
+				loadNearbyProperties({ x:userPosition.lng, y:userPosition.lat })
+				.then(function() { 
+					recomputeMeter();
+					
+					setTimeout(addressInput.dispatchEvent.bind(addressInput, new Event('change')), 750);
+				});
 				
 			},
 			function loadCurrentLocationFail(err) { 
-				document.querySelector('#address').value = "my location (old)";
-				loadCurrentLocationData();
+				addressInput.value = "location unknown";
 			},
-			{ timeout:1000, enableHighAccuracy:true }
+			{ timeout:2000, enableHighAccuracy:true }
 		);
 	});
 });
@@ -427,20 +414,6 @@ function computeWeightedAverageRent() { //Gets property monthly rent and a weigh
 			factors++;
 		}
 		
-		//new, decent, or livable
-		var isNew = document.querySelector('[value="new"]').checked;
-		if(((prop.listing_condition||'').toLowerCase() === 'new' || (prop.listing_condition||'').toLowerCase() === 'decent') && isNew) {
-			weight *= 2;
-			factors++;
-		}
-		
-		//new, decent, or livable
-		var isOld = document.querySelector('[value="old"]').checked;
-		if((prop.listing_condition||'').toLowerCase() === 'livable' && isOld) {
-			weight *= 2;
-			factors++;
-		}
-		
 		return { 
 			prop: prop,
 			value: parseInt(prop.monthly_rent), 
@@ -487,41 +460,59 @@ function setRentDisplay(rent) {
 
 
 
-DOMContentLoadedPromise.then(function() {
-	document.querySelector('#email-sign-up-button').addEventListener('click', registerEmail);
-	function registerEmail(event) {
-		var email = document.querySelector('#prompt-email').value;
-		var bedrooms = parseInt(document.querySelector('[name="bedrooms"]').value);
-		var full_bathrooms = parseInt(document.querySelector('[name="full bathrooms"]').value);
-		var half_bathrooms = parseInt(document.querySelector('[name="half bathrooms"]').value);
-		var isApartment = document.querySelector('[value="apartment"]').checked;
-		var isHouse = document.querySelector('[value="house"]').checked;
-		var isFurnished = document.querySelector('[value="furnished"]').checked;
-		var isUnfurnished = document.querySelector('[value="unfurnished"]').checked;
-		var isNew = document.querySelector('[value="new"]').checked;
-		var isOld = document.querySelector('[value="old"]').checked;
-		
-		if(!email) { return; }
-		
-		getJsonPromise('post', '/api/0.1/registerRentOPediaEmail', {
-			user_id: store.get('my/login/id') || null,
-			email: email,
-			bedrooms: bedrooms,
-			full_bathrooms: full_bathrooms,
-			half_bathrooms: half_bathrooms,
-			type_of_rental: isApartment ? 'apartment' : isHouse ? 'house' : null,
-			furnishings: isFurnished ? 'furnished' : isUnfurnished ? 'unfurnished' : null,
-			listing_condition: isNew ? 'new' : isOld ? 'livable' : null,
-		}).then(function() {
-			alert("Thank you for signing up! We'll email you a confirmation in the next few days.");
-		}).catch(function(e) {
-			alert("Drat, email registration seems to be broken. You should probably just email us directly at info@cityecho.ca. (The error message just says, rather unhelpfully, " + e.message + ".)");
-		});
+//Set up the email sign-up button.
+function saveSearchCriteriaForRentopedia(isSignup) {
+	var email = document.querySelector('#prompt-email').value;
+	if(isSignup && !email) { return; }
+	
+	var rent = parseInt(document.querySelector('[name="rent"]').value);
+	var address = document.querySelector('[name="address"]').value;
+	var location = userPosition;
+	var bedrooms = parseInt(document.querySelector('[name="bedrooms"]').value);
+	var full_bathrooms = parseInt(document.querySelector('[name="full bathrooms"]').value);
+	var half_bathrooms = parseInt(document.querySelector('[name="half bathrooms"]').value);
+	var isApartment = document.querySelector('[value="apartment"]').checked;
+	var isHouse = document.querySelector('[value="house"]').checked;
+	var isFurnished = document.querySelector('[value="furnished"]').checked;
+	var isUnfurnished = document.querySelector('[value="unfurnished"]').checked;
+	var targetLandlord = document.querySelector('[value="landlord"]').checked;
+	var targetTenant = document.querySelector('[value="tenant"]').checked;
+	
+	var sessionId = sessionStorage.sessionId;
+	if(!sessionId) {
+		sessionId = store.get('my/login/id') || btoa(Math.random()).slice(-22,-2);
+		sessionStorage.sessionId = sessionId;
 	}
+	
+	getJsonPromise('post', isSignup?'/api/0.1/signUpForRentopediaEmail':'/api/0.1/saveSearchCriteriaForRentopedia', {
+		user_id: sessionId !== undefined ? sessionId : null,
+		email: email !== undefined ? email : null,
+		
+		rent: rent !== undefined ? rent : null,
+		address: address !== undefined ? address : null,
+		location: location !== undefined ? location : null,
+		bedrooms: bedrooms !== undefined ? bedrooms : null,
+		full_bathrooms: full_bathrooms !== undefined ? full_bathrooms : null,
+		half_bathrooms: half_bathrooms !== undefined ? half_bathrooms : null,
+		type_of_rental: isApartment ? 'apartment' : isHouse ? 'house' : null,
+		furnishings: isFurnished ? 'furnished' : isUnfurnished ? 'unfurnished' : null,
+		targeted_at: targetLandlord ? 'landlord' : targetTenant ? 'tenant' : null,
+	}).then(function() {
+		isSignup && alert("Thanks for signing up! We'll send you a confirmation email soon.");
+	}).catch(function(e) {
+		isSignup && alert("Drat, email registration seems to be broken. You should probably just email us directly at info@cityecho.ca. (The error message just says, rather unhelpfully, " + e.message + ".)");
+		throw e;
+	});
+}
+
+DOMContentLoadedPromise.then(function() {
+	document.querySelector('#email-sign-up-button')
+		.addEventListener('click', saveSearchCriteriaForRentopedia.bind(0,true)); //todo: move this over so it's triggered on input, and change the search to do something more account-create-y.
 });
 
 
 
+//Drop-down menu
 DOMContentLoadedPromise.then(function() {
 	ce.base.addEventHandlersOn
 	
@@ -587,6 +578,7 @@ GoogleMapLoadedPromise.then(function() {
 		disableDefaultUI: true,
 		draggable: false,
 		scrollwheel: false,
+		disableDoubleClickZoom: true,
 		styles: [{
 			featureType: 'all',
 			stylers: [
@@ -612,24 +604,6 @@ GoogleMapLoadedPromise.then(function() {
 });
 
 
-
-//if(navigator.geolocation) {
-//	navigator.geolocation.watchPosition(
-//		function(pos) {
-//			if(!otherPositionRequested) {
-//				userPosition = {
-//					lat: pos.coords.latitude,
-//					lng: pos.coords.longitude,
-//				};
-//				
-//				loadNearbyProperties({x:pos.coords.longitude, y:pos.coords.latitude})
-//				.then(recomputeMeter);
-//			}
-//		}, 
-//		function(error) {}, 
-//		{ enableHighAccuracy: true }
-//	);
-//}
 
 function setMapZoom(properties) { 
 	if(!properties.length) { return; }

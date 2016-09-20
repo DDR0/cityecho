@@ -406,6 +406,9 @@ em {
 		border: 0.2vmin solid white;
 		background-color: rgba(0, 0, 0, 0.2);
 	}
+	input:focus ~ span { //Auto is ugly on ff.
+		outline: 1px dotted grey;
+	}
 	
 	label {
 		display: flex;
@@ -448,6 +451,10 @@ em {
 	display: flex;
 }
 
+input#address {
+	padding-right: 3.1 + 1.25vmin;
+}
+
 #use-my-location {
 	color: black;
 	background-color: transparent;
@@ -479,6 +486,13 @@ em {
 	input {
 		width: 10.4vmin;
 	}
+	
+	input[type="radio"] { //make inputs tab-selectable
+		display: initial;
+		position: absolute;
+		top: -9999px;
+	}
+	
 	input ~ span {
 		.no-select;
 		display: flex;
@@ -488,7 +502,12 @@ em {
 		height: 5vmin;
 		text-align: center;
 		border-radius: 0.8vmin;
+		padding-top: 0.25vmin;
 	}
+}
+
+#state {
+	padding-top: 3.8vmin; //vertically center the single radio button line
 }
 
 #signup-prompt {
@@ -507,6 +526,23 @@ em {
 	
 		//overrides for UA stylesheet setting fixed-size attributes
 		padding: 0;
+	}
+	
+	> *:nth-child(2) {
+		margin-top: 0vmin;
+		justify-content: flex-start;
+		input {
+			display: initial;
+			width: 1.25ex;
+			height: auto;
+			margin: 0 0.5ex;
+		}
+		label {
+			margin-right: 3vmin;
+		}
+	}
+	> *:nth-child(3) {
+		margin-top: 1vmin;
 	}
 }
 
@@ -554,7 +590,7 @@ em {
 
 #step-dots {
 	position: absolute;
-	left: 44.24vmin;
+	left: 43.64vmin;
 	top: 27.02vmin;
 	> li {
 		display: inline-block;
@@ -568,7 +604,8 @@ em {
 	}
 	&[step="1"] > li:nth-child(1)::after,
 	&[step="2"] > li:nth-child(2)::after,
-	&[step="3"] > li:nth-child(3)::after {
+	&[step="3"] > li:nth-child(3)::after,
+	&[step="4"] > li:nth-child(4)::after {
 		content: "•"; //or ●
 		cursor: default;	
 	}

@@ -255,9 +255,11 @@ const signedToken = {
 
 
 
+//Check that {lat:±y, lng:±x} are within their standard ranges.
 function assertLatLong(point) {
-	if(point && (point.y < -90 || point.y > 90 || point.x < -180 || point.x > 180)) {
-		throw new Error('point lat or long out of bounds' + point ? ` (lat ${point.y}° lng ${point.x}°)` : ''); }
+	if(point === null) { return point; }
+	if(point && ((point.y || point.lat) < -90 || (point.y || point.lat) > 90 || (point.x || point.lng) < -180 || (point.x || point.lng) > 180)) {
+		throw new Error('point lat or long out of bounds' + point ? ` (lat ${(point.y || point.lat)}° lng ${(point.x || point.lng)}°)` : ''); }
 	return point;
 }
 
@@ -562,8 +564,11 @@ const actions = Object.freeze({
 		GET: {authed:false, action:getAreaRent},
 	},
 	
-	registerRentOPediaEmail: {
-		POST: {authed:false, action:registerRentOPediaEmail},
+	saveSearchCriteriaForRentopedia: {
+		POST: {authed:false, action:saveSearchCriteriaForRentopedia},
+	},
+	signUpForRentopediaEmail: {
+		POST: {authed:false, action:signUpForRentopediaEmail},
 	},
 	
 	sendUsAMessage: {
@@ -1021,7 +1026,7 @@ function createAccount(params) {
 		params
 	).then(accounts => {
 		//If the account exists, email a password reset link instead of an email confirmation email.
-		//Password reset links should include the new password, as specified on the form.
+		//Password reset links should include the hash of the new password, as specified on the form, to be persisted to the DB.
 		if(accounts.length) { 
 			throw new Error(`Password resets unimplimented. (email: ${params.email})`);
 		} else {
@@ -1475,24 +1480,86 @@ function getAreaRent(params) {
 
 
 
-function registerRentOPediaEmail(params) {
-	log.info(params, 'registerRentOPediaEmail');
+//This function saves the rentopedia search criteria a user has entered, as the user enters it. This is deduplicated with a random user-generated sessionStorage-backed ID.
+function saveSearchCriteriaForRentopedia(params) {
+	log.info(params, 'saveSearchCriteriaForRentopedia');
 	
-	return pswExec(`
-		insert into rent_o_pedia_emails
-			(user_id,  email,  bedrooms,  full_bathrooms,  half_bathrooms,  type_of_rental,  furnishings,  listing_condition)
-		values
-			(:user_id, :email, :bedrooms, :full_bathrooms, :half_bathrooms, :type_of_rental, :furnishings, :listing_condition)
+	checkRequiredParamsExist(params, {'user_id':true});
+	const location = params.location || null;
+	assertLatLong(location);
+	
+	//Update this to reflect the optional location; store it as a st_geomFromText if it exists or null otherwise.
+	return psrExec(`
+		select 
+			user_id, email
+		from 
+			rent_o_pedia_last_searches
+		where 
+			user_id = :user_id 
+			or email is not null and email = :email
+		order by email desc, user_id #desc to bring null emails to the bottom if user_id is matched, since we sample from the top and want matching emails
+		limit 5
 	`, params)
-	.catch(error=>{
-		if(error.message.includes('Duplicate entry')) {
-			return new Promise.resolve({});
+	.then(resp=>{
+		if(!resp.length) {
+			return pswExec(`
+				insert into rent_o_pedia_last_searches
+					(user_id,  email,  rent,  address,  bedrooms,  full_bathrooms,  half_bathrooms,  type_of_rental,  furnishings,  targeted_at
+					${!location ? `` : `, location`} )
+				values
+					(:user_id, :email, :rent, :address, :bedrooms, :full_bathrooms, :half_bathrooms, :type_of_rental, :furnishings, :targeted_at
+					${!location ? `` : `, st_geomFromText('point(${parseFloat(location.lng)} ${parseFloat(location.lat)})')`} );
+			`, params);
 		} else {
-			error._report = 'database error';
-			throw error;
+			return pswExec(`
+				update rent_o_pedia_last_searches
+				set 
+					user_id = coalesce(:user_id, user_id),
+					email = coalesce(:email, email),
+					rent = coalesce(:rent, rent),
+					address = coalesce(:address, address),
+					bedrooms = coalesce(:bedrooms, bedrooms),
+					full_bathrooms = coalesce(:full_bathrooms, full_bathrooms),
+					half_bathrooms = coalesce(:half_bathrooms, half_bathrooms),
+					type_of_rental = coalesce(:type_of_rental, type_of_rental),
+					furnishings = coalesce(:furnishings, furnishings),
+					targeted_at = coalesce(:targeted_at, targeted_at)
+					${!params.location ? `` : `, location = st_geomFromText('point(${parseFloat(location.lng)} ${parseFloat(location.lat)})')`}
+				where user_id = :user_id;
+			`, params);
 		}
 	})
 	.then(()=>({}));
+}
+
+
+
+//This function saves the rentopedia search criteria a user has entered, when the user subscribes to the search with the 'sign up' button. This is not deduplicated, because a user could be interested in more than one thing, and it is not deduplicated by id because two different people might sign up one after the other during the same session.
+function signUpForRentopediaEmail(params) {
+	log.info(params, 'saveSearchCriteriaForRentopedia');
+	
+	checkRequiredParamsExist(params, {user_id:true, email:true});
+	const location = params.location || null;
+	assertLatLong(location);
+	
+	//Update this to reflect the optional location; store it as a st_geomFromText if it exists or null otherwise.
+	return pswExec(`
+		insert into rent_o_pedia_emails
+			(user_id,  email,  rent,  address,  bedrooms,  full_bathrooms,  half_bathrooms,  type_of_rental,  furnishings,  targeted_at
+			${!location ? `` : `, location`} )
+		values
+			(:user_id, :email, :rent, :address, :bedrooms, :full_bathrooms, :half_bathrooms, :type_of_rental, :furnishings, :targeted_at
+			${!location ? `` : `, st_geomFromText('point(${parseFloat(location.lng)} ${parseFloat(location.lat)})')`} );
+	`, params)
+	.then( ()=>sendEmail('info+rentopedia-subscription@cityecho.ca', 'rentopedia subscription confirmation required', {
+		body: {
+			title: ' ',
+			greeting: ' ',
+			intro: [`${params.email} has signed up for rentopedia. We should confirm his or her email address.`],
+			signature: 'Automatically yours',
+			product: { name: 'the Cityecho server' },
+		}
+	}) );
 }
 
 
