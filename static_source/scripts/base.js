@@ -31,6 +31,18 @@ var ce = {
 	pdump: pdump,
 };
 
+
+
+//Google Analytics
+try {
+	ga('create', 'UA-84270087-1', 'auto');
+	ga('send', 'pageview');
+} catch (e) {
+	console.error(e);
+}
+
+
+
 //Return a promise wrapper around an event. This still has all the issues with the event model, in that if the event doesn't happen during the promise's lifetime, the promise will never resolve.
 function eventPromise(event) {
 	return new Promise(window.addEventListener.bind(window, event));
