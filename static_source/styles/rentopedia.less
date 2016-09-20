@@ -871,21 +871,24 @@ em {
 #text-page {
 	background-color: @flat-navy;
 	color: white;
-	font-size: 2.4vw;
+	font-size: 2.4vmin;
 	em { color: @flat-green; }
 	align-items: center;
-	> p { margin: 0 11vw 5.5vw 11vw }
+	> p { 
+		max-width: 100vmin;
+		margin: 0 11vmin 5.5vmin 11vmin
+	}
 }
 
 #echo-the-movement-header {
 	@scale-factor: 1.2;
 	position: relative;
-	height: 32vw / @scale-factor;
+	height: 32vmin / @scale-factor;
 	display: block;
-	width: 100vw / @scale-factor;
-	font-size: 4.8vw / @scale-factor;
+	width: 100vmin / @scale-factor;
+	font-size: 4.8vmin / @scale-factor;
 	em { 
-		font-size: 7.2vw / @scale-factor;
+		font-size: 7.2vmin / @scale-factor;
 		color: white;
 	}
 	> * {
@@ -893,16 +896,16 @@ em {
 		position: absolute;
 	}
 	> *:nth-child(1) {
-		top: 3vw / @scale-factor;
-		left: 9vw / @scale-factor;
+		top: 3vmin / @scale-factor;
+		left: 9vmin / @scale-factor;
 	}
 	> *:nth-child(2) {
-		top: 11vw / @scale-factor;
-		left: 43vw / @scale-factor;
+		top: 11vmin / @scale-factor;
+		left: 43vmin / @scale-factor;
 	}
 	> *:nth-child(3) {
-		top: 20vw / @scale-factor;
-		left: 9vw / @scale-factor;
+		top: 20vmin / @scale-factor;
+		left: 9vmin / @scale-factor;
 	}
 }
 
