@@ -148,7 +148,7 @@ function drawMeter(cfg) {
 	c.fillStyle = 'white';
 	c.translate(0,7.5*s);
 	c.rotate(-Math.PI*(3/5)*(rating*2-1));
-	c.translate(0,-51*s);
+	c.translate(c.measureText(cfg.barValue).width/2,-51*s);
 	c.fillText(cfg.barValue, 0, 0);
 	
 	c.restore();
