@@ -331,6 +331,26 @@ function recomputeMeter() {
 		.filter(function(prop) { return prop.weight; });
 	var averageRent = getWeightedAverage(weightedPrices);
 	
+	console.log('property weights on current filter:');
+	allWeightedPrices.forEach(function(price, i) {
+		console.log(JSON.stringify({
+			ranking: i,
+			bedrooms: price.prop.bedrooms, 
+			distance: price.prop.distance, 
+			full_bathrooms: price.prop.full_bathrooms, 
+			furnishings: price.prop.furnishings, 
+			half_bathrooms: price.prop.half_bathrooms, 
+			listing_condition: price.prop.listing_condition, 
+			location_lng: price.prop.location.x, 
+			location_lat: price.prop.location.y, 
+			type_of_rental: price.prop.type_of_rental,
+			value: price.value,
+			weight: price.weight, 
+			factors: price.factors,
+		}));
+	});
+	console.log(' ');
+	
 	var minMaxWindow = 100 - Math.min(10, document.querySelectorAll('[cehaschanged]').length)*7;
 	
 	minNearbyRent = 0;
@@ -367,22 +387,17 @@ function computeWeightedAverageRent() { //Gets property monthly rent and a weigh
 		var factors = 1;
 		
 		var bedrooms = parseInt(document.querySelector('[name="bedrooms"]').value);
-		if(prop.bedrooms !== null && isFinite(bedrooms)) {
-			if(prop.bedrooms !== bedrooms) {
-				weight = 0;
-			}
-			//weight /= Math.abs(prop.bedrooms - bedrooms) + 1;
+		if(prop.bedrooms !== bedrooms && isFinite(bedrooms)) {
+			weight = 0;
 			factors++;
 		}
 		
 		var full_bath = parseInt(document.querySelector('[name="full bathrooms"]').value);
-		if(prop.full_bathrooms !== null && isFinite(full_bath)) {
-			if(prop.full_bathrooms !== full_bath) {
-				weight = 0;
-			}
-			//weight /= Math.abs(prop.full_bathrooms - full_bath) + 1;
+		if(prop.full_bathrooms !== full_bath && isFinite(full_bath)) {
+			weight = 0;
 			factors++;
 		}
+		//weight /= Math.abs(prop.full_bathrooms - full_bath) + 1;
 		
 		var half_bath = parseInt(document.querySelector('[name="half bathrooms"]').value);
 		if(prop.half_bathrooms !== null && isFinite(half_bath)) {
@@ -478,11 +493,8 @@ function saveSearchCriteriaForRentopedia(isSignup) {
 	var targetLandlord = document.querySelector('[value="landlord"]').checked;
 	var targetTenant = document.querySelector('[value="tenant"]').checked;
 	
-	var sessionId = sessionStorage.sessionId;
-	if(!sessionId) {
-		sessionId = store.get('my/login/id') || btoa(Math.random()).slice(-22,-2);
-		sessionStorage.sessionId = sessionId;
-	}
+	var sessionId = store.get('my/login/id') || sessionStorage.sessionId;
+	if(!sessionId) { sessionStorage.sessionId = sessionId = btoa(Math.random()).slice(-22,-2); }
 	
 	getJsonPromise('post', isSignup?'/api/0.1/signUpForRentopediaEmail':'/api/0.1/saveSearchCriteriaForRentopedia', {
 		user_id: sessionId !== undefined ? sessionId : null,
@@ -497,8 +509,8 @@ function saveSearchCriteriaForRentopedia(isSignup) {
 		type_of_rental: isApartment ? 'apartment' : isHouse ? 'house' : null,
 		furnishings: isFurnished ? 'furnished' : isUnfurnished ? 'unfurnished' : null,
 		targeted_at: targetLandlord ? 'landlord' : targetTenant ? 'tenant' : null,
-	}).then(function() {
-		isSignup && alert("Thanks for signing up! We'll send you a confirmation email soon.");
+	}).then(function(resp) {
+		isSignup && alert(!resp.emailed?"You have been subscribed to this search.":"Thanks for signing up! We've sent a confirmation email to you at " + email + ".");
 	}).catch(function(e) {
 		isSignup && alert("Drat, email registration seems to be broken. You should probably just email us directly at info@cityecho.ca. (The error message just says, rather unhelpfully, " + e.message + ".)");
 		throw e;

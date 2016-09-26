@@ -13,7 +13,7 @@ const developmentMode = !!((process.env.CE_ENV||'').indexOf('development')+1);
 conf.developmentMode = developmentMode;
 
 conf.httpPort = 8003;
-conf.webroot = developmentMode ? 'http://localhost:8002' : 'https://cityecho.in';
+conf.domain = developmentMode ? 'http://localhost:8002' : 'https://cityecho.ca';
 conf.accessorDomainWhitelist = [
 	/^https?:\/\/cityecho\.in/, 
 	/^https?:\/\/cityecho\.ca/, 

@@ -239,7 +239,7 @@ em {
 	overflow: hidden;
 	z-index: @z-normal; //make overflow hidden take effect
 	
-	//Fix corners not clipping on some Safaris and on iOS.
+	//DDR 2016-09-22: Fix corners not clipping (border-radius) on some Safaris and on iOS because this element is absolutely positioned.
 	-webkit-mask-image: -webkit-radial-gradient(circle, white 100%, black 100%);
 }
 

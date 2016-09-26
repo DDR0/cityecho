@@ -1,5 +1,5 @@
 /* eslint-env browser */
-/* global window, Promise */
+/* global window, Promise, ga */
 
 "use strict";
 
@@ -183,18 +183,22 @@ function getJsonPromise(verb, url, body) {
 	};
 	if(body) { config.body = JSON.stringify(body); }
 	
-	var callerErrorChain = new Error();
+	var callerErrorChain = new Error('async stack');
 	
 	return fetch(url, config)
 	.then(function(response) {
 		if(response.status < 200 || response.status >= 300) {
-			var msg = '';
-			try { msg = response.json().msg; } catch (e) {}
-			var responseError = new Error(msg || response.status);
-			responseError.stack += callerErrorChain.stack.slice(5);
-			
-			console.info('json error:', responseError, 'for', url, 'with', config); //The response error has almost no traceback information included in it, so we'll grab an error from earlier which has useful information. Throwing an error is async in chrome, so we'll report both errors together.
-			throw responseError;
+			return response.json()
+			.catch(function(err) {
+				console.error('json error parse error', err);
+				return 'json error parse error';
+			}).then(function(msg) {
+				var responseError = new Error(msg || response.status);
+				responseError.stack += callerErrorChain.stack.slice(5);
+				
+				console.warn('error:', responseError.message, 'for', url, 'with', config); //The response error has almost no traceback information included in it, so we'll grab an error from earlier which has useful information. Throwing an error is async in chrome, so we'll report both errors together.
+				throw responseError;
+			});
 		} 
 		return response.json();
 	});

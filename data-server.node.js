@@ -280,17 +280,13 @@ function respondToHttpRequest(req, res) {
 	const reqId = newDatabaseId();
 		
 	function shortResponse(cfg) {
-		res.writeHead(
-			assertTruthy(cfg.status), 
-			{'Content-Type':'text/json'}
-		),
-		res.write(assertTruthy(cfg.msg)),
+		checkRequiredParamsExist(cfg, {status:true, msg:'defined'});
+		res.writeHead(cfg.status, {'Content-Type':'text/json'}),
+		res.write(JSON.stringify(cfg.msg)),
 		res.end();
 	}
 		
 	try {
-		log.info({reqId, url:req.url, method:req.method}, 'processing new request');
-		
 		if(!haveDBReadConnection || !haveDBWriteConnection) { 
 			log.info({read:haveDBReadConnection?'up':'down', write:haveDBWriteConnection?'up':'down'}, 'DB connection error');
 			return shortResponse({status:500, msg:'{"reason": "database connection error"}'});
@@ -304,13 +300,13 @@ function respondToHttpRequest(req, res) {
 		
 		//Weak csrf check. Probably can be removed if causes troubles… or just skipped if undefined.
 		if(!conf.accessorDomainWhitelist.find(regex=>regex.test(req.headers.referer))) {
-			log.warn({reqId}, `unknown API referrer ${req.headers.referer}`);
+			log.warn({reqId, referer:req.headers.referer}, `unknown API referrer ${req.headers.referer}`);
 			return shortResponse({status:403, msg:'{"reason": "unknown referrer"}'});
 		}
 		
 		const parsedUrl = parseQueryUrl(req.url);
 		if(!(parsedUrl.action in actions)) { 
-			log.info({reqId, action:parsedUrl.action}, 'unknown API action');
+			log.info({reqId, action:parsedUrl.action}, `unknown API action ${parsedUrl.action}`);
 			return shortResponse({status:500, msg:'{"reason": "unknown action"}'});
 		}
 		const actionData = actions[parsedUrl.action];
@@ -320,13 +316,21 @@ function respondToHttpRequest(req, res) {
 			return shortResponse({status:405, msg:'{"reason": "unsupported HTTP method"}'});
 		}
 		
+		log.info({
+			reqId, 
+			url: req.url, 
+			method: req.method, 
+			action: parsedUrl.action, 
+			referer: req.headers.referer,
+		}, 'processing request');
+		
 		const _userToken = parseCookies(req.headers.cookie).authToken;
 		const getAuthTokenData = actionData[req.method].authed ? //_userToken
 			_userToken ? 
 				signedToken.decode(_userToken).catch(()=>Promise.reject(new Error('logged out'))) :
 				Promise.reject(new Error('logged out')) :
 			Promise.resolve({});
-			
+				
 		getAuthTokenData
 		.then(getRequestBodyContent(req, parsedUrl.params))
 		.then(auth=>actionData[req.method].action(parsedUrl.params, auth)) //Note: params isn't filled from body if we bind() here.
@@ -367,7 +371,7 @@ function respondToHttpRequest(req, res) {
 		.catch(reason=>{
 			log.warn(reason, 'caught reason');
 			if(reason.message === 'logged out') {
-				shortResponse({status:403, msg:'{"reason": "logged out"}'});
+				shortResponse({status:403, msg:reason.message});
 			} else {
 				log.error({
 					reqId, 
@@ -375,13 +379,13 @@ function respondToHttpRequest(req, res) {
 					err:reason, //see reason.stack for error stack?
 					durationMs:requestDuration(),
 				}, 'response promise failed'); 
-				shortResponse({status:500, msg:reason._report||'{}'});
+				shortResponse({status:500, msg:reason._report||''});
 			}
 		});
 		
 	} catch (err) {
 		log.error({reqId, err, durationMs:requestDuration()}, 'response preperation failed');
-		shortResponse({status:500, msg:'{}'});
+		shortResponse({status:500, msg:''});
 	}
 }
 
@@ -569,6 +573,13 @@ const actions = Object.freeze({
 	},
 	signUpForRentopediaEmail: {
 		POST: {authed:false, action:signUpForRentopediaEmail},
+	},
+	verifyRentopediaSubscription: {
+		POST: {authed:false, action:verifyRentopediaSubscription},
+	},
+	
+	verifyRentopediaSubscriptionAndCreateAccount: {
+		POST: {authed:false, action:verifyRentopediaSubscriptionAndCreateAccount},
 	},
 	
 	sendUsAMessage: {
@@ -1208,7 +1219,7 @@ function sendTestEmail(params, auth) {
 				button: {
 					color: 'green',
 					text: 'Confirm Your Email',
-					link: 'cityecho.in/back-door',
+					link: `${conf.domain}/back-door`,
 				},
 			},
 			outro: 'Need help or have questions? Please reply to this email, we\'d quite like to hear from you!',
@@ -1247,7 +1258,7 @@ function sendEmail(destinationAddress, header, messageConfig) {
 						}
 					},
 					Subject: {
-						Data: messageConfig.header.subject,
+						Data: header,
 						Charset: 'utf-8'
 					}
 				},
@@ -1277,6 +1288,7 @@ function sendEmailVerification(params, auth) {
 	).then(res => signedToken.encodeShortTerm({ 
 			email: assertTruthy(res[0].email), 
 			id: auth.id,
+			callback: 'verifyUserEmail',
 		})
 		.then(token => sendEmail(res[0].email, 'Cityecho Registration', {
 			body: {
@@ -1286,7 +1298,7 @@ function sendEmailVerification(params, auth) {
 					button: {
 						color: 'green',
 						text: 'Confirm Your Email',
-						link: 'cityecho.in/confirm-email-address?token=' + encodeURIComponent(token),
+						link: `${conf.domain}/confirm-email-address?token=${encodeURIComponent(token)}`,
 					},
 				},
 				outro: 'If you did not request this email, you may safely ignore it. If you want any help or have questions, please reply to this email. We\'d quite like to hear from you!',
@@ -1332,7 +1344,7 @@ function qboRequestToken(params) {
 			request.post({
 				url: QuickBooks.REQUEST_TOKEN_URL,
 				oauth: {
-					callback: `${conf.webroot}/api/0.1/qboTokenCallback?key=${encodeURIComponent(conf.qbo.callbackKey)}`,
+					callback: `${conf.domain}/api/0.1/qboTokenCallback?key=${encodeURIComponent(conf.qbo.callbackKey)}`,
 					consumer_key: conf.qbo.consumerKey,
 					consumer_secret: conf.qbo.consumerSecret,
 				}
@@ -1534,15 +1546,16 @@ function saveSearchCriteriaForRentopedia(params) {
 
 
 
-//This function saves the rentopedia search criteria a user has entered, when the user subscribes to the search with the 'sign up' button. This is not deduplicated, because a user could be interested in more than one thing, and it is not deduplicated by id because two different people might sign up one after the other during the same session.
-function signUpForRentopediaEmail(params) {
-	log.info(params, 'saveSearchCriteriaForRentopedia');
-	
-	checkRequiredParamsExist(params, {user_id:true, email:true});
-	const location = params.location || null;
+function getUserFromEmail(email) {
+	return pswExec(`select * from accounts where email = :email;`, {email})
+	.then(r=>r[0]);
+}
+
+function registerAccountForRentopediaEmails(serachParameters) {
+	checkRequiredParamsExist(serachParameters, {user_id:true, email:true});
+	const location = serachParameters.location || null;
 	assertLatLong(location);
 	
-	//Update this to reflect the optional location; store it as a st_geomFromText if it exists or null otherwise.
 	return pswExec(`
 		insert into rent_o_pedia_emails
 			(user_id,  email,  rent,  address,  bedrooms,  full_bathrooms,  half_bathrooms,  type_of_rental,  furnishings,  targeted_at
@@ -1550,16 +1563,125 @@ function signUpForRentopediaEmail(params) {
 		values
 			(:user_id, :email, :rent, :address, :bedrooms, :full_bathrooms, :half_bathrooms, :type_of_rental, :furnishings, :targeted_at
 			${!location ? `` : `, st_geomFromText('point(${parseFloat(location.lng)} ${parseFloat(location.lat)})')`} );
-	`, params)
-	.then( ()=>sendEmail('info+rentopedia-subscription@cityecho.ca', 'rentopedia subscription confirmation required', {
-		body: {
-			title: ' ',
-			greeting: ' ',
-			intro: [`${params.email} has signed up for rentopedia. We should confirm his or her email address.`],
-			signature: 'Automatically yours',
-			product: { name: 'the Cityecho server' },
+	`, serachParameters)
+	.then(r=>{
+		if(!r.affectedRows) { throw new Error('database error: could not sign up for search'); }
+		return {};
+	});
+}
+
+
+
+//This function saves the rentopedia search criteria a user has entered, when the user subscribes to the search with the 'sign up' button. This is not deduplicated, because a user could be interested in more than one thing, and it is not deduplicated by id because two different people might sign up one after the other during the same session.
+const USER_EXISTS = true;
+const USER_DOES_NOT_EXIST = false;
+function signUpForRentopediaEmail(params) {
+	log.info(params, 'signUpForRentopediaEmail');
+	
+	return getUserFromEmail(params.email)
+	.then(account=>{
+		if(account) {  //If the email is taken…
+			if(account.id === params.user_id && account.email_verified) { //and it's the same as our verified account email (we're logged in here)
+				//just subscribe now, no confirmation necessary
+				return registerAccountForRentopediaEmails(params)
+				.then(()=>({emailed:false}));
+			} else { //and it's not verified or it isn't our account email
+				//on email link clicked, subscribe and mark account as email confirmed account and log in
+				params.email_account_id = account.id;
+				return sendRentopediaSubscriptionEmail(params, USER_EXISTS)
+				.then(()=>({emailed:true}));
+			}
+		} else { //If the email isn't taken, regardless of logged-in-status
+			//on email link clicked, subscribe and create email confirmed account and log in user
+			return sendRentopediaSubscriptionEmail(params, USER_DOES_NOT_EXIST)
+				.then(()=>({emailed:true}));
 		}
-	}) );
+	});
+}
+
+function sendRentopediaSubscriptionEmail(searchParameters, userExists) {
+	log.info({searchParameters}, userExists ? 'sending email to subscribe existing account' : 'sending email to subscribe new account');
+	
+	return signedToken.encodeShortTerm({ 
+		searchParameters,
+		callback: userExists?'verifyRentopediaSubscription':'verifyRentopediaSubscriptionAndCreateAccount',
+	})
+	.then(token => sendEmail(searchParameters.email, 'Cityecho Registration', {
+		body: {
+			title: 'Confirm subscription to search updates',
+			intro: `You recently signed up for updates regarding a Cityecho Rentopeida search. These updates will arrive every few months, and contain news and information regarding how the average rent in your area has changed.`,
+			action: {
+				instructions: 'To verify your subscription, please click the button:',
+				button: {
+					color: 'green',
+					text: 'Confirm Subscription',
+					link: `${conf.domain}/confirm-email-address?token=${encodeURIComponent(token)}`,
+				},
+			},
+			outro: 'If you did not request this email, you may safely ignore it. If you want help or have questions, please reply to this email. We\'d quite like to hear from you!',
+		},
+	}));
+}
+
+function verifyRentopediaSubscription(params) {
+	//TODO: This function could really, really stand to be tested.
+	log.info(params, 'verify params');
+	
+	if(!params.token) { return {verified:false, reason:'noToken', _http_status:400}; }
+	
+	let decodedToken;
+	
+	return signedToken.decode(params.token)
+	.catch(()=>({verified:false, reason:'badToken', _http_status:400}))
+	.then(token => decodedToken = token)
+	.then(()=>pswExec(`
+		update accounts 
+		set email_verified = true 
+		where id = :id and email = :email; #Ensure email hasn't changed in the duration the token was issued for.
+		`, {
+			id:decodedToken.searchParameters.email_account_id||null, 
+			email:decodedToken.searchParameters.email||null,
+		}
+	))
+	.then(r=>{
+		if(!r.affectedRows) { throw new Error('database error: could not sign up for search'); }
+		return {};
+	})
+	.then(()=>{
+		decodedToken.searchParameters.user_id = decodedToken.searchParameters.email_account_id;
+		return registerAccountForRentopediaEmails(decodedToken.searchParameters);
+	});
+	//TODO: log user in
+}
+
+function verifyRentopediaSubscriptionAndCreateAccount(params) {
+	//TODO: This function could really, really stand to be tested.
+	log.info(params, 'verify params');
+	signedToken.decode(params.token).then(dump.bind(0,'decodedParams'));
+	
+	if(!params.token) { return {verified:false, reason:'noToken', _http_status:400}; }
+	
+	let decodedToken;
+	
+	return signedToken.decode(params.token)
+	.catch(()=>({verified:false, reason:'badToken', _http_status:400}))
+	.then(token => decodedToken = token)
+	.then(()=>pswExec(`
+		insert into accounts 
+			(id,     creation_date, name,        email, email_verified)
+		values 
+			(:newId, :now,          'Anonymous', :email, true)
+	`, {
+		newId: decodedToken.searchParameters.user_id = newDatabaseId(),
+		email: decodedToken.searchParameters.email,
+		now: new Date(),
+	} ) )
+	.then(()=>registerAccountForRentopediaEmails(decodedToken.searchParameters))
+	.catch(err=>{
+		err.__report = err.code==='ER_DUP_ENTRY'?'email already registered':'database error';
+		throw err;
+	});
+	//TODO: log user in
 }
 
 
@@ -1594,7 +1716,11 @@ function registerNewsletterEmail(params) {
 		error._report = 'database error';
 		throw error;
 	})
-	.then(()=>({}));
+	.then(r=>{
+		if(!r.affectedRows) { 
+			throw new Error('property search deletion failed'); }
+		return {};
+	});
 }
 
 
