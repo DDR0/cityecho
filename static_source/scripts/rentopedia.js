@@ -720,12 +720,12 @@ DOMContentLoadedPromise.then(function() {
 		email.style.borderWidth = 0;
 		signUp.style.opacity = 0;
 		
-		getJsonPromise('post', '/api/0.1/registerNewsletterEmail', {email: email.value})
+		getJsonPromise('post', '/api/0.1/signUpForNewsletterEmail', {email: email.value})
 		.then(function() {
 			email.value = 'Thank you!';
 		})
 		.catch(function() {
-			email.value = 'Something went wrong. :(';
+			email.value = 'Something went badly wrong.';
 		});
 		email.setAttribute('disabled', '');
 		email.setAttribute('type', 'text');

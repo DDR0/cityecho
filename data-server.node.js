@@ -586,8 +586,15 @@ const actions = Object.freeze({
 		POST: {authed:false, action:sendUsAMessage},
 	},
 	
-	registerNewsletterEmail: {
-		POST: {authed:false, action:registerNewsletterEmail},
+	signUpForNewsletterEmail: {
+		POST: {authed:false, action:signUpForNewsletterEmail},
+	},
+	verifyNewsletterSubscription: {
+		POST: {authed:false, action:verifyNewsletterSubscription},
+	},
+	
+	verifyNewsletterSubscriptionAndCreateAccount: {
+		POST: {authed:false, action:verifyNewsletterSubscriptionAndCreateAccount},
 	},
 	
 	cspReport: {
@@ -1707,10 +1714,8 @@ function sendUsAMessage(params) {
 
 
 
-function registerNewsletterEmail(params) {
-	checkRequiredParamsExist(params, {'email':true});
-	
-	return pswExec(`insert into newsletter_emails (email) values (:email)`, params)
+function registerNewsletterEmail(email) {
+	return pswExec(`insert into newsletter_emails (email) values (:email)`, {email})
 	//TODO: Send verification email.
 	.catch(error=>{
 		error._report = 'database error';
@@ -1718,10 +1723,121 @@ function registerNewsletterEmail(params) {
 	})
 	.then(r=>{
 		if(!r.affectedRows) { 
-			throw new Error('property search deletion failed'); }
+			throw new Error('newsletter registration failed'); }
 		return {};
 	});
 }
+
+
+
+function signUpForNewsletterEmail(params) {
+	log.info(params, 'signUpForRentopediaEmail');
+	
+	return getUserFromEmail(params.email)
+	.then(account=>{
+		if(account) {  //If the email is taken…
+			if(account.id === params.user_id && account.email_verified) { //and it's the same as our verified account email (we're logged in here)
+				//just subscribe now, no confirmation necessary
+				return registerNewsletterEmail(params.email)
+				.then(()=>({emailed:false}));
+			} else { //and it's not verified or it isn't our account email
+				//on email link clicked, subscribe and mark account as email confirmed account and log in
+				params.email_account_id = account.id;
+				return sendNewsletterSubscriptionEmail(params.email, USER_EXISTS)
+				.then(()=>({emailed:true}));
+			}
+		} else { //If the email isn't taken, regardless of logged-in-status
+			//on email link clicked, subscribe and create email confirmed account and log in user
+			return sendNewsletterSubscriptionEmail(params.email, USER_DOES_NOT_EXIST)
+				.then(()=>({emailed:true}));
+		}
+	});
+}
+
+function sendNewsletterSubscriptionEmail(email, userExists) {
+	log.info({email}, userExists ? 'sending email to subscribe existing account' : 'sending email to subscribe new account');
+	
+	return signedToken.encodeShortTerm({ 
+		email,
+		callback: userExists?'verifyNewsletterSubscription':'verifyNewsletterSubscriptionAndCreateAccount',
+	})
+	.then(token => sendEmail(email, 'Cityecho Registration', {
+		body: {
+			title: 'Confirm your cityecho newsletter subscription',
+			intro: `You recently signed up for the Cityecho newsletter. We will tell you all the cool stuff we're up to once every few months, as well as interesting facts we've found out along the way.`,
+			action: {
+				instructions: 'To verify your subscription, please click the button:',
+				button: {
+					color: 'green',
+					text: 'Confirm Subscription',
+					link: `${conf.domain}/confirm-email-address?token=${encodeURIComponent(token)}`,
+				},
+			},
+			outro: 'If you did not request this email, you may safely ignore it. If you want help or have questions, please reply to this email. We\'d quite like to hear from you!',
+		},
+	}));
+}
+
+
+
+function verifyNewsletterSubscription(params) {
+	//TODO: This function could really, really stand to be tested.
+	log.info(params, 'verify params');
+	
+	if(!params.token) { return {verified:false, reason:'noToken', _http_status:400}; }
+	
+	let decodedToken;
+	
+	return signedToken.decode(params.token)
+	.catch(()=>({verified:false, reason:'badToken', _http_status:400}))
+	.then(token => decodedToken = token)
+	.then(()=>pswExec(
+		`update accounts set email_verified = true where email = :email;`,
+		{ email:decodedToken.email }
+	))
+	.then(r=>{
+		if(!r.affectedRows) { throw new Error('database error: could not sign up for newsletter'); }
+		return {};
+	})
+	.then(()=>{
+		return registerNewsletterEmail(decodedToken.email);
+	});
+	//TODO: log user in
+}
+
+function verifyNewsletterSubscriptionAndCreateAccount(params) {
+	//TODO: This function could really, really stand to be tested.
+	log.info(params, 'verify params');
+	signedToken.decode(params.token).then(dump.bind(0,'decodedParams'));
+	
+	if(!params.token) { return {verified:false, reason:'noToken', _http_status:400}; }
+	
+	let decodedToken;
+	
+	return signedToken.decode(params.token)
+	.catch(()=>({verified:false, reason:'badToken', _http_status:400}))
+	.then(token => decodedToken = token)
+	.then(()=>pswExec(`
+		insert into accounts 
+			(id,     creation_date, name,        email, email_verified)
+		values 
+			(:newId, :now,          'Anonymous', :email, true)
+	`, {
+		newId: newDatabaseId(),
+		email: decodedToken.email,
+		now: new Date(),
+	} ) )
+	.then(()=>registerNewsletterEmail(decodedToken.email))
+	.catch(err=>{
+		err.__report = err.code==='ER_DUP_ENTRY'?'email already registered':'database error';
+		throw err;
+	});
+	//TODO: log user in
+}
+
+
+
+
 
 
 
