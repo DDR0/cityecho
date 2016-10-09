@@ -613,56 +613,56 @@ if('toString' in actions) {
 //f(user-supplied-params, auth-token||{}) -> promise-of-data
 
 function getOpenListings(params) { return psrExec(`
-		select 
-			a.id, a.owner_account_id, a.listing_title, a.listing_description_summary, a.monthly_rent, a.monthly_rent_currency, a.location, a.type_of_rental, a.type_of_space, a.available_not_taken, a.for_sale, a.status_change_date, a.status_change_target, a.management_type, a.floor_number, a.unit_number, a.showing_times, a.unlisted,
-			b.listing_description_full, b.square_feet, b.square_feet_breakdown, b.year_built, b.listing_condition, b.smart_home, b.green_building, b.near,
-			c.address, c.city, c.province, c.postal_code,
-			d.furnishings, d.laundry, d.parking_spots, d.parking_type, d.heating_type, d.cooling_type, d.kitchen_type, d.bedrooms, d.home_office, d.full_bathrooms, d.half_bathrooms, d.shared_bathroom, d.bathtub, d.dishwasher, d.fireplace, d.storage, d.gym, d.pool, d.hot_tub, d.yard, d.patio_or_balcony, d.wheelchair_accessible, d.other_amenities, 
-			e.lease_length_months_min, e.lease_length_months_max, e.utility, e.included_in_rent, e.included_in_rent_other, e.security_deposit, e.security_deposit_currency, e.pet_deposit, e.pet_deposit_currency, e.move_in_fee, e.move_in_fee_currency, e.other_fees, e.other_fees_currency, e.other_fees_description, e.payment_echopay, e.payment_manual, e.payment_echopay_id, e.coapply, e.telecom_wifi, e.telecom_cable, e.special_discount,
-			f.pets_allowed, f.smoking_allowed_inside, f.roommate_ok, f.sublease_ok, f.airbnb_ok, f.parties_ok, f.noise_level, f.seniors_only, 
-			g.tenant_resume, g.id_copy, g.personal_references, g.credit_report, g.letter_of_employment, g.pay_stub, g.tenant_insurance,
-			if(a.available_not_taken, 'occupied', 'vacant') as status,
-			date_format(e.special_discount_expires, @@date_format) as special_discount_expires, #Date format must match pikaday\`s format. Dates are being formatted as datetimes here.
-			date_format(a.available_on, @@date_format) as available_on,
-			date_format(a.available_until, @@date_format) as available_until,
-			(	select picture_id 
-				from listing_pictures 
-				where listing_pictures.id = a.id 
-				limit 1
-			) as picture_id
-		from
-			listing_primary_info a,
-			listing_desc b,
-			listing_address c,
-			listing_amenities d,
-			listing_lease_terms e,
-			listing_house_rules f,
-			listing_application_documents g
-		where 
-			ifnull(a.available_not_taken, true) = true and
-			a.location is not null and
-			b.id = a.id and 
-			c.id = a.id and 
-			d.id = a.id and 
-			e.id = a.id and 
-			f.id = a.id and 
-			g.id = a.id
-		limit 100;
-	`); 
+	SELECT 
+		a.id, a.owner_account_id, a.listing_title, a.listing_description_summary, a.monthly_rent, a.monthly_rent_currency, a.location, a.type_of_rental, a.type_of_space, a.available_not_taken, a.for_sale, a.status_change_date, a.status_change_target, a.management_type, a.floor_number, a.unit_number, a.showing_times, a.unlisted,
+		b.listing_description_full, b.square_feet, b.square_feet_breakdown, b.year_built, b.listing_condition, b.smart_home, b.green_building, b.near,
+		c.address, c.city, c.province, c.postal_code,
+		d.furnishings, d.laundry, d.parking_spots, d.parking_type, d.heating_type, d.cooling_type, d.kitchen_type, d.bedrooms, d.home_office, d.full_bathrooms, d.half_bathrooms, d.shared_bathroom, d.bathtub, d.dishwasher, d.fireplace, d.storage, d.gym, d.pool, d.hot_tub, d.yard, d.patio_or_balcony, d.wheelchair_accessible, d.other_amenities, 
+		e.lease_length_months_min, e.lease_length_months_max, e.utility, e.included_in_rent, e.included_in_rent_other, e.security_deposit, e.security_deposit_currency, e.pet_deposit, e.pet_deposit_currency, e.move_in_fee, e.move_in_fee_currency, e.other_fees, e.other_fees_currency, e.other_fees_description, e.payment_echopay, e.payment_manual, e.payment_echopay_id, e.coapply, e.telecom_wifi, e.telecom_cable, e.special_discount,
+		f.pets_allowed, f.smoking_allowed_inside, f.roommate_ok, f.sublease_ok, f.airbnb_ok, f.parties_ok, f.noise_level, f.seniors_only, 
+		g.tenant_resume, g.id_copy, g.personal_references, g.credit_report, g.letter_of_employment, g.pay_stub, g.tenant_insurance,
+		IF(a.available_not_taken, 'occupied', 'vacant') AS status,
+		DATE_FORMAT(e.special_discount_expires, @@date_format) AS special_discount_expires, #Date format must match pikaday\`s format. Dates are being formatted as datetimes here.
+		DATE_FORMAT(a.available_on, @@date_format) AS available_on,
+		DATE_FORMAT(a.available_until, @@date_format) AS available_until,
+		(	SELECT picture_id 
+			FROM listing_pictures 
+			WHERE listing_pictures.id = a.id 
+			LIMIT 1
+		) AS picture_id
+	FROM
+		listing_primary_info a,
+		listing_desc b,
+		listing_address c,
+		listing_amenities d,
+		listing_lease_terms e,
+		listing_house_rules f,
+		listing_application_documents g
+	WHERE 
+		IFNULL(a.available_not_taken, TRUE) = TRUE AND
+		a.location IS NOT NULL AND
+		b.id = a.id AND 
+		c.id = a.id AND 
+		d.id = a.id AND 
+		e.id = a.id AND 
+		f.id = a.id AND 
+		g.id = a.id
+	LIMIT 100;
+`); 
 }
 
 
 
 //Select the basic info of all listings of an account.
 function getListingsByAccount(params) { return psrExec(`
-	select id, owner_account_id, listing_title, listing_description_summary, monthly_rent, monthly_rent_currency, location, type_of_rental, for_sale, available_not_taken, unlisted,
-	(	select picture_id 
-		from listing_pictures 
-		where listing_pictures.id = listing_primary_info.id 
-		limit 1
-	) as picture_id
-	from listing_primary_info
-	where owner_account_id = :id;
+	SELECT id, owner_account_id, listing_title, listing_description_summary, monthly_rent, monthly_rent_currency, location, type_of_rental, for_sale, available_not_taken, unlisted,
+	(	SELECT picture_id 
+		FROM listing_pictures 
+		WHERE listing_pictures.id = listing_primary_info.id 
+		LIMIT 1
+	) AS picture_id
+	FROM listing_primary_info
+	WHERE owner_account_id = :id;
 `, params); 
 }
 
@@ -670,7 +670,7 @@ function getListingsByAccount(params) { return psrExec(`
 
 function getListingById(params) { 
 	return psrExec(`
-		select 
+		SELECT 
 			a.owner_account_id, a.listing_title, a.listing_description_summary, a.monthly_rent, a.monthly_rent_currency, a.location, a.type_of_rental, a.type_of_space, a.available_not_taken, a.for_sale, a.status_change_date, a.status_change_target, a.management_type, a.floor_number, a.unit_number, a.showing_times, a.unlisted,
 			b.listing_description_full, b.square_feet, b.square_feet_breakdown, b.year_built, b.listing_condition, b.smart_home, b.green_building, b.near,
 			c.address, c.city, c.province, c.postal_code,
@@ -678,11 +678,11 @@ function getListingById(params) {
 			e.lease_length_months_min, e.lease_length_months_max, e.utility, e.included_in_rent, e.included_in_rent_other, e.security_deposit, e.security_deposit_currency, e.pet_deposit, e.pet_deposit_currency, e.move_in_fee, e.move_in_fee_currency, e.other_fees, e.other_fees_currency, e.other_fees_description, e.payment_echopay, e.payment_manual, e.payment_echopay_id, e.coapply, e.telecom_wifi, e.telecom_cable, e.special_discount,
 			f.pets_allowed, f.smoking_allowed_inside, f.roommate_ok, f.sublease_ok, f.airbnb_ok, f.parties_ok, f.noise_level, f.seniors_only, 
 			g.tenant_resume, g.id_copy, g.personal_references, g.credit_report, g.letter_of_employment, g.pay_stub, g.tenant_insurance,
-			if(a.available_not_taken, 'occupied', 'vacant') as status,
-			date_format(e.special_discount_expires, @@date_format) as special_discount_expires, #Date format must match pikaday\`s format. Dates are being formatted as datetimes here.
-			date_format(a.available_on, @@date_format) as available_on,
-			date_format(a.available_until, @@date_format) as available_until
-		from
+			IF(a.available_not_taken, 'occupied', 'vacant') AS status,
+			DATE_FORMAT(e.special_discount_expires, @@date_format) AS special_discount_expires, #Date format must match pikaday\`s format. Dates are being formatted as datetimes here.
+			DATE_FORMAT(a.available_on, @@date_format) AS available_on,
+			DATE_FORMAT(a.available_until, @@date_format) AS available_until
+		FROM
 			listing_primary_info a,
 			listing_desc b,
 			listing_address c,
@@ -690,13 +690,13 @@ function getListingById(params) {
 			listing_lease_terms e,
 			listing_house_rules f,
 			listing_application_documents g
-		where 
-			a.id = :id and 
-			b.id = :id and 
-			c.id = :id and 
-			d.id = :id and 
-			e.id = :id and 
-			f.id = :id and 
+		WHERE 
+			a.id = :id AND 
+			b.id = :id AND 
+			c.id = :id AND 
+			d.id = :id AND 
+			e.id = :id AND 
+			f.id = :id AND 
 			g.id = :id;
 	`, params)
 	.then(r=>r[0]||{});
@@ -715,9 +715,9 @@ function setSingleValue(params, auth) {
 	if(params.category === 'listing' && params.field === 'location') {
 		assertLatLong(params.value); //Ensure no invalid values are set.
 		return pswExec(`
-			update listing_primary_info
-			set location = st_geomFromText('point(${parseFloat(params.value.x)} ${parseFloat(params.value.y)})')
-			where id = :id and owner_account_id = :owner_account_id;
+			UPDATE listing_primary_info
+			SET location = ST_GeomFromText('POINT(${parseFloat(params.value.x)} ${parseFloat(params.value.y)})')
+			WHERE id = :id AND owner_account_id = :owner_account_id;
 		`, {
 			id: params.id||null,
 			owner_account_id: auth.id||null,
@@ -731,9 +731,9 @@ function setSingleValue(params, auth) {
 		//tableName and fieldName are now trusted, tableName would have been undefined if either didn't exist.
 		
 		return pswExec(`
-			update ${tableName}
-			set ${fieldName} = :value
-			where id = :id and owner_account_id = :owner_account_id;
+			UPDATE ${tableName}
+			SET ${fieldName} = :value
+			WHERE id = :id AND owner_account_id = :owner_account_id;
 		`, {
 			id: params.id||null,
 			owner_account_id: auth.id||null,
@@ -749,15 +749,15 @@ function _setSingleListingValue(params, auth) {
 	//tableName, category, and field are now trusted, having been verified by fieldDatabaseTable.
 	
 	return pswExec(`
-		update 
+		UPDATE 
 			${tableName} listing_table
-			inner join listing_primary_info
-				on listing_table.id = listing_primary_info.id
-		set
+			INNER JOIN listing_primary_info
+				ON listing_table.id = listing_primary_info.id
+		SET
 			listing_table.${field} = :value 
-		where
+		WHERE
 			listing_table.id = :id #Only the authed user can only edit their own stuff.
-			and listing_primary_info.owner_account_id = :owner_account_id;
+			AND listing_primary_info.owner_account_id = :owner_account_id;
 	`, {
 		id: params.id,
 		owner_account_id: auth.id||'',
@@ -793,35 +793,35 @@ function createListing(params, auth) {
 	
 	var initialRowsCreated = false;
 	return pswExec(`
-		insert into listing_primary_info
+		INSERT INTO listing_primary_info
 			(id,     owner_account_id, creation_date, listing_title,  monthly_rent,  type_of_rental,  
 			location)
-		values
+		VALUES
 			(:newId, :ownerId,         :now,          :listing_title, :monthly_rent, :type_of_rental, 
-			st_geomFromText('point(${parseFloat(params.location.x)} ${parseFloat(params.location.y)})') );
+			ST_GeomFromText('POINT(${parseFloat(params.location.x)} ${parseFloat(params.location.y)})') );
 	`, params)
 	.then(r=>initialRowsCreated = assertTruthy(r.affectedRows))
 	.then(Promise.all([
 		pswExec(`
-			insert into listing_application_documents (id) values (:newId);
+			INSERT INTO listing_application_documents (id) VALUES (:newId);
 		`, params),
 		pswExec(`
-			insert into listing_house_rules (id) values (:newId);
+			INSERT INTO listing_house_rules (id) VALUES (:newId);
 		`, params),
 		pswExec(`
-			insert into listing_lease_terms (id) values (:newId);
+			INSERT INTO listing_lease_terms (id) VALUES (:newId);
 		`, params),
 		pswExec(`
-			insert into listing_amenities (id) values (:newId);
+			INSERT INTO listing_amenities (id) VALUES (:newId);
 		`, params),
 		pswExec(`
-			insert into listing_address 
+			INSERT INTO listing_address 
 				(id,     address,  city,  province,  postal_code) 
-			values 
+			VALUES 
 				(:newId, :address, :city, :province, :postal_code);
 		`, params),
 		pswExec(`
-			insert into listing_desc (id) values (:newId);
+			INSERT INTO listing_desc (id) VALUES (:newId);
 		`, params),
 		addPropertyPicture({id:params.newId, image:params.image}, auth),
 	]) )
@@ -875,106 +875,106 @@ function create3rdPartyListing(params) {
 		
 		var initialRowsCreated = false;
 		psrExec(`
-			select 
+			SELECT 
 				id 
-			from 
+			FROM 
 				listing_primary_info 
-			where 
+			WHERE 
 				listing_title = :listing_title 
-				and ifnull(monthly_rent, -1) = ifnull(:monthly_rent, -1)
-			limit 1
+				AND IFNULL(monthly_rent, -1) = IFNULL(:monthly_rent, -1)
+			LIMIT 1
 		`, params)
 		.then(existing => {
 			if(existing.length) {
 				params.id = existing[0].id;
 				return resolve(Promise.all([
 					pswExec(`
-						update listing_primary_info
-						set 
-							listing_title = coalesce(listing_title, :listing_title),
-							monthly_rent = coalesce(monthly_rent, :monthly_rent),
-							type_of_rental = coalesce(type_of_rental, :type_of_rental),
-							listing_description_summary = coalesce(listing_description_summary, :listing_description_summary),
-							available_on = coalesce(available_on, :available_on),
-							available_until = coalesce(available_until, :available_until),
-							pictures = coalesce(pictures, :pictures)
-							${!params.location ? `` : `, location = st_geomFromText('point(${parseFloat(params.location.x)} ${parseFloat(params.location.y)})')`}
-						where id = :id;
+						UPDATE listing_primary_info
+						SET 
+							listing_title = COALESCE(listing_title, :listing_title),
+							monthly_rent = COALESCE(monthly_rent, :monthly_rent),
+							type_of_rental = COALESCE(type_of_rental, :type_of_rental),
+							listing_description_summary = COALESCE(listing_description_summary, :listing_description_summary),
+							available_on = COALESCE(available_on, :available_on),
+							available_until = COALESCE(available_until, :available_until),
+							pictures = COALESCE(pictures, :pictures)
+							${!params.location ? `` : `, location = ST_GeomFromText('POINT(${parseFloat(params.location.x)} ${parseFloat(params.location.y)})')`}
+						WHERE id = :id;
 					`, params),
 					pswExec(`
-						update listing_house_rules
-						set 
-							pets_allowed = coalesce(pets_allowed, :pets_allowed),
-							smoking_allowed_inside = coalesce(smoking_allowed_inside, :smoking_allowed_inside)
-						where id = :id;
+						UPDATE listing_house_rules
+						SET 
+							pets_allowed = COALESCE(pets_allowed, :pets_allowed),
+							smoking_allowed_inside = COALESCE(smoking_allowed_inside, :smoking_allowed_inside)
+						WHERE id = :id;
 					`, params),
 					pswExec(`
-						update listing_amenities
-						set 
-							furnishings = coalesce(furnishings, :furnishings),
-							laundry = coalesce(laundry, :laundry),
-							bedrooms = coalesce(bedrooms, :bedrooms),
-							wheelchair_accessible = coalesce(wheelchair_accessible, :wheelchair_accessible),
-							full_bathrooms = coalesce(full_bathrooms, :full_bathrooms)
-						where id = :id;
+						UPDATE listing_amenities
+						SET 
+							furnishings = COALESCE(furnishings, :furnishings),
+							laundry = COALESCE(laundry, :laundry),
+							bedrooms = COALESCE(bedrooms, :bedrooms),
+							wheelchair_accessible = COALESCE(wheelchair_accessible, :wheelchair_accessible),
+							full_bathrooms = COALESCE(full_bathrooms, :full_bathrooms)
+						WHERE id = :id;
 					`, params),
 					pswExec(`
-						update listing_address
-						set 
-							address = coalesce(address, :address),
-							city = coalesce(city, :city),
-							province = coalesce(province, :province),
-							postal_code = coalesce(postal_code, :postal_code)
-						where id = :id;
+						UPDATE listing_address
+						SET 
+							address = COALESCE(address, :address),
+							city = COALESCE(city, :city),
+							province = COALESCE(province, :province),
+							postal_code = COALESCE(postal_code, :postal_code)
+						WHERE id = :id;
 					`, params),
 					pswExec(`
-						update listing_desc
-						set 
-							square_feet = coalesce(square_feet, :square_feet),
-							listing_description_full = coalesce(listing_description_full, :listing_description_full)
-						where id = :id;
+						UPDATE listing_desc
+						SET 
+							square_feet = COALESCE(square_feet, :square_feet),
+							listing_description_full = COALESCE(listing_description_full, :listing_description_full)
+						WHERE id = :id;
 					`, params),
 				])
 				.then(()=>({ _allowCors:true, id:params.id, exists:true }) ));
 			} else {
 				return resolve(pswExec(`
-					insert into listing_primary_info
+					INSERT INTO listing_primary_info
 						(id,     owner_account_id, 3rd_party_source,    creation_date, listing_title,  monthly_rent,  type_of_rental,  listing_description_summary,  available_on,  available_until, pictures, available_not_taken
 						${!params.location ? `` : `, location`} )
-					values
+					VALUES
 						(:newId, :ownerId,         :third_party_source, :now,          :listing_title, :monthly_rent, :type_of_rental, :listing_description_summary, :available_on, :available_until, :pictures, true
-						${!params.location ? `` : `, st_geomFromText('point(${parseFloat(params.location.x)} ${parseFloat(params.location.y)})')`} );
+						${!params.location ? `` : `, ST_GeomFromText('point(${parseFloat(params.location.x)} ${parseFloat(params.location.y)})')`} );
 				`, params)
 				.then(r=>initialRowsCreated = assertTruthy(r.affectedRows))
 				.then(()=>Promise.all([
 					pswExec(`
-						insert into listing_application_documents (id) values (:newId);
+						INSERT INTO listing_application_documents (id) VALUES (:newId);
 					`, params),
 					pswExec(`
-						insert into listing_house_rules 
+						INSERT INTO listing_house_rules 
 							(id, pets_allowed, smoking_allowed_inside) 
-						values 
+						VALUES 
 							(:newId, :pets_allowed, :smoking_allowed_inside);
 					`, params),
 					pswExec(`
-						insert into listing_lease_terms (id) values (:newId);
+						INSERT INTO listing_lease_terms (id) VALUES (:newId);
 					`, params),
 					pswExec(`
-						insert into listing_amenities 
+						INSERT INTO listing_amenities 
 							(id,     furnishings,  laundry,  bedrooms,  wheelchair_accessible,  full_bathrooms) 
-						values 
+						VALUES 
 							(:newId, :furnishings, :laundry, :bedrooms, :wheelchair_accessible, :full_bathrooms);
 					`, params),
 					pswExec(`
-						insert into listing_address 
+						INSERT INTO listing_address 
 							(id,     address,  city,  province,  postal_code) 
-						values 
+						VALUES 
 							(:newId, :address, :city, :province, :postal_code);
 					`, params),
 					pswExec(`
-						insert into listing_desc 
+						INSERT INTO listing_desc 
 							(id, square_feet, listing_description_full) 
-						values 
+						VALUES 
 							(:newId, :square_feet, :listing_description_full);
 					`, params),
 				]) )
@@ -997,7 +997,7 @@ function getLoginToken(params) {
 	params.email = params.email.toLowerCase(); //Emails are suppose to be case-sensitive, but in practise they're not.
 
 	return psrExec(
-		`select id, email, password, name from accounts where email=:email;`,
+		`SELECT id, email, password, name FROM accounts WHERE email=:email;`,
 		params
 	)
 	.then(accounts=>{
@@ -1040,7 +1040,7 @@ function createAccount(params) {
 	params.email = params.email.toLowerCase();
 	
 	return psrExec(
-		`select id, email, password, name from accounts where email=:email;`,
+		`SELECT id, email, password, name FROM accounts WHERE email=:email;`,
 		params
 	).then(accounts => {
 		//If the account exists, email a password reset link instead of an email confirmation email.
@@ -1051,9 +1051,9 @@ function createAccount(params) {
 			return scrypt.kdf(params.password, conf.scrypt.paramsObj)
 			.then(hashedPass => 
 				pswExec(`
-					insert into accounts 
+					INSERT INTO accounts 
 						(id,     creation_date, name,        email,  password)
-					values 
+					VALUES 
 						(:newId, :now,          'Anonymous', :email, :password)
 				`, {
 					newId: newDatabaseId(),
@@ -1080,7 +1080,7 @@ function getNewLoginToken(params, auth) {
 
 
 function getPropertyPictures(params) {
-	return psrExec(`select picture_id as id from listing_pictures where id = :id;`, params);
+	return psrExec(`SELECT picture_id AS id FROM listing_pictures WHERE id = :id;`, params);
 }
 
 function addPropertyPicture(params, auth) {
@@ -1102,7 +1102,7 @@ function addPropertyPicture(params, auth) {
 	let id = newDatabaseId(); //This gets jwt'd so that we can't do something like id='../../secret.txt' on the front-end.
 	
 	return pswExec(`
-		select owner_account_id from listing_primary_info where id=:id;
+		SELECT owner_account_id FROM listing_primary_info WHERE id=:id;
 	`, { id:params.id })
 	.then(id=>new Promise((resolve, reject) => 
 		id[0].owner_account_id === auth.id ? 
@@ -1110,7 +1110,7 @@ function addPropertyPicture(params, auth) {
 			reject(new Error('not owner of target property')) 
 	))
 	.then(()=>pswExec(`
-		insert into listing_pictures (id, picture_id) values (:id, :picture_id);
+		INSERT INTO listing_pictures (id, picture_id) VALUES (:id, :picture_id);
 	`, { picture_id:id, id:params.id }))
 	.then(()=>new Promise(resolve=>{
 		try { fs.mkdir(`.image_cache/${auth.id}`, resolve); } catch (e) { resolve(); }
@@ -1140,12 +1140,12 @@ function addPropertyPicture(params, auth) {
 
 function deletePropertyPicture(params, auth) {
 	return pswExec(`
-		delete from listing_pictures 
-			using listing_pictures inner join listing_primary_info 
-				on listing_pictures.id = listing_primary_info.id
-		where
+		DELETE FROM listing_pictures 
+			USING listing_pictures INNER JOIN listing_primary_info 
+				ON listing_pictures.id = listing_primary_info.id
+		WHERE
 			listing_pictures.picture_id = :picture_id
-			and listing_primary_info.owner_account_id = :owner_account_id;
+			AND listing_primary_info.owner_account_id = :owner_account_id;
 	`, {
 		owner_account_id: auth.id||null,
 		picture_id: params.id||null,
@@ -1157,11 +1157,11 @@ function deletePropertyPicture(params, auth) {
 
 function getPropertySearch(params, auth) {
 	return psrExec(`
-		select 
+		SELECT 
 			id, owner_account_id, name, start_date, end_date, bedrooms, full_bathrooms, half_bathrooms, space_house, space_apartment, space_townhouse, min_monthly_rent, min_monthly_rent_currency, max_monthly_rent, max_monthly_rent_currency, bldg_apartment, bldg_townhouse, bldg_house, unfurnished, partly_furnished, fully_furnished, near, parking_spots, parking_type, laundry, dishwasher, yard, kitchen, fireplace, gym, pool, hot_tub, patio_or_balcony, pets_allowed, home_office, roommate_ok, wheelchair_accessible, telecom_wifi, airbnb_ok, parties_ok, smart_home, green_building, professional_manager, professional_caretaker, seniors_only, lease_length_months, payment_mode, self_managed_utilities, all_inclusive_rent, split_rent_payment, special_discount, rent_includes_wifi, rent_includes_hot_water, rent_includes_heating, rent_includes_gas, rent_includes_electricity
-		from 
+		FROM 
 			property_searches 
-		where 
+		WHERE 
 			id = :id;
 	`, params)
 	.then(r=>r[0]||{});
@@ -1169,11 +1169,11 @@ function getPropertySearch(params, auth) {
 
 function getMyPropertySearches(params, auth) {
 	return psrExec(`
-		select 
+		SELECT 
 			id, owner_account_id, name, start_date, end_date, bedrooms, full_bathrooms, half_bathrooms, space_house, space_apartment, space_townhouse, min_monthly_rent, min_monthly_rent_currency, max_monthly_rent, max_monthly_rent_currency, bldg_apartment, bldg_townhouse, bldg_house, unfurnished, partly_furnished, fully_furnished, near, parking_spots, parking_type, laundry, dishwasher, yard, kitchen, fireplace, gym, pool, hot_tub, patio_or_balcony, pets_allowed, home_office, roommate_ok, wheelchair_accessible, telecom_wifi, airbnb_ok, parties_ok, smart_home, green_building, professional_manager, professional_caretaker, seniors_only, lease_length_months, payment_mode, self_managed_utilities, all_inclusive_rent, split_rent_payment, special_discount, rent_includes_wifi, rent_includes_hot_water, rent_includes_heating, rent_includes_gas, rent_includes_electricity
-		from 
+		FROM 
 			property_searches 
-		where 
+		WHERE 
 			owner_account_id = :id;
 	`, auth);
 }
@@ -1181,9 +1181,9 @@ function getMyPropertySearches(params, auth) {
 function createPropertySearch(params, auth) {
 	const newId = newDatabaseId();
 	return pswExec(`
-		insert into property_searches 
+		INSERT INTO property_searches 
 			(id,     owner_account_id, creation_date, name, start_date)
-		values 
+		VALUES 
 			(:newId, :owner,           :now,          :name, :start_date)
 	`, {
 		newId,
@@ -1200,10 +1200,10 @@ function createPropertySearch(params, auth) {
 
 function deletePropertySearch(params, auth) {
 	return pswExec(`
-		delete from property_searches
-		where
+		DELETE FROM property_searches
+		WHERE
 			id = :id
-			and owner_account_id = :owner_account_id;
+			AND owner_account_id = :owner_account_id;
 	`, {
 		id: params.id||null,
 		owner_account_id: auth.id||null,
@@ -1290,7 +1290,7 @@ function sendEmailVerification(params, auth) {
 	log.info({params, auth}, 'verifying user email');
 	
 	return psrExec(
-		`select email from accounts where id = :id;`,
+		`SELECT email FROM accounts WHERE id = :id;`,
 		auth
 	).then(res => signedToken.encodeShortTerm({ 
 			email: assertTruthy(res[0].email), 
@@ -1324,9 +1324,9 @@ function verifyUserEmail(params) {
 	return signedToken.decode(params.token)
 	.catch(()=>({verified:false, reason:'badToken', _http_status:400}))
 	.then(token => pswExec(`
-		update accounts 
-		set email_verified = true 
-		where id = :id and email = :email; #Ensure email hasn't changed in the duration the token was issued for.
+		UPDATE accounts 
+		SET email_verified = true 
+		WHERE id = :id AND EMAIL = :email; #Ensure email hasn't changed in the duration the token was issued for.
 		`, {
 			id:token.id||null, 
 			email:token.email||null,
@@ -1392,9 +1392,9 @@ function qboTokenCallback(params) {
 			
 			pswExec(`delete from quickbooks_authentication`)
 			.then(()=>pswExec(`
-				insert into quickbooks_authentication 
+				INSERT INTO quickbooks_authentication 
 					( consumer_key,  consumer_secret,  oauth_token,  oauth_token_secret,  realm)
-				values 
+				VALUES 
 					(:consumer_key, :consumer_secret, :oauth_token, :oauth_token_secret, :realm)
 			`, {
 				consumer_key: conf.qbo.consumerKey,
@@ -1434,7 +1434,7 @@ function qboTokenCallback(params) {
 }
 
 function qboTest() {
-	return psrExec(`select * from quickbooks_authentication`)
+	return psrExec(`SELECT * FROM quickbooks_authentication`)
 	.then(auth_=>new Promise((resolve, reject) => {
 		const auth = auth_[0];
 		if(!auth) { 
@@ -1475,25 +1475,25 @@ function getAreaRent(params) {
 	
 	const around = assertLatLong(JSON.parse(params.around));
 	return psrExec(`
-		select 
+		SELECT 
 			a.monthly_rent, a.type_of_rental, a.location,
 			b.furnishings, b.bedrooms, b.full_bathrooms, b.half_bathrooms,
 			c.listing_condition,
-			ST_Distance_Sphere(a.location_indexed, st_geomFromText('point(${parseFloat(around.x)} ${parseFloat(around.y)})')) as distance 
-		from 
+			ST_Distance_Sphere(a.location_indexed, ST_GeomFromText('POINT(${parseFloat(around.x)} ${parseFloat(around.y)})')) AS distance 
+		FROM 
 			listing_primary_info a,
 			listing_amenities b,
 			listing_desc c
-		where 
-			a.location is not null and
-			a.monthly_rent is not null and
-			a.monthly_rent >= 300.00 and
-			a.monthly_rent <= 30000.00 and
-			2500 >= ST_Distance_Sphere(a.location_indexed, st_geomFromText('point(${parseFloat(around.x)} ${parseFloat(around.y)})')) and #measured in meters
-			b.id = a.id and
+		WHERE 
+			a.location is not null AND
+			a.monthly_rent is not null AND
+			a.monthly_rent >= 300.00 AND
+			a.monthly_rent <= 30000.00 AND
+			2500 >= ST_Distance_Sphere(a.location_indexed, ST_GeomFromText('POINT(${parseFloat(around.x)} ${parseFloat(around.y)})')) AND #measured in meters
+			b.id = a.id AND
 			c.id = a.id
-		order by distance 
-		limit 500;
+		ORDER BY distance 
+		LIMIT 500;
 	`);
 }
 
@@ -1507,44 +1507,44 @@ function saveSearchCriteriaForRentopedia(params) {
 	const location = params.location || null;
 	assertLatLong(location);
 	
-	//Update this to reflect the optional location; store it as a st_geomFromText if it exists or null otherwise.
+	//Update this to reflect the optional location; store it as a ST_GeomFromText if it exists or null otherwise.
 	return psrExec(`
-		select 
+		SELECT 
 			user_id, email
-		from 
+		FROM 
 			rent_o_pedia_last_searches
-		where 
+		WHERE 
 			user_id = :user_id 
-			or email is not null and email = :email
-		order by email desc, user_id #desc to bring null emails to the bottom if user_id is matched, since we sample from the top and want matching emails
-		limit 5
+			OR email IS NOT NULL AND email = :email
+		ORDER BY email desc, user_id #desc to bring null emails to the bottom if user_id is matched, since we sample from the top and want matching emails
+		LIMIT 5
 	`, params)
 	.then(resp=>{
 		if(!resp.length) {
 			return pswExec(`
-				insert into rent_o_pedia_last_searches
+				INSERT INTO rent_o_pedia_last_searches
 					(user_id,  email,  rent,  address,  bedrooms,  full_bathrooms,  half_bathrooms,  type_of_rental,  furnishings,  targeted_at
 					${!location ? `` : `, location`} )
-				values
+				VALUES
 					(:user_id, :email, :rent, :address, :bedrooms, :full_bathrooms, :half_bathrooms, :type_of_rental, :furnishings, :targeted_at
-					${!location ? `` : `, st_geomFromText('point(${parseFloat(location.lng)} ${parseFloat(location.lat)})')`} );
+					${!location ? `` : `, ST_GeomFromText('POINT(${parseFloat(location.lng)} ${parseFloat(location.lat)})')`} );
 			`, params);
 		} else {
 			return pswExec(`
-				update rent_o_pedia_last_searches
-				set 
-					user_id = coalesce(:user_id, user_id),
-					email = coalesce(:email, email),
-					rent = coalesce(:rent, rent),
-					address = coalesce(:address, address),
-					bedrooms = coalesce(:bedrooms, bedrooms),
-					full_bathrooms = coalesce(:full_bathrooms, full_bathrooms),
-					half_bathrooms = coalesce(:half_bathrooms, half_bathrooms),
-					type_of_rental = coalesce(:type_of_rental, type_of_rental),
-					furnishings = coalesce(:furnishings, furnishings),
-					targeted_at = coalesce(:targeted_at, targeted_at)
-					${!params.location ? `` : `, location = st_geomFromText('point(${parseFloat(location.lng)} ${parseFloat(location.lat)})')`}
-				where user_id = :user_id;
+				UPDATE rent_o_pedia_last_searches
+				SET 
+					user_id = COALESCE(:user_id, user_id),
+					email = COALESCE(:email, email),
+					rent = COALESCE(:rent, rent),
+					address = COALESCE(:address, address),
+					bedrooms = COALESCE(:bedrooms, bedrooms),
+					full_bathrooms = COALESCE(:full_bathrooms, full_bathrooms),
+					half_bathrooms = COALESCE(:half_bathrooms, half_bathrooms),
+					type_of_rental = COALESCE(:type_of_rental, type_of_rental),
+					furnishings = COALESCE(:furnishings, furnishings),
+					targeted_at = COALESCE(:targeted_at, targeted_at)
+					${!params.location ? `` : `, location = ST_GeomFromText('POINT(${parseFloat(location.lng)} ${parseFloat(location.lat)})')`}
+				WHERE user_id = :user_id;
 			`, params);
 		}
 	})
@@ -1554,7 +1554,7 @@ function saveSearchCriteriaForRentopedia(params) {
 
 
 function getUserFromEmail(email) {
-	return pswExec(`select * from accounts where email = :email;`, {email})
+	return pswExec(`SELECT * FROM accounts WHERE email = :email;`, {email})
 	.then(r=>r[0]);
 }
 
@@ -1564,12 +1564,12 @@ function registerAccountForRentopediaEmails(serachParameters) {
 	assertLatLong(location);
 	
 	return pswExec(`
-		insert into rent_o_pedia_emails
+		INSERT INTO rent_o_pedia_emails
 			(user_id,  email,  rent,  address,  bedrooms,  full_bathrooms,  half_bathrooms,  type_of_rental,  furnishings,  targeted_at
 			${!location ? `` : `, location`} )
-		values
+		VALUES
 			(:user_id, :email, :rent, :address, :bedrooms, :full_bathrooms, :half_bathrooms, :type_of_rental, :furnishings, :targeted_at
-			${!location ? `` : `, st_geomFromText('point(${parseFloat(location.lng)} ${parseFloat(location.lat)})')`} );
+			${!location ? `` : `, ST_GeomFromText('POINT(${parseFloat(location.lng)} ${parseFloat(location.lat)})')`} );
 	`, serachParameters)
 	.then(r=>{
 		if(!r.affectedRows) { throw new Error('database error: could not sign up for search'); }
@@ -1642,9 +1642,9 @@ function verifyRentopediaSubscription(params) {
 	.catch(()=>({verified:false, reason:'badToken', _http_status:400}))
 	.then(token => decodedToken = token)
 	.then(()=>pswExec(`
-		update accounts 
-		set email_verified = true 
-		where id = :id and email = :email; #Ensure email hasn't changed in the duration the token was issued for.
+		UPDATE accounts 
+		SET email_verified = TRUE 
+		WHERE id = :id AND email = :email; #Ensure email hasn't changed in the duration the token was issued for.
 		`, {
 			id:decodedToken.searchParameters.email_account_id||null, 
 			email:decodedToken.searchParameters.email||null,
@@ -1674,10 +1674,10 @@ function verifyRentopediaSubscriptionAndCreateAccount(params) {
 	.catch(()=>({verified:false, reason:'badToken', _http_status:400}))
 	.then(token => decodedToken = token)
 	.then(()=>pswExec(`
-		insert into accounts 
+		INSERT INTO accounts 
 			(id,     creation_date, name,        email, email_verified)
-		values 
-			(:newId, :now,          'Anonymous', :email, true)
+		VALUES 
+			(:newId, :now,          'Anonymous', :email, TRUE)
 	`, {
 		newId: decodedToken.searchParameters.user_id = newDatabaseId(),
 		email: decodedToken.searchParameters.email,
@@ -1715,7 +1715,7 @@ function sendUsAMessage(params) {
 
 
 function registerNewsletterEmail(email) {
-	return pswExec(`insert into newsletter_emails (email) values (:email)`, {email})
+	return pswExec(`INSERT INTO newsletter_emails (email) VALUES (:email)`, {email})
 	//TODO: Send verification email.
 	.catch(error=>{
 		error._report = 'database error';
@@ -1792,7 +1792,7 @@ function verifyNewsletterSubscription(params) {
 	.catch(()=>({verified:false, reason:'badToken', _http_status:400}))
 	.then(token => decodedToken = token)
 	.then(()=>pswExec(
-		`update accounts set email_verified = true where email = :email;`,
+		`UPDATE accounts SET email_verified = TRUE WHERE email = :email;`,
 		{ email:decodedToken.email }
 	))
 	.then(r=>{
@@ -1818,9 +1818,9 @@ function verifyNewsletterSubscriptionAndCreateAccount(params) {
 	.catch(()=>({verified:false, reason:'badToken', _http_status:400}))
 	.then(token => decodedToken = token)
 	.then(()=>pswExec(`
-		insert into accounts 
+		INSERT INTO accounts 
 			(id,     creation_date, name,        email, email_verified)
-		values 
+		VALUES 
 			(:newId, :now,          'Anonymous', :email, true)
 	`, {
 		newId: newDatabaseId(),
