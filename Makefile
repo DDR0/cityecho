@@ -8,7 +8,7 @@ INTERNAL_LESS = $(wildcard static_source/styles/_*.less)
 LESS_SRC = $(filter-out $(INTERNAL_LESS),$(ALL_LESS))
 CSS_DEST = $(patsubst static_source/%.less,static/%.css,$(LESS_SRC))
 static/styles/%.css: static_source/styles/%.less static_source/styles/_*.less
-	lessc $< $@
+	lessc --source-map $< $@
 css: $(CSS_DEST)
 
 ALL_HTML = $(wildcard static_source/*.html)
