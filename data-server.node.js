@@ -881,7 +881,7 @@ function create3rdPartyListing(params) {
 				listing_primary_info 
 			WHERE 
 				listing_title = :listing_title 
-				AND IFNULL(monthly_rent, -1) = IFNULL(:monthly_rent, -1)
+				AND monthly_rent <=> :monthly_rent
 			LIMIT 1
 		`, params)
 		.then(existing => {
@@ -1515,7 +1515,7 @@ function saveSearchCriteriaForRentopedia(params) {
 			rent_o_pedia_last_searches
 		WHERE 
 			user_id = :user_id 
-			OR email IS NOT NULL AND email = :email
+			OR email = :email
 		ORDER BY email desc, user_id #desc to bring null emails to the bottom if user_id is matched, since we sample from the top and want matching emails
 		LIMIT 5
 	`, params)
