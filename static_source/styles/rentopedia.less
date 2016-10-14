@@ -15,9 +15,12 @@
 body {
 	display: flex;
 	flex-direction: column;
-	font-size: @font-reactive-medium;
 	overflow-x: hidden;
 	background-color: @flat-green;
+	> * { 
+		//Never set body font size, it messes up the CSS locks.
+		font-size: @font-screen-relative-medium; 
+	}
 }
 
 a, label, button {

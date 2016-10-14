@@ -11,7 +11,7 @@ DEV INSTALL NOTES:
 - Make deps
 	- sudo apt-get install npm        (only if needed, provided by nodejs)
 	- sudo apt-get install entr xclip (provides entr for make watch, xclip for make init's final stage)
-	- npm install -g less jshint@^2.9.1-rc1 node-gyp   (provides lessc for CSS compilation, jshint for sublime text, node-gyp for node-scrypt for passwords)
+	- npm install -g less less-plugin-clean-css jshint@^2.9.1-rc1 node-gyp   (provides lessc for CSS compilation, jshint for sublime text, node-gyp for node-scrypt for passwords)
 - set CE_ENV="local development" (or, CE_ENV="production" on the server)
 	
 To launch a new server on Amazon:

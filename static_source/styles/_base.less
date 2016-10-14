@@ -10,20 +10,18 @@
 @font-weight-bold: 700;
 @font-weight-heavy: 900;
 
-/*
-@font-face {
-	font-family: "FreeSans";
-	src: local("FreeSans"),
-	     url("/fonts/FreeSans.ttf") format('truetype');
+
+
+.lock(@property, @min-value, @min-width, @max-value, @max-width) {
+	@{property}: calc( @min-value );
+	@media (min-width: @min-width) {
+		@{property}: calc( @min-value + (unit(@max-value) - unit(@min-value)) * (100vw - @min-width) / (unit(@max-width) - unit(@min-width)) );
+	}
+	@media (min-width: @max-width) {
+		@{property}: calc( @max-value );
+	}
 }
 
-@font-face {
-	font-family: "FreeSans Bold";
-	src: local("FreeSansBold"),
-	     local("FreeSans Bold"),
-	     url("/fonts/FreeSansBold.ttf") format('truetype');
-}
-*/
 
 
 @font-face {
