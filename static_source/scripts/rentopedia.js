@@ -81,6 +81,7 @@ function drawMeter(cfg) {
 	var c = cfg.context;
 	var canvas = c.canvas;
 	var boundingBox = canvas.getClientRects()[0];
+	if(!boundingBox) { return; } //Don't try drawing when the radar is hidden.
 	canvas.width = boundingBox.width*(window.devicePixelRatio||1), canvas.height = boundingBox.height*(window.devicePixelRatio||1); //for high-dpi screens
 	var vmin = Math.min(window.innerHeight, window.innerWidth)*(window.devicePixelRatio||1)/100;
 	var style = getComputedStyle(canvas);
@@ -663,9 +664,10 @@ DOMContentLoadedPromise.then(function() {
 		var sections = document.querySelectorAll('#dials-page, #intro-banner, #property-listing-page, #text-page, .feature-page');
 		sections = [].slice.call(sections).reverse();
 		var activeSection = sections.find(function(elem, i) { 
-			return elem.getBoundingClientRect().top < headerHeight; 
+			return elem.getBoundingClientRect().top <= headerHeight; 
 		});
 		
+		if(!activeSection) { return; } //I'm not sure how Safari et al handle the bounce when you hit the top of the page at speed. We could, conceivably, be above the entire page and thus below no section.
 		if(previousActiveSection === activeSection) { return; }
 		previousActiveSection = activeSection;
 		
