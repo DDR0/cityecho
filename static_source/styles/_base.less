@@ -12,12 +12,21 @@
 
 
 
-.lock(@property, @min-value, @min-width, @max-value, @max-width) {
+.lock(@property; @min-value; @min-width; @max-value; @max-width) {
 	@{property}: calc( @min-value );
 	@media (min-width: @min-width) {
 		@{property}: calc( @min-value + (unit(@max-value) - unit(@min-value)) * (100vw - @min-width) / (unit(@max-width) - unit(@min-width)) );
 	}
 	@media (min-width: @max-width) {
+		@{property}: calc( @max-value );
+	}
+}
+.lock(@property; @min-value; @min-height; @max-value; @max-height; vertical) {
+	@{property}: calc( @min-value );
+	@media (min-height: @min-height) {
+		@{property}: calc( @min-value + (unit(@max-value) - unit(@min-value)) * (100vh - @min-height) / (unit(@max-height) - unit(@min-height)) );
+	}
+	@media (min-height: @max-height) {
 		@{property}: calc( @max-value );
 	}
 }
