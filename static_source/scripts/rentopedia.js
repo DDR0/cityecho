@@ -720,3 +720,23 @@ DOMContentLoadedPromise.then(function() {
 		email.value = 'working…';
 	}
 });
+
+
+
+DOMContentLoadedPromise.then(function() {
+	var scrollToTarget = ce.base.debounce(500, function(pane) {
+		var distance = document.querySelector(pane.getAttribute('href')).getBoundingClientRect().top;
+		var start = scrollY;
+		var frames = (100+distance/10) / (1000/60);
+		for (var frame = 0; frame < frames; frame++) {
+			setTimeout(function(frame) {
+				scrollTo(0, start+distance*Math.sin(frame/frames*Math.PI/2));
+			}.bind(0,frame), frame*(1000/60));
+		}
+	}, true);
+	
+	ce.base.addEventHandlersOn('a[href^="#"]', 'click', function(event) {
+		scrollToTarget(this);
+		ce.base.stopEvent(event);
+	});
+});
