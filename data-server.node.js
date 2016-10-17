@@ -299,7 +299,7 @@ function respondToHttpRequest(req, res) {
 		}
 		
 		//Weak csrf check. Probably can be removed if causes troubles… or just skipped if undefined.
-		if(!conf.accessorDomainWhitelist.find(regex=>regex.test(req.headers.referer))) {
+		if(req.headers.referer && !conf.accessorDomainWhitelist.find(regex=>regex.test(req.headers.referer))) {
 			log.warn({reqId, referer:req.headers.referer}, `unknown API referrer ${req.headers.referer}`);
 			return shortResponse({status:403, msg:'{"reason": "unknown referrer"}'});
 		}

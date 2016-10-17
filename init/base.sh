@@ -5,7 +5,7 @@ set -o pipefail #misspelled commands before pipe are fatal
 echo
 
 echo "####### CE INSTALL SH START #######"
-ln -s /var/log/cloud-init-output.log /home/admin
+ln --symbolic --force /var/log/cloud-init-output.log /home/admin #--force means we can run the script again if it bails without having to delete a lot of stuff.
 echo
 
 
@@ -38,7 +38,7 @@ echo
 echo "setting up ce folders"
 cd /var/www
 rm -rf html
-mkdir ce_static
+mkdir --parents ce_static #--parents means mkdir doesn't bail if the directory exists, so we can run the script again if it bails without having to delete a lot of stuff.
 chown www-data:www-data ce_static
 chmod g+w ce_static #Let admin write to the static file directory.
 
@@ -47,15 +47,15 @@ chown www-data:www-data ssl-certificate-acme-challenge-response.txt
 chmod g+w ssl-certificate-acme-challenge-response.txt
 
 cd /home/admin
-mkdir cityecho
+mkdir --parents cityecho
 chown admin:admin cityecho
-ln -s /var/www/ce_static/ cityecho/static
+ln --symbolic --force /var/www/ce_static/ cityecho/static
 chown --no-dereference www-data:www-data cityecho/static
 
 mkdir cityecho/.image_cache #This is used as a temporary storage for pictures, before being uploaded to S3. (On the local machine, no upload occurs so the images stay in this folder.)
 chown www-data:www-data cityecho/.image_cache
 
-ln -s /var/www/ssl-certificate-acme-challenge-response.txt . #The first arg must be fully qualified, creates a link to self otherwise.
+ln --symbolic --force /var/www/ssl-certificate-acme-challenge-response.txt . #The first arg must be fully qualified, creates a link to self otherwise.
 chown --no-dereference www-data:www-data ssl-certificate-acme-challenge-response.txt
 chmod g+w ssl-certificate-acme-challenge-response.txt #Let admin write to the static file directory.
 echo
@@ -75,8 +75,8 @@ echo
 
 echo "configuring nginx"
 echo CE_INCLUDE_NGINX_CONF_B64 | base64 -d > /etc/nginx/sites-available/ce
-rm -f /etc/nginx/sites-enabled/default
-ln -s /etc/nginx/sites-available/ce /etc/nginx/sites-enabled/ce
+rm --force /etc/nginx/sites-enabled/default
+ln --symbolic --force /etc/nginx/sites-available/ce /etc/nginx/sites-enabled/ce
 service nginx reload
 echo
 

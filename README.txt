@@ -4,15 +4,31 @@ Cityecho
 - It does not support mobile devices at the moment.
 
 DEV INSTALL NOTES:
+- VirtualBox Server VM Setup
+	- Switch the first and second networks, the second being the host-only network, to get an IP address to ssh to.
+	- OR: Add to the guest's /etc/network/interfaces file and run ifup eth1.
+		allow-hotplug eth1
+		iface eth1 inet dhcp
+	- set up ssh if needed
+	- You can use gen_init, but change admin to your user. Remove the aws credentials so we don't accidentally make use of them. Run in home directory.	
+	- Find the local IP, if any, with nmap -sn "192.168.56.*"
 - Server
-	- nginx: Set up server to serve this folder.
-	- mysql-server: Set up. In project ~, sudo ln -s $(pwd)/init/CityEcho.cnf /etc/mysql/conf.d/CityEcho.cnf
-	- install nodejs 5.2.0
+	- nginx: Set up server to serve this folder. #If not set up by gen_init.
+	- mysql-server: 
+		- Set up 5.7 or greater.
+			- grab http://dev.mysql.com/downloads/repo/apt/ and configure
+			- apt-get install mysql-common mysql-community-server mysql-community-client
+			- Set the root password to that of "ce mysql testing db users" when prompted.
+			- In an interactive session, configure as in the password notes of "ce mysql testing db users".
+		- In project ~, sudo ln -s $(pwd)/init/CityEcho.cnf /etc/mysql/conf.d/CityEcho.cnf
+	- install nodejs 5.2.0 #If not set up by gen_init.
+	> ln -s $(pwd)/static_source/scripts $(pwd)/static/scripts #If needed, link may be broken.
 - Make deps
-	- sudo apt-get install npm        (only if needed, provided by nodejs)
-	- sudo apt-get install entr xclip (provides entr for make watch, xclip for make init's final stage)
-	- npm install -g less less-plugin-clean-css jshint@^2.9.1-rc1 node-gyp   (provides lessc for CSS compilation, jshint for sublime text, node-gyp for node-scrypt for passwords)
-- set CE_ENV="local development" (or, CE_ENV="production" on the server)
+	> sudo apt-get install entr xclip #provides entr for make watch, xclip for make init's final stage
+	> npm install -g less less-plugin-clean-css jshint@^2.9.1-rc1 node-gyp #provides lessc for CSS compilation, jshint for sublime text, node-gyp for node-scrypt for passwords
+> export CE_ENV="local development" #or, CE_ENV="production" on the server
+- put export CE_ENV="local development" in /etc/profile.d/ce-env.sh
+
 	
 To launch a new server on Amazon:
 - 'launch more like this' from an existing server, or follow the notes in server b setup log.txt, aws section.

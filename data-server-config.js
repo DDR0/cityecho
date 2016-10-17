@@ -20,8 +20,8 @@ conf.accessorDomainWhitelist = [
 	/^https?:\/\/localhost/, 
 	/^https?:\/\/24\.85\.31\.226/, 
 	/^https?:\/\/174\.6\.132\.180/,
-	/^https?:\/\/24\.86\.8\.8/,      //DDR's home IP
-	/^https?:\/\/192\.168\.0\.10/,   //DDR's local IP
+	/^https?:\/\/24\.86\.8\.8/, //DDR's home IP
+	/^https?:\/\/192\.168\./, //Any local IP
 	
 	/^https?:\/\/.*?\.craigslist\.ca/, //For the web scraper.
 	/^https?:\/\/renthello\.com/,
