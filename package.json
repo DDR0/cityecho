@@ -38,9 +38,21 @@
       "no-unused-vars": 0,
       "no-undef": 2,
       "no-console": 0,
-      "no-empty": 0
+      "no-empty": 0,
+      "no-unexpected-multiline": 0
     },
     "env": {},
-    "extends": "eslint:recommended"
+    "extends": "eslint:recommended",
+    "globals": {
+      "Int8Array": true,
+      "Uint8Array": "No Uint8ClampedArray due to spotty support on IE.",
+      "Uint8Array": true,
+      "Int16Array": true,
+      "Uint16Array": true,
+      "Int32Array": true,
+      "Uint32Array": true,
+      "Float32Array": true,
+      "Float64Array": true
+    }
   }
 }
