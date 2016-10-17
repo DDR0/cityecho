@@ -19,10 +19,8 @@ ${file('_head_fields.html')}
 	
 	
 		<div id="dials-page" class="line-pane">
-			<div id="rent-o-pedia-tagline">
-				<h1>rentopedia</h1> 
-				<span>by cityecho.</span> 
-			</div>
+			<div id="rent-o-pedia-tagline"> <h1>rentopedia</h1> <!--pre-broken whitespace-->
+				<span>by cityecho.ca</span> </div>
 			
 			<div id="header-bar">
 				<span id="sharing-buttons">
@@ -40,15 +38,13 @@ ${file('_sharing_buttons.html')}
 				</div>
 			</div>
 			
-			<h2 id="call-to-action">compare your rent</h2>
+			<h2 id="call-to-action">
+				<span class="full">compare your rent</span>
+				<span class="compact">find the average<br>rent in your area</span>
+			</h2>
 			
 			<div id="criteria">
 				<div class="row" id="rent-and-address">
-					<div class="sub-row">
-						<span>Rent</span>
-						<input type="number" name="rent" min="0" placeholder="enter your current rent here" tabindex="1">
-						<div>/month</div>
-					</div>
 					<div class="sub-row">
 						<span>Address</span>
 						<span id="address-holder">
@@ -57,31 +53,44 @@ ${file('_sharing_buttons.html')}
 						</span>
 						<input placeholder="unit #" tabindex="4">
 					</div>
+					<div class="sub-row">
+						<span>Rent</span>
+						<input type="number" name="rent" min="0" placeholder="enter your current rent here" tabindex="1">
+						<div>/month</div>
+					</div>
 				</div>
 				<div class="row hidden-below" id="structure">
 					<div class="sub-row">
 						<label>
-							<span>Bedroom </span>
-							<input type="number" name="bedrooms" step="1" min="0" tabindex="5">
+							<span># Bedrooms </span>
+							<select name="bedrooms">
+								<option value="" selected disabled hidden> </option>
+								<option value="1"  >studio  </option>
+								<option value="1"  >1 bed   </option>
+								<option value="2"  >2 beds  </option>
+								<option value="3"  >3 beds  </option>
+								<option value="4"  >4 beds  </option>
+								<option value="5"  >5 beds  </option>
+								<option value="6"  >6+ beds </option>
+							</select>
 						</label>
 						<label>
-							<span>Full Bath </span>
-							<input type="number" name="full bathrooms" step="1" min="0" tabindex="6">
-						</label>
-						<label>
-							<span>Half Bath </span>
-							<input type="number" name="half bathrooms" step="1" min="0" tabindex="7">
-						</label>
-					</div>
-					<div class="sub-row">
-						<label>
-							<input type="radio" name="house-type" value="apartment" tabindex="8">
-							<span>Apartment</span>
-						</label>
-						<span>or</span>
-						<label>
-							<input type="radio" name="house-type" value="house" tabindex="9">
-							<span>House / Townhouse</span>
+							<span># Bathrooms </span>
+							<select name="bathrooms">
+								<option value="" selected disabled hidden> </option>
+								<option value="1"   >shared    </option>
+								<option value="1"   >1 bath    </option>
+								<option value="1.5" >1.5 baths </option>
+								<option value="2"   >2 baths   </option>
+								<option value="2.5" >2.5 baths </option>
+								<option value="3"   >3 baths   </option>
+								<option value="3.5" >3.5 baths </option>
+								<option value="4"   >4 baths   </option>
+								<option value="4.5" >4.5 baths </option>
+								<option value="5"   >5 baths   </option>
+								<option value="5.5" >5.5 baths </option>
+								<option value="6"   >6+ baths  </option>
+							</select>
 						</label>
 					</div>
 				</div>
@@ -100,13 +109,16 @@ ${file('_sharing_buttons.html')}
 				</div>
 				<div class="row hidden-below" id="signup-prompt">
 					<span class="sub-row">Subscribe for updates &amp; news regarding your search.</span>
+					<span id="email-optional-disclaimer">*optional ;)</span>
 					<span class="sub-row">
-						<label>
-							<input type="radio" name="landlord-or-tenant" value="landlord" tabindex="12"> I am a landlord
-						</label>
-						<label>
-							<input type="radio" name="landlord-or-tenant" value="tenant" tabindex="13"> I am a tenant
-						</label>
+						<span>
+							<label>
+								<input type="radio" name="landlord-or-tenant" value="landlord" tabindex="12"> I am a landlord
+							</label>
+							<label>
+								<input type="radio" name="landlord-or-tenant" value="tenant" tabindex="13"> I am a tenant
+							</label>
+						</span>
 					</span>
 					<div class="sub-row">
 						<span>
@@ -118,7 +130,7 @@ ${file('_sharing_buttons.html')}
 			</div>
 			
 			<button id="previous-step" class="disabled">
-				previous 
+				back 
 			</button>
 			
 			<ul id="step-dots" step="1">
@@ -139,9 +151,6 @@ ${file('_sharing_buttons.html')}
 			<div id="radar-interior-shadow">
 				<div id="radar-dot"></div>
 			</div>
-			<svg id="radar-data" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" version="1.1">
-				<path id="radar-text-circle" d="m480,250a230,230,0,1,1,-460,0,230,230,0,1,1,460,0z" stroke-width="0" fill="none"/>
-			</svg>
 			
 			<h2 id="results-header">results</h2>
 			<table id="basic-statistics">
@@ -161,7 +170,7 @@ ${file('_sharing_buttons.html')}
 		
 		
 		<div id="scrolling-menu-bar">
-			<span>Support the <em>cityecho</em> community movement</span>
+			<span>Support the <em>cityecho</em> movement</span>
 			<input type="email" placeholder="type in email here">
 			<button class="email-sign-up">Sign Up</button>
 			<button class="toggle-menu">Menu</button>
@@ -432,6 +441,6 @@ ${file('_sharing_buttons.html')}
 		
 		
 		<!-- Can't be async because may load before callback in place. -->
-		<script defer src="https://maps.googleapis.com/maps/api/js?key=AIzaSyA2L9sXIChuxVO4kkrjMi1MqqCLyIR_Rno&callback=initGoogleMap&signed_in=false&libraries=places"></script>
+		<script defer src="https://maps.googleapis.com/maps/api/js?key=AIzaSyA2L9sXIChuxVO4kkrjMi1MqqCLyIR_Rno&callback=initGoogleMap&libraries=places"></script>
 	</body>
 </html>

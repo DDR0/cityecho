@@ -1,11 +1,14 @@
 		<meta charset="utf-8">
-		<meta name="viewport" content="width=600, minimum-scale=0.5, initial-scale=0.5">
+		<!-- <meta name="viewport" content="width=600, minimum-scale=0.5, initial-scale=0.5"> --> <!-- This screws up media query math, as it's applied post-scale. -->
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<meta http-equiv="X-UA-Compatible" content="IE=Edge"> <!-- Fix map markers not showing up on IE. -->
 		<link rel="stylesheet" type="text/css" href="/styles/yui-reset.css">
 		
 		<script src="https://www.google-analytics.com/analytics.js"></script>
 		
 		<script src="/scripts/polyfills/promise.js"></script>
 		<script src="/scripts/polyfills/fetch.js"></script>
+		<script src="/scripts/polyfills/Array.find.js"></script>
 		<script src="/scripts/base.js"></script>
 		<script src="/scripts/header.js"></script>
 		

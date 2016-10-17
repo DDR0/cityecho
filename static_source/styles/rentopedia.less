@@ -7,10 +7,12 @@
 @flat-blue: #8ecff1;
 @flat-navy: #1e305d;
 
-@font-reactive-small: 1.4vmin; //1.4vmin is the equivalent of 14px if 100vmin is 1000px. Zeplin pages seem to be ~1024px, so it's reasonable to just divide any px measurement by 10 to convert to a vmin value.
-@font-reactive-medium: 2.4vmin;
-@font-reactive-large: 3.5vmin;
-@font-reactive-huge: 5vmin;
+@font-screen-relative-small: 1.4vmin; //1.4vmin is the equivalent of 14px if 100vmin is 1000px. Zeplin pages seem to be ~1024px, so it's reasonable to just divide any px measurement by 10 to convert to a vmin value.
+@font-screen-relative-medium: 2.4vmin;
+@font-screen-relative-large: 3.5vmin;
+@font-screen-relative-huge: 5vmin;
+
+
 
 body {
 	display: flex;
@@ -32,7 +34,7 @@ strong {
 }
 
 h1 {
-	font-size: @font-reactive-large;
+	font-size: @font-screen-relative-large;
 	font-weight: @font-weight-heavy;
 }
 
@@ -109,7 +111,7 @@ em {
 
 #sharing-buttons {
 	margin-right: 1.6vmin;
-	font-size: @font-reactive-small;
+	font-size: @font-screen-relative-small;
 	
 }
 
@@ -314,21 +316,6 @@ em {
 	pointer-events: none;
 }
 
-#radar-data {
-	border-radius: 50%;
-	position: absolute;
-	top: 12vmin;
-	left: 37vmin;
-	width: 55vmin;
-	height: 55vmin;
-	
-	fill: currentColor;
-	font-size: 18px;
-	font-weight: @font-weight-heavy;
-	
-	pointer-events: none;
-}
-
 
 
 #rent-o-meter {
@@ -348,10 +335,12 @@ em {
 	top: 6.71vmin;
 	left: 4.49vmin;
 	width: 91.02vmin;
-	font-size: @font-reactive-large;
+	font-size: @font-screen-relative-large;
 	font-weight: @font-weight-heavy;
 	letter-spacing: 0.2vmin;
 	text-align: center;
+	.full { display: initial; }
+	.compact { display: none; }
 }
 
 
@@ -380,7 +369,7 @@ em {
 	.sub-row {
 		display: flex;
 		align-items: center;
-		justify-content: space-between;
+		justify-content: space-around;
 	}
 	
 	.no-transition { transition: none; }
@@ -423,6 +412,30 @@ em {
 			white-space: pre;
 		}
 	}
+	
+	select {
+		background-color: darken(@flat-green, 20%);
+		border-radius: 0.5vmin;
+		border: 0px solid black;
+	}
+	
+	
+	input#address {
+		padding-right: (3.1 + 1.25vmin);
+		padding-left: (3.1 + 0.5vmin);
+		background-image: url('/images/icons/rop-📍.svg');
+		background-repeat: no-repeat;
+		background-position: left 1vmin center;
+		background-size: auto 2.5vmin;
+	}
+
+	input[name="rent"] {
+		padding-left: (3.1 + 0.5vmin);
+		background-image: url('/images/icons/rop-$.svg');
+		background-repeat: no-repeat;
+		background-position: left 1vmin center;
+		background-size: auto 2.5vmin;
+	}
 }
 
 #rent-and-address {
@@ -457,16 +470,11 @@ em {
 	display: flex;
 }
 
-input#address {
-	padding-right: 3.1 + 1.25vmin;
-}
-
 #use-my-location {
 	color: black;
 	background-color: transparent;
 	border: 0 solid black;
 	width: @criteria-row-height;
-	height: @criteria-row-height;
 	border: 0 solid white;
 	border-radius: 0.8vmin;
 	padding: 0;
@@ -485,10 +493,11 @@ input#address {
 	}
 }
 
-#structure, #state {
-	.sub-row {
-		justify-content: space-between;
-	}
+#structure {
+	padding-top: 3.8vmin; //vertically center the single input line
+}
+
+#state {
 	input {
 		width: 10.4vmin;
 	}
@@ -498,6 +507,8 @@ input#address {
 		position: absolute;
 		top: -9999px;
 	}
+	
+	padding-top: 3.8vmin; //vertically center the single input line
 	
 	input ~ span {
 		.no-select;
@@ -510,10 +521,6 @@ input#address {
 		border-radius: 0.8vmin;
 		padding-top: 0.25vmin;
 	}
-}
-
-#state {
-	padding-top: 3.8vmin; //vertically center the single radio button line
 }
 
 #signup-prompt {
@@ -534,21 +541,32 @@ input#address {
 		padding: 0;
 	}
 	
-	> *:nth-child(2) {
-		margin-top: 0vmin;
+	> *:nth-child(1) {
+		margin-top: 1.5vmin;
+	}
+	> *:nth-child(3) {
+		.no-select;
+		margin-top: 0.75vmin;
 		justify-content: flex-start;
 		input {
+			cursor: pointer;
 			display: initial;
-			width: 1.25ex;
+			width: 1.75ex;
 			height: auto;
 			margin: 0 0.5ex;
 		}
 		label {
+			cursor: pointer;
 			margin-right: 3vmin;
+			margin-left: 2vmin;
 		}
 	}
-	> *:nth-child(3) {
-		margin-top: 1vmin;
+	> *:nth-child(4) {
+		margin-top: 0;
+	}
+
+	#email-optional-disclaimer {
+		display: none;
 	}
 }
 
@@ -595,25 +613,27 @@ input#address {
 }
 
 #step-dots {
+	.no-select;
 	position: absolute;
 	left: 43.64vmin;
 	top: 27.02vmin;
 	> li {
 		display: inline-block;
-		padding: 0 0.75vmin;
-		font-size: 3.25vmin;
-		font-weight: @font-weight-heavy;
-	}
-	> li::after {
-		content: "◦"; //or ○
+		width: 1vmin;
+		height: 1vmin;
+		background-color: transparent;
+		border: 1px solid white;
+		border-radius: 100%;
 		cursor: pointer;
+		margin-right: 2vmin;
+		transition: background-color 200ms linear;
 	}
-	&[step="1"] > li:nth-child(1)::after,
-	&[step="2"] > li:nth-child(2)::after,
-	&[step="3"] > li:nth-child(3)::after,
-	&[step="4"] > li:nth-child(4)::after {
-		content: "•"; //or ●
-		cursor: default;	
+	&[step="1"] > li:nth-child(1),
+	&[step="2"] > li:nth-child(2),
+	&[step="3"] > li:nth-child(3),
+	&[step="4"] > li:nth-child(4) {
+		background-color: white;
+		cursor: default;
 	}
 }
 
@@ -630,7 +650,7 @@ input#address {
 	top: 35.84vmin;
 	left: 68.63vmin;
 	width: 14.4vmin;
-	font-size: @font-reactive-large;
+	font-size: @font-screen-relative-large;
 	font-weight: @font-weight-heavy;
 	text-align: center;
 }
@@ -654,7 +674,7 @@ input#address {
 .ce-flat-logo {
 	position: absolute;
 	font-weight: @font-weight-heavy;
-	font-size: @font-reactive-huge;
+	font-size: @font-screen-relative-huge;
 	text-align: center;
 	&:hover { text-decoration: underline; }
 }
@@ -667,7 +687,7 @@ input#address {
 
 #intro-banner {
 	width: 100%;
-	font-size: @font-reactive-medium;
+	font-size: @font-screen-relative-medium;
 	background-color: white;
 	color: @flat-green;
 	
@@ -676,7 +696,7 @@ input#address {
 	margin-bottom: -1px; //Fix a faint body-background-coloured seam on FF. It looks like a sub-pixel AA error between this panel and the next.
 	
 	> *:nth-child(1) {
-		font-size: @font-reactive-huge;
+		font-size: @font-screen-relative-huge;
 		font-weight: @font-weight-heavy;
 		display: block;
 		padding-left: @padding-side;
@@ -702,7 +722,7 @@ input#address {
 	border-color: @flat-navy;
 	background: white;
 	z-index: @z-gui-element;
-	top: 0; //Work around chrome positioning this at the top of the screen but firefox leaving space for the rent-o-meter first.
+	top: -1px; //1: Set explicit Work around chrome positioning this at the top of the screen but firefox leaving space for the rent-o-meter first.
 	padding: 1.5vmin 3vmin 1.5vmin 2vmin;
 	
 	&.hidden {
@@ -718,7 +738,7 @@ input#address {
 		flex: 0 1 28vmin;
 		.colors(inherit, transparent);
 		border-color: inherit;
-		font-size: @font-reactive-medium * 0.75;
+		font-size: @font-screen-relative-medium * 0.75;
 		padding-left: 0.8vmin;
 		height: 3.5vmin;
 	}
@@ -728,7 +748,7 @@ input#address {
 		background-color: @flat-red;
 		border-radius: 500px;
 		color: white;
-		font-size: @font-reactive-medium * 0.75;
+		font-size: @font-screen-relative-medium * 0.75;
 		padding: 0.4vmin 0.8vmin;
 	}
 	
@@ -762,16 +782,15 @@ input#address {
 
 #property-listing-page {
 	background-color: white;
-	font-size: 2.4vmin;
-	padding-bottom: ~'calc(25vw - 25vmin)';
+	font-size: 2.4vw;
 	
 	.column-holder {
 		width: 100%;
 		justify-content: center;
 	}
 	.row-holder {
-		width: 50vmin;
-		height: 30vmin;
+		width: 50vw;
+		height: 30vw;
 		color: white;
 		font-weight: @font-weight-bold;
 		position: relative;
@@ -788,35 +807,35 @@ input#address {
 #property-listing-pane {
 	background-color: @flat-green;
 	background-image: url('/images/flag.svg');
-	background-position: right 3vmin bottom 3vmin;
-	background-size: 15vmin;
+	background-position: right 3vw bottom 3vw;
+	background-size: 15vw;
 	
-	> * { width: 46.5vmin; }
-	> *:nth-child(1) { top: 2vmin;    right: 0vmin; }
-	> *:nth-child(2) { top: 5.25vmin; right: 0vmin; }
-	> *:nth-child(3) { top: 12vmin;   right: 0vmin; }
+	> * { width: 46.5vw; }
+	> *:nth-child(1) { top: 2vw;    right: 0vw; }
+	> *:nth-child(2) { top: 5.25vw; right: 0vw; }
+	> *:nth-child(3) { top: 12vw;   right: 0vw; }
 	
 	em {
-		font-size: 4.7vmin;
+		font-size: 4.7vw;
 	}
 }
 #echopay-pane {
 	background-color: @flat-navy;
 	background-image: url('/images/mouse.svg');
-	background-position: left 5vmin bottom 6vmin;
-	background-size: 10vmin;
+	background-position: left 5vw bottom 6vw;
+	background-size: 10vw;
 	
 	> *:nth-child(1) { 
-		width: 45vmin;
-		top: 4vmin; 
-		left: 3vmin;
-		letter-spacing: 0.1vmin;
+		width: 45vw;
+		top: 4vw; 
+		left: 3vw;
+		letter-spacing: 0.1vw;
 	}
 	> *:nth-child(2) {
-		top: 8vmin;
-		left: 16.8vmin;
-		letter-spacing: 0.3vmin;
-		em { font-size: 5.8vmin; }
+		top: 8vw;
+		left: 16.8vw;
+		letter-spacing: 0.3vw;
+		em { font-size: 5.8vw; }
 	}
 }
 
@@ -824,21 +843,23 @@ input#address {
 	display: flex;
 	flex-direction: row;
 	align-items: center;
-	height: 10vmin;
+	height: 10vw;
 	font-weight: @font-weight-heavy;
-	font-size: 3.5vmin;
+	font-size: 3.5vw;
 	overflow-x: hidden; //DDR 2016-09-16: Prevent the rightmost line from causing horizontal scrolling on FF and Safari. (I don't know why this isn't being captured by body's overflow-x: hidden.)
+	width: 100%;
+	margin: auto;
 	> *:nth-child(1) { //blank space
-		flex: 1 1 5vmin;
-		height: 5vmin;
+		flex: 1 1 5vw;
+		height: 5vw;
 	}
 	> *:nth-child(2) { //renting
 		color: @flat-navy;
 	}
 	> *:nth-child(3) { //|-----
-		flex: 0 0 35vmin;
-		height: 3vmin;
-		margin: 1vmin;
+		flex: 0 0 35vw;
+		height: 3vw;
+		margin: 1vw;
 		background-image: url('/images/navy-├──.350x30.min.svg');
 		background-size: 100% 100%;
 	}
@@ -846,10 +867,10 @@ input#address {
 		color: @flat-green;
 	}
 	> *:nth-child(5) { //------…
-		flex: 1 1 25vmin;
-		height: 3vmin;
-		margin: 1vmin;
-		margin-right: -1vmin;
+		flex: 1 1 25vw;
+		height: 3vw;
+		margin: 1vw;
+		margin-right: -1vw; //Simulate square line cap with cutoff, line actually has round line cap.
 		background-image: url('/images/navy-───.350x30.min.svg');
 		background-size: 100% 100%;
 	}
@@ -858,51 +879,51 @@ input#address {
 #property-search-pane {
 	background-color: @flat-blue;
 	text-align: right;
-	letter-spacing: 0.14vmin;
+	letter-spacing: 0.14vw;
 	background-image: url('/images/circuit.svg');
-	background-position: right 36vmin top 3vmin;
-	background-size: 12vmin;
+	background-position: right 36vw top 3vw;
+	background-size: 12vw;
 	
 	em { 
-		font-size: 4.8vmin;
-		letter-spacing: 0.3vmin;
+		font-size: 4.8vw;
+		letter-spacing: 0.3vw;
 	}
 	> * {
-		right: 3vmin;
-		width: 45vmin;
+		right: 3vw;
+		width: 45vw;
 	}
 	> *:nth-child(1) { 
-		top: 13.5vmin; 
+		top: 13.5vw; 
 	}
 	> *:nth-child(2) { 
-		top: 18.75vmin; 
+		top: 18.75vw; 
 	}
 	> *:nth-child(3) {
-		top: 21vmin;
+		top: 21vw;
 	}
 }
 #roommate-search-pane {
 	background-color: @flat-red;
 	background-image: url('/images/network.svg');
-	background-position: left 3vmin bottom 3vmin;
-	background-size: 12vmin;
+	background-position: left 3vw bottom 3vw;
+	background-size: 12vw;
 	
 	em { 
-		font-size: 6.4vmin;
-		letter-spacing: 0.3vmin;
+		font-size: 6.4vw;
+		letter-spacing: 0.3vw;
 	}
 	> *:nth-child(1) { 
-		top: 3vmin; 
-		left: 5vmin;
-		letter-spacing: 0.1vmin;
+		top: 3vw; 
+		left: 5vw;
+		letter-spacing: 0.1vw;
 	}
 	> *:nth-child(2) { 
-		top: 6vmin;
-		left: 9vmin;
+		top: 6vw;
+		left: 9vw;
 	}
 	> *:nth-child(3) {
-		top: 14vmin;
-		left: 32vmin;
+		top: 14vw;
+		left: 32vw;
 	}
 }
 
@@ -926,12 +947,12 @@ input#address {
 #echo-the-movement-header {
 	@scale-factor: 1.2;
 	position: relative;
-	height: 32vmin / @scale-factor;
+	height: (32vmin / @scale-factor);
 	display: block;
-	width: 100vmin / @scale-factor;
-	font-size: 4.8vmin / @scale-factor;
+	width: (100vmin / @scale-factor);
+	font-size: (4.8vmin / @scale-factor);
 	em { 
-		font-size: 7.2vmin / @scale-factor;
+		font-size: (7.2vmin / @scale-factor);
 		color: white;
 	}
 	> * {
@@ -939,16 +960,16 @@ input#address {
 		position: absolute;
 	}
 	> *:nth-child(1) {
-		top: 3vmin / @scale-factor;
-		left: 9vmin / @scale-factor;
+		top: (3vmin / @scale-factor);
+		left: (9vmin / @scale-factor);
 	}
 	> *:nth-child(2) {
-		top: 11vmin / @scale-factor;
-		left: 43vmin / @scale-factor;
+		top: (11vmin / @scale-factor);
+		left: (43vmin / @scale-factor);
 	}
 	> *:nth-child(3) {
-		top: 20vmin / @scale-factor;
-		left: 9vmin / @scale-factor;
+		top: (20vmin / @scale-factor);
+		left: (9vmin / @scale-factor);
 	}
 }
 
@@ -961,12 +982,12 @@ input#address {
 .xywh(@x; @y; @w; @h) {
 	display: block;
 	position: absolute;
-	top: @y / 10.24vmin;
+	top: unit((@y / 10.24), vmin);
 	//This produces weird results sometimes, probably because everything's left-aligned and we want to base the expansion around the center-line. 
 	//left: ~'calc( ( 25vw + 75vmin ) * ( @{x} / 1024 - 0.5) + 50vw )'; //margin, ± x from middle
 	left: ~'calc( ( 100vw - 100vmin ) / 2 + @{x}vmin / 10.24 )';
-	width: @w * (1000 / 1024) / 10vmin;
-	height: @h * (1000 / 1024) / 10vmin;
+	width: unit((@w * (1000 / 1024) / 10), vmin);
+	height: unit((@h * (1000 / 1024) / 10), vmin);
 }
 
 .feature-page {
@@ -984,7 +1005,7 @@ input#address {
 	.problem > img { width: 100%; }
 	a:hover * { text-decoration: underline; }
 	h2 { letter-spacing: 0.1vmin; line-height: 1.25; }
-	h2, h2 em { font-size: @font-reactive-huge; }
+	h2, h2 em { font-size: @font-screen-relative-huge; }
 	h2, h2 span { display: block; clear: both; }
 	.solution { text-align: justify; }
 	.ce-flat-logo { top: 91.21vmin; left: ~'calc(50vw + 38vmin)'; }
@@ -1093,7 +1114,7 @@ input#address {
 		border-radius: 0.8vmin;
 		margin: 0.6vmin 0;
 		padding: 1vmin 2vmin;
-		font-size: @font-reactive-medium * 0.75;
+		font-size: @font-screen-relative-medium * 0.75;
 		max-width: 50vmin;
 	}
 	
@@ -1104,7 +1125,7 @@ input#address {
 	button {
 		color: white;
 		background-color: @flat-green;
-		font-size: @font-reactive-medium * 0.75;
+		font-size: @font-screen-relative-medium * 0.75;
 		border: 0px solid black;
 		border-radius: 1000px;
 		width: 8.5vmin;
@@ -1113,7 +1134,7 @@ input#address {
 	}
 	
 	li {
-		font-size: @font-reactive-medium * 0.75;
+		font-size: @font-screen-relative-medium * 0.75;
 		margin: 2vmin 0;
 	}
 	
@@ -1129,7 +1150,262 @@ input#address {
 	}
 	
 	#footer-email-feedback {
-		font-size: @font-reactive-medium * 0.75;
+		font-size: @font-screen-relative-medium * 0.75;
 		color: @text-dark;
 	}
 }
+
+
+
+
+
+
+
+
+// =======================
+//  Small-screen patches.
+// =======================
+
+@media (max-width: 13cm) {
+	input {
+		border-radius: 1.6vw;
+	}
+	
+	.line-pane {
+		width: 100%;
+	}
+	
+	#dials-page {
+		height: calc(150vw - 10vw);
+	}
+	
+	#rent-o-pedia-tagline {
+		white-space: pre-line;
+		width: 80vw; //allow menu button to be clickable
+		top: 4vw;
+		left: 4%;
+		h1 {
+			font-size: 10vw;
+		}
+		span {
+			font-size: 4.5vw;
+		}
+	}
+	
+	#call-to-action {
+		font-size: 7vw;
+		top: 27vw;
+		left: 3%;
+		width: (100% - 3% * 2);
+		.full { display: none; }
+		.compact { display: initial; }
+	}
+	
+	#header-bar {
+		padding-top: 6vw;
+		padding-right: 4vw;
+	}
+	
+	.toggle-menu {
+		width: 7.5vw;
+		height: 7.5vw;
+		box-shadow: 0 0.4vw 0.2vw 0.2vw rgba(0, 0, 0, 0.25);
+	}
+	
+	.main-dropdown-menu {
+		font-size: 8vw;
+		&.top {
+			top: 19vw;
+			right: 7.5%;
+		}
+	}
+	
+	#sharing-buttons {
+		display: none;
+	}
+	
+	#dials-page {
+		background-image: none;
+	}
+	
+	#criteria {
+		width: 90%;
+		left: 5%;
+		top: 54vw;
+		
+		input {
+			font-size: 4vw;
+			height: 12vw;
+		}
+		
+		input#address, input[name="rent"] {
+			background-position: left 2vw center;
+			background-size: auto 6vw;
+			padding-left: 8vw;
+			padding-right: 8vw;
+		}
+		
+		.row > * {
+			flex-direction: column;
+			justify-content: center;
+			margin-top: 2.75vw;
+		}
+		.row > *:first-child {
+			margin-top: 0;
+		}
+	}
+	
+	#rent-and-address {
+		> *:nth-child(1) {
+			> *:nth-child(1) { //70 vw to work with
+				display: none;
+			}
+			> *:nth-child(2) {
+				flex: 1;
+				width: 100%;
+			}
+			> *:nth-child(3) {
+				display: none;
+			}
+		}
+		> *:nth-child(2) {
+			> *:nth-child(1) { //70 vw to work with
+				display: none;
+			}
+			> *:nth-child(2) {
+				flex: 1;
+				width: 100%;
+			}
+			> *:nth-child(3) {
+				display: none;
+			}
+		}
+		[name="address"] {
+			width: 100%;
+		}
+	}
+	
+	#use-my-location {
+		margin-left: -7vw;
+		img {
+			width: 6vw;
+			height: 6vw;
+		}
+	}
+	
+	#structure {
+		padding-top: 0;
+		> .sub-row {
+			padding: 0 2vw;
+			> *:nth-child(2) {
+				margin-top: 4vw;
+			}
+			
+			label {
+				width: 100%;
+				font-size: 5.5vw;
+				height: 12vw;
+			}
+			span { 
+				flex: 1;
+			}
+			select {
+				width: 30vw;
+				border-radius: 1vw;
+				font-size: 4vw;
+				height: 10vw;
+				padding: 0 2vw;
+			}
+		}
+	}
+	
+	#state {
+		padding-top: 0;
+		> .sub-row {
+			span {
+				width: 70vw;
+				height: 12vw;
+				font-size: 5vw;
+				text-transform: lowercase;
+			}
+			> *:nth-child(2) {
+				display: none;
+			}
+			> *:nth-child(3) {
+				margin-top: 4vw;
+			}
+		}
+	}
+	
+	#signup-prompt.row {
+		font-size: 4vw;
+		margin-top: -2vw;
+		button {
+			width: 24vw;
+			font-weight: bold;
+		}
+		> * {
+			margin-top: 2vw;
+		}
+		> *:first-child {
+			padding: 0 4vw;
+		}
+		
+		#prompt-email {
+			padding: 0 4vw;
+			width: 60vw;
+		}
+		
+		#email-optional-disclaimer {
+			position: absolute;
+			display: initial;
+			bottom: -5vw;
+			right: 2vw;
+			font-size: 3vw;
+		}
+	}
+	
+	#step-dots {
+		left: 35%;
+		top: 93vw;
+		> li {
+			margin-right: 5vw;
+			width: 3vw;
+			height: 3vw;
+		}
+	}
+	
+	#next-step, #previous-step {
+		top: auto;
+		bottom: 10vw;
+		width: 25vw;
+		height: 25vw;
+		font-size: 5vw;
+		text-decoration: none;
+		text-shadow: 0 0.4vw 0.2vw rgba(0, 0, 0, 0.25);
+		border-radius: 100%;
+		border: 0.5vw solid white;
+		box-shadow: 0 0.4vw 0.2vw 0.2vw rgba(0, 0, 0, 0.25), 
+		            0 0.4vw 0.2vw 0.2vw rgba(0, 0, 0, 0.25) inset;
+	}
+	#next-step {
+		left: auto;
+		right: 10%;
+	}
+	#previous-step {
+		right: auto;
+		left: 10%;
+	}
+	
+	#radar, #radar-interior-shadow, #results-header, #basic-statistics, #rent-o-meter, #scrolling-menu-bar {
+		display: none;
+	}
+}
+
+/*
+@media (orientation: landscape) and (max-height: 500px) {
+	#dials-page {
+		background-color: blue;
+	}
+}
+*/

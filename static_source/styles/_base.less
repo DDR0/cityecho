@@ -12,6 +12,8 @@
 
 
 
+//Scale a property from u at v to x at y, but never more or less. Defaults to v and y being horizontal measurements.
+//While the values for the mins and maxes can be of any unit; they must all be of the same unit.
 .lock(@property; @min-value; @min-width; @max-value; @max-width) {
 	@{property}: calc( @min-value );
 	@media (min-width: @min-width) {

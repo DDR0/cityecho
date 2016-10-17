@@ -6,6 +6,8 @@ var nearbyProperties = []; //Eventually populated with the properties known to u
 var searchCenter = null;
 var minNearbyRent = 0;
 var maxNearbyRent = 2000;
+var activeFilterPane = 1; //1-indexed
+var debugPriceWeights = false;
 
 var googleMap;
 var _userPosition = { lat:49.2827, lng:-123.1207 }; //Vancouver
@@ -159,17 +161,13 @@ function drawMeter(cfg) {
 
 //Use this to set the current step. Triggers a hashchange event, which does the dirty work of actually bringing the step into view.
 function setStep(step) {
-	window.location.hash = step;
+	activeFilterPane = step;
 	document.querySelector('#step-dots').setAttribute('step', step);
+	_goToStep(false, step);
 }
 
 DOMContentLoadedPromise.then(function() {
-	_goToStep.bind(0, true, 1);
 	setStep(1);
-});
-
-window.addEventListener('hashchange', function(event) {
-	_goToStep(false, parseInt(window.location.hash.slice(1)));
 });
 
 var progressCounterFrames = [];
@@ -200,11 +198,11 @@ function _goToStep(instant, step) {
 
 DOMContentLoadedPromise.then(function() {
 	document.querySelector('#previous-step').addEventListener('click', function() {
-		setStep(Math.max(+window.location.hash.slice(1)-1, 1));
+		setStep(Math.max(activeFilterPane-1, 1));
 	});
 
 	document.querySelector('#next-step').addEventListener('click', function() {
-		setStep(Math.min(+window.location.hash.slice(1)+1, 4));
+		setStep(Math.min(activeFilterPane+1, 4));
 	});
 	
 	[].forEach.call(document.querySelectorAll('#criteria > .row'), function(row) {
@@ -332,25 +330,27 @@ function recomputeMeter() {
 		.filter(function(prop) { return prop.weight; });
 	var averageRent = getWeightedAverage(weightedPrices);
 	
-	console.log('property weights on current filter:');
-	allWeightedPrices.forEach(function(price, i) {
-		console.log(JSON.stringify({
-			ranking: i,
-			bedrooms: price.prop.bedrooms, 
-			distance: price.prop.distance, 
-			full_bathrooms: price.prop.full_bathrooms, 
-			furnishings: price.prop.furnishings, 
-			half_bathrooms: price.prop.half_bathrooms, 
-			listing_condition: price.prop.listing_condition, 
-			location_lng: price.prop.location.x, 
-			location_lat: price.prop.location.y, 
-			type_of_rental: price.prop.type_of_rental,
-			value: price.value,
-			weight: price.weight, 
-			factors: price.factors,
-		}));
-	});
-	console.log(' ');
+	if(debugPriceWeights) { //print out price weights so we can check and debug the formula
+		console.log('property weights on current filter:');
+		allWeightedPrices.forEach(function(price, i) {
+			console.log(JSON.stringify({
+				ranking: i,
+				bedrooms: price.prop.bedrooms, 
+				distance: price.prop.distance, 
+				full_bathrooms: price.prop.full_bathrooms, 
+				furnishings: price.prop.furnishings, 
+				half_bathrooms: price.prop.half_bathrooms, 
+				listing_condition: price.prop.listing_condition, 
+				location_lng: price.prop.location.x, 
+				location_lat: price.prop.location.y, 
+				type_of_rental: price.prop.type_of_rental,
+				value: price.value,
+				weight: price.weight, 
+				factors: price.factors,
+			}));
+		});
+		console.log(' ');
+	}
 	
 	var minMaxWindow = 100 - Math.min(10, document.querySelectorAll('[cehaschanged]').length)*7;
 	
@@ -393,28 +393,16 @@ function computeWeightedAverageRent() { //Gets property monthly rent and a weigh
 			factors++;
 		}
 		
-		var full_bath = parseInt(document.querySelector('[name="full bathrooms"]').value);
+		var full_bath = parseInt(document.querySelector('[name="bathrooms"]').value);
 		if(prop.full_bathrooms !== full_bath && isFinite(full_bath)) {
 			weight = 0;
 			factors++;
 		}
 		//weight /= Math.abs(prop.full_bathrooms - full_bath) + 1;
 		
-		var half_bath = parseInt(document.querySelector('[name="half bathrooms"]').value);
+		var half_bath = parseFloat(document.querySelector('[name="bathrooms"]').value) % 1 / 0.5;
 		if(prop.half_bathrooms !== null && isFinite(half_bath)) {
 			weight /= Math.abs(prop.half_bathrooms - half_bath)/4 + 1;
-			factors++;
-		}
-		
-		var isApartment = document.querySelector('[value="apartment"]').checked;
-		if((prop.type_of_rental||'').toLowerCase() === 'apartment' && isApartment) {
-			weight *= 4;
-			factors++;
-		}
-		
-		var isHouse = document.querySelector('[value="house"]').checked;
-		if(((prop.type_of_rental||'').toLowerCase() === 'house' || (prop.type_of_rental||'').toLowerCase() === 'townhouse') && isHouse) {
-			weight *= 4;
 			factors++;
 		}
 		
@@ -485,10 +473,8 @@ function saveSearchCriteriaForRentopedia(isSignup) {
 	var address = document.querySelector('[name="address"]').value;
 	var location = userPosition;
 	var bedrooms = parseInt(document.querySelector('[name="bedrooms"]').value);
-	var full_bathrooms = parseInt(document.querySelector('[name="full bathrooms"]').value);
-	var half_bathrooms = parseInt(document.querySelector('[name="half bathrooms"]').value);
-	var isApartment = document.querySelector('[value="apartment"]').checked;
-	var isHouse = document.querySelector('[value="house"]').checked;
+	var full_bathrooms = parseInt(document.querySelector('[name="bathrooms"]').value);
+	var half_bathrooms = parseFloat(document.querySelector('[name="bathrooms"]').value) % 1 / 0.5;
 	var isFurnished = document.querySelector('[value="furnished"]').checked;
 	var isUnfurnished = document.querySelector('[value="unfurnished"]').checked;
 	var targetLandlord = document.querySelector('[value="landlord"]').checked;
@@ -507,7 +493,7 @@ function saveSearchCriteriaForRentopedia(isSignup) {
 		bedrooms: bedrooms !== undefined ? bedrooms : null,
 		full_bathrooms: full_bathrooms !== undefined ? full_bathrooms : null,
 		half_bathrooms: half_bathrooms !== undefined ? half_bathrooms : null,
-		type_of_rental: isApartment ? 'apartment' : isHouse ? 'house' : null,
+		//type_of_rental: isApartment ? 'apartment' : isHouse ? 'house' : null,
 		furnishings: isFurnished ? 'furnished' : isUnfurnished ? 'unfurnished' : null,
 		targeted_at: targetLandlord ? 'landlord' : targetTenant ? 'tenant' : null,
 	}).then(function(resp) {

@@ -470,11 +470,12 @@ function parseJsonOrElse(json, fallback) {
 }
 
 
+//All the functions in this file should be scoped so they're not in window. Only the below are, since the above may be referenced anywhere.
+//The scoped version should be used for all new code.
 (function() {
 	ce.base.stopEvent = function(event) {
 		event.stopPropagation(),
 		event.preventDefault();
-		return false;
 	};
 
 
