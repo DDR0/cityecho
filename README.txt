@@ -11,7 +11,7 @@ DEV INSTALL NOTES:
 		iface eth1 inet dhcp
 	- set up ssh if needed
 	- You can use gen_init, but change admin to your user. Remove the aws credentials so we don't accidentally make use of them. Run in home directory.	
-	- Find the local IP, if any, with nmap -sn "192.168.56.*"
+	- Find the local IP, if any, with nmap -sn "192.168.56.*". The default seems to be 192.168.56.1.
 - Server
 	- nginx: Set up server to serve this folder. #If not set up by gen_init.
 	- mysql-server: 
@@ -49,3 +49,4 @@ Tech Notes:
 - olado/doT would be a good general-purpose templating library to use, since it's not too heavy like { is. However, the auto-fill attributes we have currently are very nice.
 - <Rotonen> if you need to tweak the performance settings of postgis, look at what komoot and geofabrik have been doing - they've been quite liberally open in their conference talks and slides
 - <Rotonen> [the lack of richmond meetups] is also an opportunity to just start startup hangouts at cafes
+

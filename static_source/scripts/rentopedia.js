@@ -176,6 +176,18 @@ function _goToStep(instant, step) {
 	
 	document.querySelector('#previous-step').classList[step<=1?'add':'remove']('disabled');
 	document.querySelector('#next-step').classList[step>=4?'add':'remove']('disabled');
+	if(step === 4) {
+		var dialsPageClasses = document.querySelector('#dials-page').classList;
+		if(!dialsPageClasses.contains('last-step-reached')) { 
+			var distance = document.querySelector('#signup-prompt').getBoundingClientRect().top - innerWidth/100*4;
+			scrollTo(0, scrollY + distance);
+			requestAnimationFrame(function() {
+				dispatchEvent(new Event('resize')); //draw google maps
+				recomputeMeter();
+			});
+		}
+		dialsPageClasses.add('last-step-reached');
+	}
 	
 	var rows = document.querySelector('#criteria').querySelectorAll('.row');
 	for (var i = 1; i <= rows.length; i++) {

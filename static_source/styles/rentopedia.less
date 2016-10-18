@@ -1176,7 +1176,11 @@ em {
 	}
 	
 	#dials-page {
-		height: calc(150vw - 10vw);
+		height:140vw;
+		background-image: none;
+		&.last-step-reached {
+			height: 240vw;
+		}
 	}
 	
 	#rent-o-pedia-tagline {
@@ -1222,10 +1226,6 @@ em {
 	
 	#sharing-buttons {
 		display: none;
-	}
-	
-	#dials-page {
-		background-image: none;
 	}
 	
 	#criteria {
@@ -1377,7 +1377,7 @@ em {
 	
 	#next-step, #previous-step {
 		top: auto;
-		bottom: 10vw;
+		top: 105vw;
 		width: 25vw;
 		height: 25vw;
 		font-size: 5vw;
@@ -1396,16 +1396,43 @@ em {
 		right: auto;
 		left: 10%;
 	}
+	.last-step-reached {
+		#next-step, #previous-step {
+			width: 15vw;
+			height: 15vw;
+			font-size: 3.5vw;
+			top: 95vw;
+		}
+	}
 	
 	#radar, #radar-interior-shadow, #results-header, #basic-statistics, #rent-o-meter, #scrolling-menu-bar {
 		display: none;
 	}
-}
-
-/*
-@media (orientation: landscape) and (max-height: 500px) {
-	#dials-page {
-		background-color: blue;
+	
+	.last-step-reached {
+		#radar, #radar-interior-shadow {
+			display: flex;
+			width: 80vw;
+			height: 80vw;
+			top: 150vw;
+			left: 10vw;
+		}
+		#results-header {
+			display: initial;
+			top: 105vw;
+			left: 34vw;
+			font-size: 8vw;
+		}
+		#basic-statistics {
+			display: table;
+			top: 120vw;
+			left: 10vw;
+			font-size: 4.5vw;
+			width: 80vw;
+			
+			#similar-rentals-label {
+				font-size: 3vmin;
+			}
+		}
 	}
 }
-*/
