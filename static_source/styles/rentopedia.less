@@ -173,18 +173,21 @@ em {
 .main-dropdown-menu {
 	display: flex;
 	flex-direction: column;
-	background-color: white;
-	color: @text-dark;
-	padding: 0;
+	//background-color: @flat-green; //set by js
+	color: white;
 	z-index: @z-menu;
 	padding: 1vmin 0 1vmin 0;
+	font-size: 1rem;
+	width: 18.5ex;
+	text-align: right;
+	
 	> * {
 		clear: both;
-		padding: 2vmin 4vmin 2vmin 4vmin; 
+		padding: 0.5vmin 2vmin 0.5vmin 0vmin; 
 		cursor: pointer;
 	}
 	> *:hover {
-		background-color: lightgrey;
+		font-weight: @font-weight-heavy;
 	}
 	&.top {
 		position: absolute;

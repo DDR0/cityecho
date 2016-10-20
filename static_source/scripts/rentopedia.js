@@ -656,7 +656,7 @@ DOMContentLoadedPromise.then(function() {
 	styleHeaderBar();
 	
 	var previousActiveSection;
-	function styleHeaderBar(event) {
+	function styleHeaderBar() {
 		var headerHeight = header.getBoundingClientRect().bottom;
 		
 		var sections = document.querySelectorAll('#dials-page, #intro-banner, #property-listing-page, #text-page, .feature-page');
@@ -664,6 +664,14 @@ DOMContentLoadedPromise.then(function() {
 		var activeSection = sections.find(function(elem, i) { 
 			return elem.getBoundingClientRect().top <= headerHeight; 
 		});
+		
+		var dropdownMenus = document.querySelectorAll('.main-dropdown-menu');
+		function setDropdownMenus(backgroundColor, color) {
+			[].forEach.call(dropdownMenus, function(menu) {
+				menu.style.backgroundColor = backgroundColor;
+				menu.style.color = color;
+			});
+		}
 		
 		if(!activeSection) { return; } //I'm not sure how Safari et al handle the bounce when you hit the top of the page at speed. We could, conceivably, be above the entire page and thus below no section.
 		if(previousActiveSection === activeSection) { return; }
@@ -676,6 +684,7 @@ DOMContentLoadedPromise.then(function() {
 				header.style.opacity = 0;
 				header.style.pointerEvents = 'none';
 				menuButton.style.backgroundColor = '#1e305d';
+				setDropdownMenus('#76CDC0', 'white');
 			break;
 			case 'intro-banner': 
 			case 'property-listing-page': 
@@ -684,6 +693,7 @@ DOMContentLoadedPromise.then(function() {
 				header.style.opacity = 1;
 				header.style.pointerEvents = 'auto';
 				menuButton.style.backgroundColor = '#1e305d';
+				setDropdownMenus('white', '#1e305d');
 			break;
 			default:
 				header.style.color = header.style.borderColor = 'white';
@@ -691,6 +701,7 @@ DOMContentLoadedPromise.then(function() {
 				header.style.opacity = 1;
 				header.style.pointerEvents = 'auto';
 				menuButton.style.backgroundColor = getComputedStyle(activeSection).backgroundColor; //If set to 'transparent', the icon is blurry in Chromium 53.
+				setDropdownMenus(menuButton.style.backgroundColor, 'white');
 		}
 	}
 });
