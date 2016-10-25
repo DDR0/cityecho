@@ -469,20 +469,26 @@ function parseCookies(cookieStr) {
 function checkRequiredParamsExist(paramsObj, typedef) {
 	let keysToCheck = Object.keys(typedef);
 	keysToCheck.forEach((key)=>{
-		switch(typedef[key]) {
-		case 'defined': 
+		const typeOfCheck = typedef[key];
+		switch(true) {
+		case typeOfCheck === 'defined': 
 			if(!paramsObj[key] === undefined) { throw new Error(`param ${key} is required.`); }
 			break;
-		case true: 
+		case typeOfCheck: 
 			if(!paramsObj[key]) { throw new Error(`param ${key} is required to be non-empty. (eg, …&${key}=foo&…)`); }
 			break;
-		case 'str': 
+		case typeOfCheck === 'str': 
 			if(typeof paramsObj[key] !== 'string') { throw new Error(`param ${key} is required, but may be empty. (eg, …&${key}=&…)`); }
+			break;
+		case typeof(typeOfCheck) === 'function':
+			typeOfCheck(paramsObj[key]);
 			break;
 		default: 
 			throw new Error(`unknown type value in typedef: ${key}:${typedef[key]}`);
 		}
 	});
+	
+	return paramsObj;
 }
 
 
@@ -1476,7 +1482,7 @@ function getAreaRent(params) {
 	const around = assertLatLong(JSON.parse(params.around));
 	return psrExec(`
 		SELECT 
-			a.monthly_rent, a.type_of_rental, a.location,
+			a.monthly_rent, a.location,
 			b.furnishings, b.bedrooms, b.full_bathrooms, b.half_bathrooms,
 			c.listing_condition,
 			ST_Distance_Sphere(a.location_indexed, ST_GeomFromText('POINT(${parseFloat(around.x)} ${parseFloat(around.y)})')) AS distance 
@@ -1502,8 +1508,11 @@ function getAreaRent(params) {
 //This function saves the rentopedia search criteria a user has entered, as the user enters it. This is deduplicated with a random user-generated sessionStorage-backed ID.
 function saveSearchCriteriaForRentopedia(params) {
 	log.info(params, 'saveSearchCriteriaForRentopedia');
-	
-	checkRequiredParamsExist(params, {'user_id':true});
+	checkRequiredParamsExist(params, {
+		user_id:true, email:true,
+		address:'defined', location:'defined', rent:'defined', bedrooms:'defined', full_bathrooms:'defined', half_bathrooms:'defined', furnishings:'defined', targeted_at:'defined',
+	});
+    
 	const location = params.location || null;
 	assertLatLong(location);
 	
@@ -1523,10 +1532,10 @@ function saveSearchCriteriaForRentopedia(params) {
 		if(!resp.length) {
 			return pswExec(`
 				INSERT INTO rent_o_pedia_last_searches
-					(user_id,  email,  rent,  address,  bedrooms,  full_bathrooms,  half_bathrooms,  type_of_rental,  furnishings,  targeted_at
+					(user_id,  email,  rent,  address,  bedrooms,  full_bathrooms,  half_bathrooms,  furnishings,  targeted_at
 					${!location ? `` : `, location`} )
 				VALUES
-					(:user_id, :email, :rent, :address, :bedrooms, :full_bathrooms, :half_bathrooms, :type_of_rental, :furnishings, :targeted_at
+					(:user_id, :email, :rent, :address, :bedrooms, :full_bathrooms, :half_bathrooms, :furnishings, :targeted_at
 					${!location ? `` : `, ST_GeomFromText('POINT(${parseFloat(location.lng)} ${parseFloat(location.lat)})')`} );
 			`, params);
 		} else {
@@ -1540,7 +1549,6 @@ function saveSearchCriteriaForRentopedia(params) {
 					bedrooms = COALESCE(:bedrooms, bedrooms),
 					full_bathrooms = COALESCE(:full_bathrooms, full_bathrooms),
 					half_bathrooms = COALESCE(:half_bathrooms, half_bathrooms),
-					type_of_rental = COALESCE(:type_of_rental, type_of_rental),
 					furnishings = COALESCE(:furnishings, furnishings),
 					targeted_at = COALESCE(:targeted_at, targeted_at)
 					${!params.location ? `` : `, location = ST_GeomFromText('POINT(${parseFloat(location.lng)} ${parseFloat(location.lat)})')`}
@@ -1559,16 +1567,19 @@ function getUserFromEmail(email) {
 }
 
 function registerAccountForRentopediaEmails(serachParameters) {
-	checkRequiredParamsExist(serachParameters, {user_id:true, email:true});
+	checkRequiredParamsExist(serachParameters, {
+		user_id:true, email:true,
+		address:'defined', location:'defined', rent:'defined', bedrooms:'defined', full_bathrooms:'defined', half_bathrooms:'defined', furnishings:'defined', targeted_at:'defined',
+	});
 	const location = serachParameters.location || null;
 	assertLatLong(location);
 	
 	return pswExec(`
 		INSERT INTO rent_o_pedia_emails
-			(user_id,  email,  rent,  address,  bedrooms,  full_bathrooms,  half_bathrooms,  type_of_rental,  furnishings,  targeted_at
+			(user_id,  email,  rent,  address,  bedrooms,  full_bathrooms,  half_bathrooms,  furnishings,  targeted_at
 			${!location ? `` : `, location`} )
 		VALUES
-			(:user_id, :email, :rent, :address, :bedrooms, :full_bathrooms, :half_bathrooms, :type_of_rental, :furnishings, :targeted_at
+			(:user_id, :email, :rent, :address, :bedrooms, :full_bathrooms, :half_bathrooms, :furnishings, :targeted_at
 			${!location ? `` : `, ST_GeomFromText('POINT(${parseFloat(location.lng)} ${parseFloat(location.lat)})')`} );
 	`, serachParameters)
 	.then(r=>{
@@ -1664,9 +1675,10 @@ function verifyRentopediaSubscription(params) {
 function verifyRentopediaSubscriptionAndCreateAccount(params) {
 	//TODO: This function could really, really stand to be tested.
 	log.info(params, 'verify params');
-	signedToken.decode(params.token).then(dump.bind(0,'decodedParams'));
 	
 	if(!params.token) { return {verified:false, reason:'noToken', _http_status:400}; }
+	
+	signedToken.decode(params.token).then(dump.bind(0,'decodedParams'));
 	
 	let decodedToken;
 	
