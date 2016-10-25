@@ -619,7 +619,8 @@ GoogleMapLoadedPromise.then(function() {
 function setMapZoom(properties) { 
 	if(!properties.length) { return; }
 	var bounds = new google.maps.LatLngBounds();
-	properties.forEach(function(prop) { 
+	
+	properties.forEach(function(prop) {
 		bounds.extend(prop.googleMarker.position); 
 		bounds.extend({ //Mirror each position around the search center, so we don't end up recentering the map away from it.
 			lng: prop.googleMarker.position.lng() + (searchCenter.x - prop.googleMarker.position.lng())*2, 
@@ -627,6 +628,14 @@ function setMapZoom(properties) {
 		});
 	});
 	googleMap.fitBounds(bounds);
+	
+	//fitBounds seems to have a margin of about 5cm about it - not good when the map is 12cm wide. It's an ugly solution, but just hack around it for now.
+	if(document.querySelector('#radar-map').getBoundingClientRect().width < 150) {
+		setTimeout(function() { googleMap.setZoom(googleMap.getZoom() + 1); }, 100);
+	}
+	if(document.querySelector('#radar-map').getBoundingClientRect().width < 120) {
+		setTimeout(function() { googleMap.setZoom(googleMap.getZoom() + 1); }, 100);
+	}
 }
 
 var minSize = Math.min(innerWidth, innerHeight);
@@ -634,6 +643,7 @@ window.addEventListener('resize', function() {
 	var newMin = Math.min(innerWidth, innerHeight);
 	if(minSize !== newMin) {
 		minSize = newMin;
+		google.maps.event.trigger(googleMap, 'resize');
 		//Explicitly pan to center first, because recomputeMeter will not reset the center and zoom of the map if there are no found results.
 		googleMap.panTo({ lng:searchCenter.x, lat:searchCenter.y });
 		recomputeMeter();
