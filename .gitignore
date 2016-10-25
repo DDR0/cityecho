@@ -1,6 +1,12 @@
 #Operating system and program-created temporary files. 
 .directory
 *?.sublime-*
+.DS_Store
+Desktop.ini
+._*
+Thumbs.db
+.Spotlight-V100
+.Trashes
 
 #Ignore node_modules, we can reinstall them with npm init.
 node_modules
