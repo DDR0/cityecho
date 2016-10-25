@@ -20,14 +20,14 @@ static/%.html: static_source/%.html static_source/_*.html
 	cat $< | nodejs compile_html.node.js > $@
 html: $(HTML_DEST)
 
-#This stops CSS_DEST and HTML from running unless you specify 'make all' explicitly.
-JS = static/scripts
-static/scripts: static_source/scripts
-	ln -s ../$< $@
-js: $(JS)
+ALL_JS = $(wildcard static_source/scripts/*.js)
+JS_DEST = $(patsubst static_source/%,static/%,$(ALL_JS))
+static/scripts/%.js: static_source/scripts/%.js
+	cp $< $@
+js: $(JS_DEST)
 
 
-#$(info ${CSS_DEST} ${HTML_DEST} ${JS})	
+#$(info ${CSS_DEST} ${HTML_DEST} ${JS_DEST})	
 all: css js html
 
 
@@ -37,6 +37,7 @@ watch:
 	nodejs patcher.node.js || true;
 	ls $(ALL_LESS) | entr make css -j4 &
 	ls $(ALL_HTML) | entr make html -j4 &
+	ls $(ALL_JS) | entr make js -j4 &
 	find patches/*.+.js | entr nodejs patcher.node.js & #Only watch positive patches so that if you save the negative patch first and then the positive they are both applied.
 	ls data-server.node.js data-server-config.js | entr -r nodejs data-server.node.js | bunyan -o short &
 	sleep infinity
@@ -44,4 +45,4 @@ watch:
 clean:
 	rm -f static/styles/*.css
 	rm -f static/*.html
-	rm -rf static/scripts
+	rm -rf static/scripts/*.js
