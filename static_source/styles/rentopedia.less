@@ -743,6 +743,7 @@ em {
 		border-color: inherit;
 		font-size: @font-screen-relative-medium * 0.75;
 		padding-left: 0.8vmin;
+		padding-right: 0.8vmin;
 		height: 3.5vmin;
 	}
 	
@@ -776,6 +777,12 @@ em {
 	position: fixed;
 	top: 7vmin;
 	right: ~'calc(50vw - 48vmin)'; //don't use left, it resizes the menu
+}
+
+#scrolling-menu-bar, .main-dropdown-menu.travelling {
+	transition: background-color 200ms linear, //properties are set by js in styleHeaderBar
+	            opacity 200ms linear,
+	            color 200ms linear;
 }
 
 

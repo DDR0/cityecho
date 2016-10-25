@@ -647,10 +647,6 @@ DOMContentLoadedPromise.then(function() {
 	var header = document.querySelector('#scrolling-menu-bar');
 	var menuButton = header.querySelector('.toggle-menu');
 	
-	requestAnimationFrame(function() { //Don't animate the first transition.
-		header.style.transition = "background-color 200ms linear, opacity 200ms linear";
-	});
-	
 	window.addEventListener('scroll', styleHeaderBar); 
 	window.addEventListener('resize', styleHeaderBar); 
 	styleHeaderBar();
