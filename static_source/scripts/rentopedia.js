@@ -315,10 +315,11 @@ function loadNearbyProperties(point) {
 		var data = values[0]; 
 		
 		nearbyProperties.map(function(property) {
-			property.googleMarker.setMap(null); });
+			property.googleMarker.setMap(null);
+		});
 		
 		nearbyProperties = data.map(function(dat) {
-			dat.googleMarker = new google.maps.Marker({ 
+			var googleMarker = new google.maps.Marker({ 
 				map: googleMap,
 				optimized: true, //Markers sometimes have faint lines through them if optimization is enabled. I guess the browser is rendering the icons to tiles, and then displaying the tiles on the map. On high-dpi screens, this fails at the seams where the tiles meet because the browsers interpolate between the tile pixel (a solid colour, where our markers have been rendered) and transparent, the off-tile color.
 				position: { 
@@ -327,6 +328,24 @@ function loadNearbyProperties(point) {
 				},
 				icon: '/images/radar-widget/marker.min.svg',
 			});
+			
+			
+			googleMarker.ceSetIcon = function(activate) {
+				if(activate) {
+					document.querySelector('#temp-output').innerText = '$'+Math.round(dat.monthly_rent/25)*25+'/mo';
+				} else {
+					document.querySelector('#temp-output').innerText = '';
+				}
+				//googleMarker.setIcon(marker.icon);
+			};
+			googleMarker.addListener('mouseover', function() {
+				googleMarker.ceSetIcon(true);
+			});
+			googleMarker.addListener('mouseout', function() {
+				googleMarker.ceSetIcon(false);
+			});
+			
+			dat.googleMarker = googleMarker;
 			return dat;
 		}); 
 	});
