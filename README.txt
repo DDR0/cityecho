@@ -4,14 +4,30 @@ Cityecho
 - It does not support mobile devices at the moment.
 
 DEV INSTALL NOTES:
-- VirtualBox Server VM Setup
+- VirtualBox Server VM Setup (maybe next time, use qemu/kvm managed with libvirt?)
 	- Switch the first and second networks, the second being the host-only network, to get an IP address to ssh to.
 	- OR: Add to the guest's /etc/network/interfaces file and run ifup eth1.
 		allow-hotplug eth1
 		iface eth1 inet dhcp
 	- set up ssh if needed
-	- You can use gen_init, but change admin to your user. Remove the aws credentials so we don't accidentally make use of them. Run in home directory.	
-	- Find the local IP, if any, with nmap -sn "192.168.56.*". The default seems to be 192.168.56.1.
+	- Run the output of gen_init, but:
+		- Change admin to your user, in the script. This can be done with search and replace.
+		- Remove the aws credentials from the script so we don't accidentally make use of them. Run in home directory.
+		> sudo rm /var/www/ce_static -rf
+		> sudo ln -s /media/sf_cityecho/static /var/www/ce_static #Should come online after we install guest additions and mount sf_cityecho.
+		> ln -s /media/sf_cityecho ~/cityecho
+	- Find the local IP, if any, with nmap -sn "192.168.56.*". The default seems to be 192.168.56.101. (192.168.56.1 is the host os)
+	- Guest Additions:
+		- host: install guest additions iso, sudo apt-get install virtualbox-guest-additions-iso
+		- guest: sudo apt-get install dkms build-essential linux-headers-$(uname -r)
+		- guest: cd /media/cdrom0, sudo sh VBoxLunuxAdditions.run, shut down VM. This installs guest additions.
+		- host: add cityecho as a shared folder, selecting Auto-mount and Make Permanent. Transient folders can only be mounted once, for me.
+		- guest: sudo usermod -aG vboxsf cityecho, to add yourself to the list of users who can write to the shared folder. Log in again for this to take effect.
+		- guest: sudo usermod -aG vboxsf www-data, so the server can read from the shared folder.
+		- host: run "make js" in cityecho to set up the symlink, since the guest OS can't set up symlinks.
+		- guest: cd to /media/sf_cityecho and run make watch
+	- Make sure echo CE_ENV is 'local development'.
+	- To share the VM, clone it, zip up the cloned files, and upload them to google drive.
 - Server
 	- nginx: Set up server to serve this folder. #If not set up by gen_init.
 	- mysql-server: 
@@ -29,6 +45,10 @@ DEV INSTALL NOTES:
 > export CE_ENV="local development" #or, CE_ENV="production" on the server
 - put export CE_ENV="local development" in /etc/profile.d/ce-env.sh
 
+GIT:
+- git clone git@bitbucket.org:cityecho/cityecho.git
+- add key to atlassian at https://bitbucket.org/account/user/cityecho/ssh-keys/
+
 	
 To launch a new server on Amazon:
 - 'launch more like this' from an existing server, or follow the notes in server b setup log.txt, aws section.
@@ -43,10 +63,10 @@ Ops:
 
 Website Compat Notes:
 - The fetch() shim always sets cookies, wheras fetch() by default does not.
-- Home dev server is 70.79.49.115, remote is ?.
 
 Tech Notes:
 - olado/doT would be a good general-purpose templating library to use, since it's not too heavy like { is. However, the auto-fill attributes we have currently are very nice.
 - <Rotonen> if you need to tweak the performance settings of postgis, look at what komoot and geofabrik have been doing - they've been quite liberally open in their conference talks and slides
 - <Rotonen> [the lack of richmond meetups] is also an opportunity to just start startup hangouts at cafes
-
+- The IP to allow someone to ssh to the site is on aws → ec2 → security groups -> ssh, http, https -> inbound.
+- The IP to allow dev access to the google apis is on their dev console.
