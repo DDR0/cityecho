@@ -20,9 +20,10 @@ static/%.html: static_source/%.html static_source/_*.html
 	cat $< | nodejs compile_html.node.js > $@
 html: $(HTML_DEST)
 
-ALL_JS = $(wildcard static_source/scripts/*.js)
+ALL_JS = $(shell find static_source/scripts/*.js) $(shell find static_source/scripts/**/*.js)
 JS_DEST = $(patsubst static_source/%,static/%,$(ALL_JS))
 static/scripts/%.js: static_source/scripts/%.js
+	@mkdir -p $(@D)
 	cp $< $@
 js: $(JS_DEST)
 
@@ -43,6 +44,7 @@ watch:
 	sleep infinity
 	
 clean:
-	rm -f static/styles/*.css
-	rm -f static/*.html
-	rm -rf static/scripts/*.js
+	rm -f $(CSS_DEST)
+	rm -f $(patsubst %,%.map,$(CSS_DEST))
+	rm -f $(HTML_DEST)
+	rm -f $(JS_DEST)
