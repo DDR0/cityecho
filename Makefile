@@ -17,7 +17,7 @@ INTERNAL_HTML = $(wildcard static_source/_*.html)
 HTML_SRC = $(filter-out $(INTERNAL_HTML),$(ALL_HTML))
 HTML_DEST = $(patsubst static_source/%,static/%,$(HTML_SRC))
 static/%.html: static_source/%.html static_source/_*.html
-	cat $< | nodejs compile_html.node.js > $@
+	cat $< | node compile_html.node.js > $@
 html: $(HTML_DEST)
 
 ALL_JS = $(shell find static_source/scripts/*.js) $(shell find static_source/scripts/**/*.js)
@@ -31,20 +31,34 @@ js: $(JS_DEST)
 #$(info ${CSS_DEST} ${HTML_DEST} ${JS_DEST})	
 all: css js html
 
-
-#Watch existing files, running make when needed.
-watch:
-	make -j4 || true;
-	nodejs patcher.node.js || true;
-	ls $(ALL_LESS) | entr make css -j4 &
-	ls $(ALL_HTML) | entr make html -j4 &
-	ls $(ALL_JS) | entr make js -j4 &
-	find patches/*.+.js | entr nodejs patcher.node.js & #Only watch positive patches so that if you save the negative patch first and then the positive they are both applied.
-	ls data-server.node.js data-server-config.js | entr -r nodejs data-server.node.js | bunyan -o short &
-	sleep infinity
-	
 clean:
 	rm -f $(CSS_DEST)
 	rm -f $(patsubst %,%.map,$(CSS_DEST))
 	rm -f $(HTML_DEST)
 	rm -f $(JS_DEST)
+
+
+
+server:
+	node patcher.node.js
+	node data-server.node.js | bunyan -o short
+
+#Watch existing files, running make when needed.
+watch:
+	make -j4 || true;
+	ls $(ALL_LESS) | entr make css -j4 &
+	ls $(ALL_HTML) | entr make html -j4 &
+	ls $(ALL_JS) | entr make js -j4 &
+	sleep infinity
+
+
+#Watch existing files, running make when needed.
+watch-server:
+	make -j4 || true;
+	node patcher.node.js || true;
+	ls $(ALL_LESS) | entr make css -j4 &
+	ls $(ALL_HTML) | entr make html -j4 &
+	ls $(ALL_JS) | entr make js -j4 &
+	find patches/*.+.js | entr node patcher.node.js & #Only watch positive patches so that if you save the negative patch first and then the positive they are both applied.
+	ls data-server.node.js data-server-config.js | entr -r node data-server.node.js | bunyan -o short &
+	sleep infinity
