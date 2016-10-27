@@ -507,6 +507,10 @@ function computeWeightedAverageRent() { //Gets property monthly rent and a weigh
 			factors++;
 		}
 		
+		//Temporarily count half baths as full baths until we've actually got half baths in our database.
+		full_bath += half_bath;
+		half_bath = 0;
+		
 		var isFurnished = document.querySelector('[value="furnished"]').checked;
 		if(((prop.furnishings||'').toLowerCase() === 'fully' || (prop.furnishings||'').toLowerCase() === 'partly') && isFurnished) {
 			weight *= 2;
