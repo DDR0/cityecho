@@ -321,34 +321,104 @@ function loadNearbyProperties(point) {
 		nearbyProperties = data.map(function(dat) {
 			var googleMarker = new google.maps.Marker({ 
 				map: googleMap,
-				optimized: true, //Markers sometimes have faint lines through them if optimization is enabled. I guess the browser is rendering the icons to tiles, and then displaying the tiles on the map. On high-dpi screens, this fails at the seams where the tiles meet because the browsers interpolate between the tile pixel (a solid colour, where our markers have been rendered) and transparent, the off-tile color.
+				optimized: false, //Markers sometimes have faint lines through them if optimization is enabled. I guess the browser is rendering the icons to tiles, and then displaying the tiles on the map. On high-dpi screens, this fails at the seams where the tiles meet because the browsers interpolate between the tile pixel (a solid colour, where our markers have been rendered) and transparent, the off-tile color.
 				position: { 
 					lng: +dat.location.x,
 					lat: +dat.location.y,
 				},
 				icon: '/images/radar-widget/marker.min.svg',
+				ceMarkerData: dat,
 			});
 			
 			
-			googleMarker.ceSetIcon = function(activate) {
-				if(activate) {
-					document.querySelector('#temp-output').innerText = '$'+Math.round(dat.monthly_rent/25)*25+'/mo';
-				} else {
-					document.querySelector('#temp-output').innerText = '';
-				}
-				//googleMarker.setIcon(marker.icon);
-			};
 			googleMarker.addListener('mouseover', function() {
-				googleMarker.ceSetIcon(true);
+				drawMapMarker(googleMarker);
+				googleMarker.setIcon(googleMarker.icon);
 			});
 			googleMarker.addListener('mouseout', function() {
-				googleMarker.ceSetIcon(false);
+				googleMarker.setIcon('/images/radar-widget/marker.min.svg');
 			});
 			
 			dat.googleMarker = googleMarker;
 			return dat;
 		}); 
 	});
+}
+
+
+
+function drawMapMarker(marker) {
+	var showImportantIcon = false;
+	var highlight = false;
+	
+	var height = 50;
+	var margin = 2;
+	var numberFont = "bold 24px sans";
+	
+	var newState = false;
+	if(showImportantIcon !== undefined && marker.ceShowImportantIcon !== showImportantIcon) {
+		newState = true;
+		marker.ceShowImportantIcon = showImportantIcon;
+	}
+	if(highlight !== undefined && marker.ceHighlight !== highlight) {
+		newState = true;
+		marker.ceHighlight = highlight;
+	}
+	
+	var displayString = 'Rented@$'+Math.round(marker.ceMarkerData.monthly_rent/25)*25;
+	
+	var c = document.createElement('canvas').getContext('2d');
+	
+	c.font = numberFont; //12px sans, explicitly scaled for the high dpi canvas.
+	c.canvas.width = c.measureText(displayString).width + marker.ceShowImportantIcon*15 + 15*2;
+	c.canvas.height = height + height/5 + 3; //+3 to roughly center the pin on the dot it's replacing
+	
+	//Pin Background
+	c.beginPath();
+	c.moveTo(0+margin, 0+margin);
+	c.lineTo(c.canvas.width-margin, 0+margin);
+	c.lineTo(c.canvas.width-margin, height-margin);
+	c.lineTo(c.canvas.width/2+height/5, height-margin);
+	c.lineTo(c.canvas.width/2, height+height/5-margin);
+	c.lineTo(c.canvas.width/2-height/5, height-margin);
+	c.lineTo(0+margin, height-margin);
+	c.lineTo(0+margin, 0+margin);
+	c.shadowBlur = 2;
+	c.shadowColor = 'black';
+	c.fillStyle = marker.ceHighlight ? '#f67' : '#e56';
+	c.fill();
+	c.shadowBlur = 0;
+	
+	//Pin Text
+	c.fillStyle = '#fff';
+	c.font = numberFont;
+	c.fillText(displayString, 15, 35);
+	
+	//Pin "Zap" Icon
+	if(marker.ceShowImportantIcon) {
+		c.translate(c.canvas.width-17,26);
+		c.rotate(0.1);
+		c.scale(3,3*2.5);
+		
+		c.beginPath();
+		c.moveTo(0,0);
+		c.lineTo(1,0);
+		c.lineTo(0,1);
+		c.lineTo(0,0);
+		c.lineTo(-1,0);
+		c.lineTo(0,-1);
+		c.lineTo(0,0);
+		c.fillStyle = '#FCD97F';
+		c.strokeStyle = '#FCD97F';
+		c.lineWidth = 0.4;
+		c.fill();
+		c.stroke();
+	}
+	
+	marker.icon = {
+		url: c.canvas.toDataURL(),
+		scaledSize: new google.maps.Size(c.canvas.width/2, c.canvas.height/2), //Scale for high-dpi monitors. Works on FF but not Chromium.
+	};
 }
 
 
