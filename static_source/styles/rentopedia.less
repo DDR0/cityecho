@@ -792,15 +792,15 @@ em {
 
 #property-listing-page {
 	background-color: white;
-	font-size: 2.4vw;
+	font-size: 2.4vmin;
 	
 	.column-holder {
 		width: 100%;
 		justify-content: center;
 	}
 	.row-holder {
-		width: 50vw;
-		height: 30vw;
+		width: 50vmin;
+		height: 30vmin;
 		color: white;
 		font-weight: @font-weight-bold;
 		position: relative;
@@ -817,35 +817,35 @@ em {
 #property-listing-pane {
 	background-color: @flat-green;
 	background-image: url('/images/flag.svg');
-	background-position: right 3vw bottom 3vw;
-	background-size: 15vw;
+	background-position: right 3vmin bottom 3vmin;
+	background-size: 15vmin;
 	
-	> * { width: 46.5vw; }
-	> *:nth-child(1) { top: 2vw;    right: 0vw; }
-	> *:nth-child(2) { top: 5.25vw; right: 0vw; }
-	> *:nth-child(3) { top: 12vw;   right: 0vw; }
+	> * { width: 46.5vmin; }
+	> *:nth-child(1) { top: 2vmin;    right: 0vmin; }
+	> *:nth-child(2) { top: 5.25vmin; right: 0vmin; }
+	> *:nth-child(3) { top: 12vmin;   right: 0vmin; }
 	
 	em {
-		font-size: 4.7vw;
+		font-size: 4.7vmin;
 	}
 }
 #echopay-pane {
 	background-color: @flat-navy;
 	background-image: url('/images/mouse.svg');
-	background-position: left 5vw bottom 6vw;
-	background-size: 10vw;
+	background-position: left 5vmin bottom 6vmin;
+	background-size: 10vmin;
 	
 	> *:nth-child(1) { 
-		width: 45vw;
-		top: 4vw; 
-		left: 3vw;
-		letter-spacing: 0.1vw;
+		width: 45vmin;
+		top: 4vmin; 
+		left: 3vmin;
+		letter-spacing: 0.1vmin;
 	}
 	> *:nth-child(2) {
-		top: 8vw;
-		left: 16.8vw;
-		letter-spacing: 0.3vw;
-		em { font-size: 5.8vw; }
+		top: 8vmin;
+		left: 16.8vmin;
+		letter-spacing: 0.3vmin;
+		em { font-size: 5.8vmin; }
 	}
 }
 
@@ -853,23 +853,23 @@ em {
 	display: flex;
 	flex-direction: row;
 	align-items: center;
-	height: 10vw;
+	height: 10vmin;
 	font-weight: @font-weight-heavy;
-	font-size: 3.5vw;
+	font-size: 3.5vmin;
 	overflow-x: hidden; //DDR 2016-09-16: Prevent the rightmost line from causing horizontal scrolling on FF and Safari. (I don't know why this isn't being captured by body's overflow-x: hidden.)
-	width: 100%;
+	width: 100vmin;
 	margin: auto;
 	> *:nth-child(1) { //blank space
-		flex: 1 1 5vw;
-		height: 5vw;
+		flex: 1 1 5vmin;
+		height: 5vmin;
 	}
 	> *:nth-child(2) { //renting
 		color: @flat-navy;
 	}
 	> *:nth-child(3) { //|-----
-		flex: 0 0 35vw;
-		height: 3vw;
-		margin: 1vw;
+		flex: 0 0 35vmin;
+		height: 3vmin;
+		margin: 1vmin;
 		background-image: url('/images/navy-├──.350x30.min.svg');
 		background-size: 100% 100%;
 	}
@@ -877,10 +877,10 @@ em {
 		color: @flat-green;
 	}
 	> *:nth-child(5) { //------…
-		flex: 1 1 25vw;
-		height: 3vw;
-		margin: 1vw;
-		margin-right: -1vw; //Simulate square line cap with cutoff, line actually has round line cap.
+		flex: 1 1 25vmin;
+		height: 3vmin;
+		margin: 1vmin;
+		margin-right: -1vmin; //Simulate square line cap with cutoff, line actually has round line cap.
 		background-image: url('/images/navy-───.350x30.min.svg');
 		background-size: 100% 100%;
 	}
@@ -889,51 +889,51 @@ em {
 #property-search-pane {
 	background-color: @flat-blue;
 	text-align: right;
-	letter-spacing: 0.14vw;
+	letter-spacing: 0.14vmin;
 	background-image: url('/images/circuit.svg');
-	background-position: right 36vw top 3vw;
-	background-size: 12vw;
+	background-position: right 36vmin top 3vmin;
+	background-size: 12vmin;
 	
 	em { 
-		font-size: 4.8vw;
-		letter-spacing: 0.3vw;
+		font-size: 4.8vmin;
+		letter-spacing: 0.3vmin;
 	}
 	> * {
-		right: 3vw;
-		width: 45vw;
+		right: 3vmin;
+		width: 45vmin;
 	}
 	> *:nth-child(1) { 
-		top: 13.5vw; 
+		top: 13.5vmin; 
 	}
 	> *:nth-child(2) { 
-		top: 18.75vw; 
+		top: 18.75vmin; 
 	}
 	> *:nth-child(3) {
-		top: 21vw;
+		top: 21vmin;
 	}
 }
 #roommate-search-pane {
 	background-color: @flat-red;
 	background-image: url('/images/network.svg');
-	background-position: left 3vw bottom 3vw;
-	background-size: 12vw;
+	background-position: left 3vmin bottom 3vmin;
+	background-size: 12vmin;
 	
 	em { 
-		font-size: 6.4vw;
-		letter-spacing: 0.3vw;
+		font-size: 6.4vmin;
+		letter-spacing: 0.3vmin;
 	}
 	> *:nth-child(1) { 
-		top: 3vw; 
-		left: 5vw;
-		letter-spacing: 0.1vw;
+		top: 3vmin; 
+		left: 5vmin;
+		letter-spacing: 0.1vmin;
 	}
 	> *:nth-child(2) { 
-		top: 6vw;
-		left: 9vw;
+		top: 6vmin;
+		left: 9vmin;
 	}
 	> *:nth-child(3) {
-		top: 14vw;
-		left: 32vw;
+		top: 14vmin;
+		left: 32vmin;
 	}
 }
 
