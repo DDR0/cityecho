@@ -1509,8 +1509,8 @@ function getAreaRent(params) {
 function saveSearchCriteriaForRentopedia(params) {
 	log.info(params, 'saveSearchCriteriaForRentopedia');
 	checkRequiredParamsExist(params, {
-		user_id:true, email:true,
-		address:'defined', location:'defined', rent:'defined', bedrooms:'defined', full_bathrooms:'defined', half_bathrooms:'defined', furnishings:'defined', targeted_at:'defined',
+		user_id:true,
+		email:'defined', address:'defined', location:'defined', rent:'defined', bedrooms:'defined', full_bathrooms:'defined', half_bathrooms:'defined', furnishings:'defined', targeted_at:'defined',
 	});
     
 	const location = params.location || null;
