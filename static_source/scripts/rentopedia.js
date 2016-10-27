@@ -385,7 +385,7 @@ function drawMapMarker(marker) {
 	c.lineTo(0+margin, 0+margin);
 	c.shadowBlur = 2;
 	c.shadowColor = 'black';
-	c.fillStyle = marker.ceHighlight ? '#f67' : '#e56';
+	c.fillStyle = marker.ceHighlight ? '#f67' : '#e78382';
 	c.fill();
 	c.shadowBlur = 0;
 	
