@@ -5,7 +5,7 @@
 @flat-yellow: #f0ce98;
 @flat-green: #76CDC0;
 @flat-blue: #8ecff1;
-@flat-navy: #1e305d;
+@flat-navy: #5F7685;
 
 @font-screen-relative-small: 1.4vmin; //1.4vmin is the equivalent of 14px if 100vmin is 1000px. Zeplin pages seem to be ~1024px, so it's reasonable to just divide any px measurement by 10 to convert to a vmin value.
 @font-screen-relative-medium: 2.4vmin;
@@ -664,7 +664,7 @@ em {
 	left: 60.5vmin;
 	width: 33.37vmin;
 	font-size: 2vmin;
-	font-weight: @font-weight-heavy;
+	font-weight: @font-weight-bold;
 	tr {
 		height: 5.5vmin;
 	}
@@ -676,8 +676,8 @@ em {
 
 .ce-flat-logo {
 	position: absolute;
-	font-weight: @font-weight-heavy;
-	font-size: @font-screen-relative-huge;
+	font-weight: @font-weight-bold;
+	font-size: @font-screen-relative-large;
 	text-align: center;
 	&:hover { text-decoration: underline; }
 }
@@ -1125,7 +1125,8 @@ em {
 		margin: 0.6vmin 0;
 		padding: 1vmin 2vmin;
 		font-size: @font-screen-relative-medium * 0.75;
-		max-width: 50vmin;
+		min-width: 40vmin;
+        max-width: 50vmin;
 	}
 	
 	textarea {
