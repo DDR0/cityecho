@@ -10,6 +10,7 @@ Thumbs.db
 
 #Ignore node_modules, we can reinstall them with npm init.
 node_modules
+npm-debug.log
 
 #Run 'make' to regenerate these.
 /static/*.html
