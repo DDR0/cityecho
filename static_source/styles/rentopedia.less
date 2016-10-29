@@ -178,7 +178,7 @@ em {
 	z-index: @z-menu;
 	padding: 1vmin 0 1vmin 0;
 	font-size: 1rem;
-	width: 18.5ex;
+	width: 21ex;
 	text-align: right;
 	
 	> * {
@@ -187,7 +187,7 @@ em {
 		cursor: pointer;
 	}
 	> *:hover {
-		font-weight: @font-weight-heavy;
+		text-decoration: underline;
 	}
 	&.top {
 		position: absolute;
@@ -196,8 +196,8 @@ em {
 	}
 	&.travelling {
 		position: fixed;
-		top: 6vmin;
-		right: 1.5vmin;
+		top: 6.95vmin; //eliminate a small seam between the menu and the header
+		right: ~'calc(50vw - 48vmin)'; //don't use left, it resizes the menu
 	}
 }
 
@@ -773,12 +773,6 @@ em {
 	> *:nth-child(3) {
 		margin-right: 3vmin;
 	}
-}
-
-.main-dropdown-menu.travelling {
-	position: fixed;
-	top: 7vmin;
-	right: ~'calc(50vw - 48vmin)'; //don't use left, it resizes the menu
 }
 
 #scrolling-menu-bar, .main-dropdown-menu.travelling {
