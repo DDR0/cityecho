@@ -1268,6 +1268,11 @@ em {
 	}
 	
 	#rent-and-address {
+		> .sub-row {
+			//Fix sizing issues on mobile layout on FF and Safari. The input boxes were getting vertically squished, varying in height down to 0px tall.
+			flex-direction: unset;
+		}
+		
 		> *:nth-child(1) {
 			> *:nth-child(1) { //70 vw to work with
 				display: none;
