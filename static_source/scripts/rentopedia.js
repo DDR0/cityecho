@@ -218,7 +218,7 @@ DOMContentLoadedPromise.then(function() {
 	});
 	
 	[].forEach.call(document.querySelectorAll('#criteria > .row'), function(row) {
-		[].forEach.call(row.querySelectorAll('input, radio'), function(input) {
+		[].forEach.call(row.querySelectorAll('input, radio, select'), function(input) {
 			input.addEventListener('change', recomputeMeter);
 			input.addEventListener('change', saveSearchCriteriaForRentopedia.bind(0,false));
 			
