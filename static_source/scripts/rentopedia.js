@@ -501,21 +501,19 @@ function computeWeightedAverageRent() { //Gets property monthly rent and a weigh
 		}
 		
 		var full_bath = parseInt(document.querySelector('[name="bathrooms"]').value);
+		full_bath += 0|(parseFloat(document.querySelector('[name="bathrooms"]').value) % 1 / 0.5); //Temporarily count half baths as full baths.
 		if(prop.full_bathrooms !== full_bath && isFinite(full_bath)) {
-			weight = 0;
-			factors++;
-		}
-		//weight /= Math.abs(prop.full_bathrooms - full_bath) + 1;
-		
-		var half_bath = parseFloat(document.querySelector('[name="bathrooms"]').value) % 1 / 0.5;
-		if(prop.half_bathrooms !== null && isFinite(half_bath)) {
-			weight /= Math.abs(prop.half_bathrooms - half_bath)/4 + 1;
+			weight = 0; //We use to discount differently bathed houses with the formula weight /= Math.abs(prop.full_bathrooms - full_bath) + 1, but it turned out to be a lot more accurate to simply discard differently bathed houses.
 			factors++;
 		}
 		
 		//Temporarily count half baths as full baths until we've actually got half baths in our database.
-		full_bath += half_bath;
-		half_bath = 0;
+		//var half_bath = parseFloat(document.querySelector('[name="bathrooms"]').value) % 1 / 0.5;
+		//if(prop.half_bathrooms !== null && isFinite(half_bath)) {
+		//	weight /= Math.abs(prop.half_bathrooms - half_bath)/4 + 1;
+		//	factors++;
+		//}
+		var half_bath = 0;
 		
 		var isFurnished = document.querySelector('[value="furnished"]').checked;
 		if(((prop.furnishings||'').toLowerCase() === 'fully' || (prop.furnishings||'').toLowerCase() === 'partly') && isFurnished) {
