@@ -305,6 +305,8 @@ Promise.all([
 ]).then(recomputeMeter);
 
 
+
+var _markerIconImage = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAB3RJTUUH4AodDxQAF6G2qQAAAUFJREFUOMtjYBjygBGb4OP2Zofff/9VMDEyWjAyMrL8/fvvAjMT4yT56rpVBA2409xYzMbM1I1N7tffv7NVahvScBpwp6nWmpWF7TAjDpcxMDAwfPv9O0WjvmkujM+EIvnrTw0+zQwMDAz//v+rROajGMDKzGJCKNB42NiV7jc0cGA14O//f0yEDPj//z/jqnPnWLEa8PT9h6eEDHjz5cur8k2bfmA1YN3Fixv///+P14DtV6/vZWBg+A3jMyNLnn346LmckJCapoS4MiMjZlgev3//XN7qtU3//v17jNUABgaGdzuvXX/x/tu3P3JCggI8HBzc/xkY/j/98OH5kpOndhesXjv9379/+xkYGP7iS4msDAwM+gwMDFoMDAwCUDWfGRgYbjMwMJxhYGD4TjApw2IMihkZGBi+Qg35T/XMBACIEG7/2AN7CAAAAABJRU5ErkJggg==';
 function loadNearbyProperties(point) {
 	searchCenter = point;
 	return Promise.all([
@@ -313,6 +315,10 @@ function loadNearbyProperties(point) {
 	])
 	.then(function(values) {
 		var data = values[0]; 
+		var markerIcon = {
+			url: _markerIconImage,
+			scaledSize: new google.maps.Size(8, 8), //Scale for high-dpi monitors. Works on FF but not Chromium.
+		};
 		
 		nearbyProperties.map(function(property) {
 			property.googleMarker.setMap(null);
@@ -326,7 +332,7 @@ function loadNearbyProperties(point) {
 					lng: +dat.location.x,
 					lat: +dat.location.y,
 				},
-				icon: '/images/radar-widget/marker.min.svg',
+				icon: markerIcon,
 				ceMarkerData: dat,
 			});
 			
@@ -336,7 +342,7 @@ function loadNearbyProperties(point) {
 				googleMarker.setIcon(googleMarker.icon);
 			});
 			googleMarker.addListener('mouseout', function() {
-				googleMarker.setIcon('/images/radar-widget/marker.min.svg');
+				googleMarker.setIcon(markerIcon);
 			});
 			
 			dat.googleMarker = googleMarker;
