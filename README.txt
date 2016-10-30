@@ -1,7 +1,5 @@
-Cityecho
-- This is a demo website for CE. 
-- It supports FF/Chrome (from the past 6 months), and IE11+/Edge. 
-- It does not support mobile devices at the moment.
+This is the Cityecho website.
+It supports FF/Chrome (from the past 6 months), and IE11+/Edge.  
 
 DEV INSTALL NOTES:
 - VirtualBox Server VM Setup (maybe next time, use qemu/kvm managed with libvirt?)
@@ -70,3 +68,4 @@ Tech Notes:
 - <Rotonen> [the lack of richmond meetups] is also an opportunity to just start startup hangouts at cafes
 - The IP to allow someone to ssh to the site is on aws → ec2 → security groups -> ssh, http, https -> inbound.
 - The IP to allow dev access to the google apis is on their dev console.
+- MS office generated HTML is not compiled, merely passed through the HTML compiler based on it's namespace.
