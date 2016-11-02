@@ -1248,7 +1248,7 @@ function sendEmail(destinationAddress, header, messageConfig) {
 	
 	return new Promise((resolve, reject)=>{
 		if(conf.developmentMode) {
-			log.warn('dev mode on, not sending email', header+'\n\n'+mailGenerator.generatePlaintext(messageConfig));
+			log.warn(`Dev mode on, not sending email as follows:\nAddress: ${destinationAddress}\nSubject: ${header}\n\nBody: ${mailGenerator.generatePlaintext(messageConfig)}`);
 			resolve({});
 		} else {
 			ses.sendEmail({
@@ -1626,17 +1626,20 @@ function sendRentopediaSubscriptionEmail(searchParameters, userExists) {
 	})
 	.then(token => sendEmail(searchParameters.email, 'Cityecho Registration', {
 		body: {
-			title: 'Confirm subscription to search updates',
-			intro: `You recently signed up for updates regarding a Cityecho Rentopeida search. These updates will arrive every few months, and contain news and information regarding how the average rent in your area has changed.`,
+			greeting: `Hi`,
+			name: `friend`,
+			//title: ` `,
+			intro: `This email was recently used with our Rentopedia tool at Cityecho.ca. To verify that this is really you, please click the button:`,
 			action: {
-				instructions: 'To verify your subscription, please click the button:',
+				//instructions: ` `,
 				button: {
 					color: 'green',
 					text: 'Confirm Subscription',
 					link: `${conf.domain}/confirm-email-address?token=${encodeURIComponent(token)}`,
 				},
 			},
-			outro: 'If you did not request this email, you may safely ignore it. If you want help or have questions, please reply to this email. We\'d quite like to hear from you!',
+			outro: `If you didn't request this email, you can just ignore it.`,
+			signature: `Cheers`,
 		},
 	}));
 }
@@ -1775,17 +1778,20 @@ function sendNewsletterSubscriptionEmail(email, userExists) {
 	})
 	.then(token => sendEmail(email, 'Cityecho Registration', {
 		body: {
-			title: 'Confirm your cityecho newsletter subscription',
-			intro: `You recently signed up for the Cityecho newsletter. We will tell you all the cool stuff we're up to once every few months, as well as interesting facts we've found out along the way.`,
+			greeting: `Hi`,
+			name: `friend`,
+			//title: ` `,
+			intro: `This email was recently used with our newsletter at Cityecho.ca. To verify that this is really you, please click the button:`,
 			action: {
-				instructions: 'To verify your subscription, please click the button:',
+				//instructions: ` `,
 				button: {
 					color: 'green',
-					text: 'Confirm Subscription',
+					text: `Confirm Subscription`,
 					link: `${conf.domain}/confirm-email-address?token=${encodeURIComponent(token)}`,
 				},
 			},
-			outro: 'If you did not request this email, you may safely ignore it. If you want help or have questions, please reply to this email. We\'d quite like to hear from you!',
+			outro: `If you didn't request this email, you can just ignore it.`,
+			signature: `Cheers`,
 		},
 	}));
 }

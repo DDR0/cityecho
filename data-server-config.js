@@ -78,10 +78,14 @@ conf.awsConfigPath = '/home/admin/.aws/config';
 
 conf.mailgen = {
 	theme: 'default',
+	body: {
+		signature: `Cheers`, //note: Defaults are on the per-object level, not the per-attribute level.
+	},
 	product: { //Appears in header and footer of e-mails.
-		name: 'Cityecho',
-		link: 'https://cityecho.in/',
-		//logo: 'https://cityecho.in/images/temp-icon-black.png',
+		name: `Your Citeyecho team`,
+		link: 'https://cityecho.ca',
+		//logo: 'https://cityecho.ca/images/temp-icon-black.png',
+		copyright: ` `,
 	}
 };
 
