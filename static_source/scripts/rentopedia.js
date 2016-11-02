@@ -517,13 +517,13 @@ function computeWeightedAverageRent() { //Gets property monthly rent and a weigh
 		
 		var isFurnished = document.querySelector('[value="furnished"]').checked;
 		if(((prop.furnishings||'').toLowerCase() === 'fully' || (prop.furnishings||'').toLowerCase() === 'partly') && isFurnished) {
-			weight *= 2;
+			weight *= 4;
 			factors++;
 		}
 		
 		var isUnfurnished = document.querySelector('[value="unfurnished"]').checked;
 		if(((prop.furnishings||'').toLowerCase() === 'minimum' || (prop.furnishings||'').toLowerCase() === 'unfurnished') && isUnfurnished) {
-			weight *= 2;
+			weight *= 4;
 			factors++;
 		}
 		
