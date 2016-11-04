@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Scraper
 // @namespace    http://cityecho.ca/
-// @version      11
+// @version      13
 // @description  try to take over the world!
 // @author       DDR
 // @match        http://24.86.8.8:8002/*
@@ -14,6 +14,7 @@
 /* global $ jQuery */
 
 "use strict";
+var ceDryRun = false;
 
 var currentWebsite = ([{ 
 		url: /renthello\.com/, 
@@ -138,12 +139,12 @@ function goToNextDestination() {
 	var destinations = JSON.parse(sessionStorage.ceDestinations||'[]');
 	var dest = destinations.shift();
 	
-	/* //Toggle for debugging, don't load the next page.
-	console.log(`Next destination url is ${dest}, ${destinations.length} remaining.`);
-	/*/
-	sessionStorage.ceDestinations = JSON.stringify(destinations);
-	if(dest) { location.href = dest; }
-	//*/
+	if(ceDryRun) {
+		console.log(`Next destination url is ${dest}, ${destinations.length} remaining.`);
+	} else {
+		sessionStorage.ceDestinations = JSON.stringify(destinations);
+		if(dest) { location.href = dest; }
+	}
 	
 }
 
@@ -188,7 +189,11 @@ function wait(timeout) {
 
 
 function upload(url, data, _iteration) { return new Promise(function(resolve, reject) {
-	//console.log('found', data); return resolve({id:1,exists:true});
+	if(ceDryRun) {
+		console.log('ceDryRun: not sending data to server', data); 
+		return resolve({id:1,exists:true});
+	}
+	
 	_iteration |= 0;
 	($.ajax||jQuery.ajax)({
 		type: 'POST',
@@ -252,8 +257,8 @@ function scrape(initOutput) { //If init output, use that list instead of the cur
 					'3rd_party_source': document.location.origin+q('a.hdrlnk').getAttribute('href'),
 					listing_title: t('.hdrlnk'),
 					monthly_rent: +t('.price').replace(/([^0-9]*)/g, ''),
-					bedrooms: (/([0-9]+)br/.exec(t('.housing'))||[]).pop()||null,
-					square_feet: (/([0-9]+)ft/.exec(t('.housing'))||[]).pop()||null,
+					bedrooms: +((/([0-9]+)br/.exec(t('.housing'))||[]).pop())|0 || null,
+					square_feet: +((/([0-9]+)ft/.exec(t('.housing'))||[]).pop()) || null,
 					listing_description_summary: t('.description'),
 				}; },
 			},{ 
@@ -268,18 +273,25 @@ function scrape(initOutput) { //If init output, use that list instead of the cur
 						monthly_rent: +t('.price').split('.')[0].replace(/([^0-9]*)/g, '') || null,
 						location: { x:+q('#map').getAttribute('data-longitude'), 
 						            y:+q('#map').getAttribute('data-latitude') }, //there is also an accuracy attribute
-						listing_description_full: t('#postingbody'),
-						listing_description_summary: t('#postingbody').split('\n')[0],
-						bedrooms: (/([0-9]+)BR/.exec(firstTagList)||[]).pop() || null,
-						full_bathrooms: (/([0-9\.]+)Ba/.exec(firstTagList)||[]).pop() || null,
-						square_feet: (/([0-9\.]+)ft2/.exec(firstTagList)||[]).pop() || null,
-						available_on: q('property_date') && q('property_date').getAttribute('date'), //available_until should be inferred as a week in the future
+						listing_description_full: t('#postingbody').split('\n').slice(1).join('\n').trim(),
+						listing_description_summary: t('#postingbody').split('\n')[3].trim(),
+						bedrooms: +((/([0-9]+)BR/.exec(firstTagList)||[]).pop())|0 || null,
+						full_bathrooms: +((/([0-9\.]+)Ba/.exec(firstTagList)||[]).pop())|0 || null,
+						half_bathrooms: +((/([0-9\.]+)Ba/.exec(firstTagList)||[]).pop())%1*2|0 || null,
+						shared_bathroom: !!/sharedBa|splitBa/.exec(firstTagList) || null,
+						square_feet: +((/([0-9\.]+)ft2/.exec(firstTagList)||[]).pop()) || null,
+						available_on: q('.property_date') && q('.property_date').getAttribute('data-date'), //available_until should be inferred as a week in the future
 						pets_allowed: !!/\w are OK - \w/.exec(lastTagList) || null,
 						furnishings: /furnished/.exec(lastTagList) && 'fully',
 						laundry: /w\/d in unit/.exec(lastTagList) && 'in suite',
 						pictures: [].map.call(
 							q('.multiimage') && q('.multiimage').querySelectorAll('.thumb') || [], 
 							function(a) { return a.href; } ),
+						parking_type: (/(garage)|([^\s]{3,}) parking|(carport)/.exec(lastTagList)||[]) //avoid "no" parking by requiring 3 characters modifier
+							.map(function(a) {return a&&a.trim();})
+							.filter(function(a) {return a;})
+							.pop() || null,
+						parking_spots: /no parking/.exec(lastTagList) ? 0 : null,
 					}; 
 					
 					if(/house/.exec(lastTagList)) { glob.type_of_space = 'house'; }
@@ -326,7 +338,7 @@ function scrape(initOutput) { //If init output, use that list instead of the cur
 		// return upload('http://24.86.8.8:8002/api/0.1/create3rdPartyListing', extractedData)
 		.then(function(r) {
 			if(!r.id && !r.exists) { return; }
-			console.log(r.exists?'v2: updated':'created' + ' listing ' + r.id);
+			console.log((r.exists?'updated':'created') + ' listing ' + r.id);
 			queries.forEach(function(elem) { 
 				window.setTimeout(function() {
 					elem.style.backgroundColor = r.exists ? 'rgba(200,255,0,0.0)' : 'rgba(0,255,0,0.0)';

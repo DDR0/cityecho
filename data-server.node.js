@@ -843,7 +843,8 @@ function create3rdPartyListing(params) {
 			log.info({params}, 'unauthed 3rd party listing');
 			throw new Error('unauthorised');
 		}
-		log.info({params}, 'creating new 3rd party listing');
+		
+		log.info({params}, '3rd party listing raw params');
 		
 		//required parameters
 		checkRequiredParamsExist(params, { '3rd_party_source':true, 'monthly_rent':true });
@@ -867,12 +868,17 @@ function create3rdPartyListing(params) {
 		params.location = assertLatLong(params.location || null);
 		params.listing_description_full = params.listing_description_full || null;
 		params.full_bathrooms = params.full_bathrooms || null;
+		params.half_bathrooms = params.half_bathrooms || null;
+		params.shared_bathroom = params.shared_bathroom || null;
 		params.available_on = params.available_on ? moment(params.available_on) : null;
 		params.available_until = params.available_until ? moment(params.available_until) : params.available_on ? moment(params.available_on).add(1, 'week') : null;
 		params.pictures = params.pictures ? JSON.stringify(params.pictures) : '[]';
 		
 		params.furnishings = params.furnishings || null;
 		params.laundry = params.laundry || null;
+		
+		params.parking_type = params.parking_type || null;
+		params.parking_spots = params.parking_spots || null;
 		
 		//generated parameters
 		params.newId = newDatabaseId();
@@ -887,12 +893,13 @@ function create3rdPartyListing(params) {
 				listing_primary_info 
 			WHERE 
 				listing_title = :listing_title 
-				AND monthly_rent <=> :monthly_rent
-			LIMIT 1
+				AND creation_date > CURRENT_DATE() - INTERVAL 1 MONTH
+			LIMIT 1;
 		`, params)
 		.then(existing => {
 			if(existing.length) {
 				params.id = existing[0].id;
+				log.info({params}, 'updating 3rd party listing');
 				return resolve(Promise.all([
 					pswExec(`
 						UPDATE listing_primary_info
@@ -921,7 +928,11 @@ function create3rdPartyListing(params) {
 							laundry = COALESCE(laundry, :laundry),
 							bedrooms = COALESCE(bedrooms, :bedrooms),
 							wheelchair_accessible = COALESCE(wheelchair_accessible, :wheelchair_accessible),
-							full_bathrooms = COALESCE(full_bathrooms, :full_bathrooms)
+							full_bathrooms = COALESCE(full_bathrooms, :full_bathrooms),
+							half_bathrooms = COALESCE(half_bathrooms, :half_bathrooms),
+							shared_bathroom = COALESCE(shared_bathroom, :shared_bathroom),
+							parking_spots = COALESCE(parking_spots, :parking_spots),
+							parking_type = COALESCE(parking_type, :parking_type)
 						WHERE id = :id;
 					`, params),
 					pswExec(`
@@ -943,6 +954,7 @@ function create3rdPartyListing(params) {
 				])
 				.then(()=>({ _allowCors:true, id:params.id, exists:true }) ));
 			} else {
+				log.info({params}, 'creating 3rd party listing');
 				return resolve(pswExec(`
 					INSERT INTO listing_primary_info
 						(id,     owner_account_id, 3rd_party_source,    creation_date, listing_title,  monthly_rent,  type_of_rental,  listing_description_summary,  available_on,  available_until, pictures, available_not_taken
