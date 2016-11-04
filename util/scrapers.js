@@ -10,7 +10,8 @@
 // @grant        none
 // @run-at       document-idle
 // ==/UserScript==
-/* eslint-env browser */
+/* eslint-env browser, es6 */
+/* global $ jQuery */
 
 "use strict";
 
@@ -73,7 +74,7 @@ function craigslistIndexSetup() {
 		pushDestination(location.href+'?s=200');
 	}
 	
-	[].forEach.call(document.querySelectorAll('.content > .rows > .row > a.gallery'), 
+	[].forEach.call(document.querySelectorAll('.result-title'), 
 		function(a) { pushDestination(a.href); });
 	
 	return Promise.resolve();
@@ -85,7 +86,7 @@ function padmapperXHRScrape() {
 	//document.querySelectorAll('.list-container > .listings-container > .listing-preview').length
 	$('.list-view-button').trigger('click');
 	var listLength = 0;
-	var currentListLength = function() { return document.querySelectorAll('.list-container > .listings-container > .listing-preview').length; }
+	var currentListLength = function() { return document.querySelectorAll('.list-container > .listings-container > .listing-preview').length; };
 	var listHasIncreased = poll(5, function() { return currentListLength() > listLength; });
 	var increaseList = function() {
 		listLength = currentListLength();
@@ -136,8 +137,13 @@ function padmapperXHRScrape() {
 function goToNextDestination() {
 	var destinations = JSON.parse(sessionStorage.ceDestinations||'[]');
 	var dest = destinations.shift();
+	
+	/* //Toggle for debugging, don't load the next page.
+	console.log(`Next destination url is ${dest}, ${destinations.length} remaining.`);
+	/*/
 	sessionStorage.ceDestinations = JSON.stringify(destinations);
 	if(dest) { location.href = dest; }
+	//*/
 	
 }
 
@@ -184,7 +190,7 @@ function wait(timeout) {
 function upload(url, data, _iteration) { return new Promise(function(resolve, reject) {
 	//console.log('found', data); return resolve({id:1,exists:true});
 	_iteration |= 0;
-	$.ajax({
+	($.ajax||jQuery.ajax)({
 		type: 'POST',
 		url: url,
 		data: JSON.stringify(data),
