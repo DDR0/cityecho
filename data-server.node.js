@@ -257,6 +257,7 @@ const signedToken = {
 
 //Check that {lat:±y, lng:±x} are within their standard ranges.
 function assertLatLong(point) {
+	if(point === undefined) { throw new Error('location point must be defined defined'); }
 	if(point === null) { return point; }
 	if(point && ((point.y || point.lat) < -90 || (point.y || point.lat) > 90 || (point.x || point.lng) < -180 || (point.x || point.lng) > 180)) {
 		throw new Error('point lat or long out of bounds' + point ? ` (lat ${(point.y || point.lat)}° lng ${(point.x || point.lng)}°)` : ''); }
@@ -893,6 +894,7 @@ function create3rdPartyListing(params) {
 				listing_primary_info 
 			WHERE 
 				listing_title = :listing_title 
+				${!params.location ? `` : `AND location <=> ST_GeomFromText('POINT(${parseFloat(params.location.x)} ${parseFloat(params.location.y)})')`} 
 				AND creation_date > CURRENT_DATE() - INTERVAL 1 MONTH
 			LIMIT 1;
 		`, params)
@@ -1512,7 +1514,10 @@ function getAreaRent(params) {
 			c.id = a.id
 		ORDER BY distance 
 		LIMIT 500;
-	`);
+	`).then(r=>r.filter((listing, index, listings)=>
+		!listings.slice(index+1).find(other_listing=>
+			other_listing.location.x===listing.location.x && other_listing.location.y===listing.location.y )
+	));
 }
 
 
