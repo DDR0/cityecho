@@ -515,14 +515,15 @@ function computeWeightedAverageRent() { //Gets property monthly rent and a weigh
 		//}
 		var half_bath = 0;
 		
-		var isFurnished = document.querySelector('[value="furnished"]').checked;
-		if(((prop.furnishings||'').toLowerCase() !== 'fully' || (prop.furnishings||'').toLowerCase() !== 'partly') && isFurnished) {
+		var isUnfurnished = document.querySelector('[value="unfurnished"]').checked;
+		if(((prop.furnishings||'').toLowerCase() === 'fully' || (prop.furnishings||'').toLowerCase() === 'partly') && isUnfurnished) {
 			weight = 0;
 			factors++;
 		}
 		
-		var isUnfurnished = document.querySelector('[value="unfurnished"]').checked;
-		if(((prop.furnishings||'').toLowerCase() !== 'minimum' || (prop.furnishings||'').toLowerCase() !== 'unfurnished') && isUnfurnished) {
+		var isFurnished = document.querySelector('[value="furnished"]').checked;
+		console.log(prop.furnishings)
+		if((!prop.furnishings || (prop.furnishings||'').toLowerCase() === 'minimum' || (prop.furnishings||'').toLowerCase() === 'unfurnished') && isFurnished) {
 			weight = 0;
 			factors++;
 		}
