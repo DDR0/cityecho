@@ -522,7 +522,6 @@ function computeWeightedAverageRent() { //Gets property monthly rent and a weigh
 		}
 		
 		var isFurnished = document.querySelector('[value="furnished"]').checked;
-		console.log(prop.furnishings)
 		if((!prop.furnishings || (prop.furnishings||'').toLowerCase() === 'minimum' || (prop.furnishings||'').toLowerCase() === 'unfurnished') && isFurnished) {
 			weight = 0;
 			factors++;
