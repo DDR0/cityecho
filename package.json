@@ -43,9 +43,10 @@
     },
     "env": {},
     "extends": "eslint:recommended",
+    "//": "Globals: There is no Uint8ClampedArray due to spotty support on IE.",
     "globals": {
       "Int8Array": true,
-      "Uint8Array": "No Uint8ClampedArray due to spotty support on IE.",
+      "Uint8ClampedArray": false,
       "Uint8Array": true,
       "Int16Array": true,
       "Uint16Array": true,

@@ -774,8 +774,6 @@ function _setSingleListingValue(params, auth) {
 }
 
 function createListing(params, auth) {
-	log.info({params, auth}, 'creating new listing');
-	
 	//required parameters
 	checkRequiredParamsExist(params, { 
 		'type_of_rental':true, 
@@ -838,9 +836,11 @@ function createListing(params, auth) {
 	.then(()=>({ id:params.newId, _http_status:201 }));
 }
 
+let _scraperKey; scrypt.kdf(conf.scraperKey, conf.scrypt.paramsObj).then(k=>_scraperKey=k);
 function create3rdPartyListing(params) {
-	return new Promise((resolve, reject) => {
-		if(params.key != conf.scraperKey) { //Vulnerable to timing attacks; but given createListing is public no big deal.
+	return scrypt.verifyKdf(_scraperKey, params.key)
+	.then(matches=>{
+		if(!matches) { //Vulnerable to timing attacks; but given createListing is public no big deal.
 			log.info({params}, 'unauthed 3rd party listing');
 			throw new Error('unauthorised');
 		}
@@ -887,7 +887,7 @@ function create3rdPartyListing(params) {
 		params.now = new Date();
 		
 		var initialRowsCreated = false;
-		psrExec(`
+		return psrExec(`
 			SELECT 
 				id 
 			FROM 
@@ -902,7 +902,7 @@ function create3rdPartyListing(params) {
 			if(existing.length) {
 				params.id = existing[0].id;
 				log.info({params}, 'updating 3rd party listing');
-				return resolve(Promise.all([
+				return Promise.all([
 					pswExec(`
 						UPDATE listing_primary_info
 						SET 
@@ -954,10 +954,10 @@ function create3rdPartyListing(params) {
 						WHERE id = :id;
 					`, params),
 				])
-				.then(()=>({ _allowCors:true, id:params.id, exists:true }) ));
+				.then(()=>({ _allowCors:true, id:params.id, exists:true }) );
 			} else {
 				log.info({params}, 'creating 3rd party listing');
-				return resolve(pswExec(`
+				return pswExec(`
 					INSERT INTO listing_primary_info
 						(id,     owner_account_id, 3rd_party_source,    creation_date, listing_title,  monthly_rent,  type_of_rental,  listing_description_summary,  available_on,  available_until, pictures, available_not_taken
 						${!params.location ? `` : `, location`} )
@@ -1001,11 +1001,11 @@ function create3rdPartyListing(params) {
 				.then(res => {
 					if(!res || !initialRowsCreated) { throw new Error('Could not create property.'); }
 					return { _allowCors:true, id:params.newId, exists:false };
-				}) );
+				});
 			}
 		});
 	})
-	.error(reason => {
+	.catch(reason => {
 		log.error(reason, 'failed adding 3rd party listing');
 		return { _allowCors:true, _http_status:500, reason };
 	});
@@ -1424,7 +1424,7 @@ function qboTokenCallback(params) {
 				realm: params.realmId,
 			}))
 			.then(()=>log.info('updated qbo credentials'))
-			.error((e)=>log.fatal(new Error(e), 'Failed to update qbo credentials, may have deleted existing credentials. Rent payments will stop happening now!'))
+			.catch((e)=>log.fatal(new Error(e), 'Failed to update qbo credentials, may have deleted existing credentials. Rent payments will stop happening now!'))
 			.then(()=>{
 				
 				const qbo = new QuickBooks(
