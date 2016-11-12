@@ -265,6 +265,8 @@ conf.adminIds = developmentMode ? [
 	'9jkufp3q65di56uxzm0o', //info+dylanlin2008@cityecho.ca
 ] : [
 	'5p7g0s278b4o2g8u7y', //david
+	'e3iok04qdr41ffw15c', //dylan
+	'mdccoee3sdwyp1mzcp', //katty
 ];
 
 
