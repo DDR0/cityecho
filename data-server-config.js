@@ -259,4 +259,14 @@ conf.individuallySettableFields = { //proto must be null or else built-in object
 	},
 };
 
+
+
+conf.adminIds = developmentMode ? [
+	'9jkufp3q65di56uxzm0o', //info+dylanlin2008@cityecho.ca
+] : [
+	'5p7g0s278b4o2g8u7y', //david
+];
+
+
+
 Object.freeze(conf);

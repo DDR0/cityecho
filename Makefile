@@ -3,6 +3,14 @@
 .SECONDARY:
 .DEFAULT_GOAL := all
 
+RELEASE?=no
+
+#IE11 doesn't support arrow functions, hence transform-es2015-arrow-functions.
+BABEL_OPTS = --source-maps --plugins transform-es2015-arrow-functions,transform-class-properties,transform-es2015-classes
+ifneq ($(RELEASE), no)
+BABEL_OPTS += --minified --no-comments
+endif
+
 ALL_LESS = $(wildcard static_source/styles/*.less)
 INTERNAL_LESS = $(wildcard static_source/styles/_*.less)
 LESS_SRC = $(filter-out $(INTERNAL_LESS),$(ALL_LESS))
@@ -17,25 +25,41 @@ INTERNAL_HTML = $(wildcard static_source/_*.html)
 HTML_SRC = $(filter-out $(INTERNAL_HTML),$(ALL_HTML))
 HTML_DEST = $(patsubst static_source/%,static/%,$(HTML_SRC))
 static/%.html: static_source/%.html static_source/_*.html
-	cat $< | node compile_html.node.js > $@
+	cat $< | node compile_html.node.js $(RELEASE) > $@
 html: $(HTML_DEST)
 
-ALL_JS = $(shell find static_source/scripts/*.js) $(shell find static_source/scripts/**/*.js)
+ALL_JS = $(shell find static_source/scripts/*.js static_source/scripts/**/*.js)
 JS_DEST = $(patsubst static_source/%,static/%,$(ALL_JS))
 static/scripts/%.js: static_source/scripts/%.js
 	@mkdir -p $(@D)
-	cp $< $@
+	babel $< --out-file $@ ${BABEL_OPTS}
+	@#Babel is incapable of producing an absolute source map url.
+	replace  -s "../../" "file://$(PWD)/" -- $@.map
 js: $(JS_DEST)
+
+#Compile jsx for React.
+ALL_JSX = $(shell find static_source/scripts/*.jsx)
+JSX_DEST = $(patsubst static_source/%.jsx,static/%.js,$(ALL_JSX))
+static/scripts/%.js: static_source/scripts/%.jsx
+	@mkdir -p $(@D)
+	babel $< --out-file $@ --presets react ${BABEL_OPTS}
+	replace  -s "../../" "file://$(PWD)/" -- $@.map
+jsx: $(JSX_DEST)
 
 
 #$(info ${CSS_DEST} ${HTML_DEST} ${JS_DEST})	
-all: css js html
+all: css jsx js html
+
+release: css jsx js html
 
 clean:
 	rm -f $(CSS_DEST)
 	rm -f $(patsubst %,%.map,$(CSS_DEST))
-	rm -f $(HTML_DEST)
+	rm -f $(JSX_DEST)
+	rm -f $(patsubst %,%.map,$(JSX_DEST))
 	rm -f $(JS_DEST)
+	rm -f $(patsubst %,%.map,$(JS_DEST))
+	rm -f $(HTML_DEST)
 
 
 
@@ -48,6 +72,7 @@ watch:
 	make -j4 || true;
 	ls $(ALL_LESS) | entr make css -j4 &
 	ls $(ALL_HTML) | entr make html -j4 &
+	ls $(ALL_JSX) | entr make jsx -j4 &
 	ls $(ALL_JS) | entr make js -j4 &
 	sleep infinity
 
@@ -58,6 +83,7 @@ watch-server:
 	node patcher.node.js || true;
 	ls $(ALL_LESS) | entr make css -j4 &
 	ls $(ALL_HTML) | entr make html -j4 &
+	ls $(ALL_JSX) | entr make jsx -j4 &
 	ls $(ALL_JS) | entr make js -j4 &
 	find patches/*.+.js | entr node patcher.node.js & #Only watch positive patches so that if you save the negative patch first and then the positive they are both applied.
 	ls data-server.node.js data-server-config.js | entr -r node data-server.node.js | bunyan -o short &

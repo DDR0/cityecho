@@ -39,11 +39,11 @@
       "no-undef": 2,
       "no-console": 0,
       "no-empty": 0,
-      "no-unexpected-multiline": 0
+      "no-unexpected-multiline": 0,
+      "react/no-render-return-value": 0
     },
-    "env": {},
-    "extends": "eslint:recommended",
-    "//": "Globals: There is no Uint8ClampedArray due to spotty support on IE.",
+    "extends": ["eslint:recommended", "plugin:react/recommended"],
+    "//": "Globals: There is no Uint8ClampedArray due to spotty support on IE. no-render-return-value: Disable false positive resulting from use in arrow functions.",
     "globals": {
       "Int8Array": true,
       "Uint8ClampedArray": false,
@@ -54,6 +54,27 @@
       "Uint32Array": true,
       "Float32Array": true,
       "Float64Array": true
+    },
+    "parser": "babel-eslint",
+    "parserOptions": {
+      "ecmaVersion": 6,
+      "ecmaFeatures": {
+        "jsx": true
+      }
+    },
+    "plugins": [
+      "react"
+    ],
+    "extends": ["eslint:recommended", "plugin:react/recommended"],
+    "settings": {
+      "react": {
+        "//": "Regex for Component Factory to use, default to createClass",
+        "createClass": "createClass",
+        "//": "Pragma to use, default to React",
+        "pragma": "React",
+        "//": "React version, default to the latest React stable release",
+        "version": "15.0"
+      }
     }
   }
 }

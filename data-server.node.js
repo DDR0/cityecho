@@ -1,5 +1,5 @@
 #!/usr/bin/nodejs
-/* eslint-env node, es6 */
+/* eslint-env node */
 //The CityEcho API server.
 "use strict";
 
@@ -262,6 +262,17 @@ function assertLatLong(point) {
 	if(point && ((point.y || point.lat) < -90 || (point.y || point.lat) > 90 || (point.x || point.lng) < -180 || (point.x || point.lng) > 180)) {
 		throw new Error('point lat or long out of bounds' + point ? ` (lat ${(point.y || point.lat)}° lng ${(point.x || point.lng)}°)` : ''); }
 	return point;
+}
+
+
+
+function assert(statement, internalError, errorMessage) {
+	if(!statement) {
+		const err = new Error(internalError);
+		err._report = errorMessage;
+		throw err;
+	}
+	return statement;
 }
 
 
@@ -606,6 +617,17 @@ const actions = Object.freeze({
 	
 	cspReport: {
 		POST: {authed:false, action:recordCSPReport},
+	},
+	
+	//Admin-centric functions, list out data we've collected.
+	rentopediaEmailSignups: {
+		GET: {authed:true, action:recentRentopediaSignups},
+	},
+	newsletterEmailSignups: {
+		GET: {authed:true, action:recentNewsletterSignups},
+	},
+	rentopediaPastSearches: {
+		GET: {authed:true, action:getRentopediaPastSearches},
 	},
 		
 });
@@ -1576,6 +1598,12 @@ function saveSearchCriteriaForRentopedia(params) {
 	.then(()=>({}));
 }
 
+function getRentopediaPastSearches(_, auth) {
+	const authed = 1+conf.adminIds.indexOf(auth.id);
+	assert(authed, 'authenticationError', 'You are not an admin.');
+	return psrExec(`SELECT * FROM rent_o_pedia_last_searches`);
+}
+
 
 
 function getUserFromEmail(email) {
@@ -1717,10 +1745,16 @@ function verifyRentopediaSubscriptionAndCreateAccount(params) {
 	} ) )
 	.then(()=>registerAccountForRentopediaEmails(decodedToken.searchParameters))
 	.catch(err=>{
-		err.__report = err.code==='ER_DUP_ENTRY'?'email already registered':'database error';
+		err._report = err.code==='ER_DUP_ENTRY'?'email already registered':'database error';
 		throw err;
 	});
 	//TODO: log user in
+}
+
+function recentRentopediaSignups(_, auth) {
+	const authed = 1+conf.adminIds.indexOf(auth.id);
+	assert(authed, 'authenticationError', 'You are not an admin.');
+	return psrExec(`SELECT * FROM rent_o_pedia_emails`);
 }
 
 
@@ -1864,10 +1898,16 @@ function verifyNewsletterSubscriptionAndCreateAccount(params) {
 	} ) )
 	.then(()=>registerNewsletterEmail(decodedToken.email))
 	.catch(err=>{
-		err.__report = err.code==='ER_DUP_ENTRY'?'email already registered':'database error';
+		err._report = err.code==='ER_DUP_ENTRY'?'email already registered':'database error';
 		throw err;
 	});
 	//TODO: log user in
+}
+
+function recentNewsletterSignups(_, auth) {
+	const authed = 1+conf.adminIds.indexOf(auth.id);
+	assert(authed, 'authenticationError', 'You are not an admin.');
+	return psrExec(`SELECT * FROM newsletter_emails`);
 }
 
 

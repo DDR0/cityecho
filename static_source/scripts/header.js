@@ -96,8 +96,10 @@ DOMContentLoadedPromise.then(function() {
 		var logOutElement = this;
 		logOutElement.className = "clicked";
 		
-		ce.auth.fetchLogout()
-		.then(ce.bound(location, 'reload'));
+		var gettingLogout = ce.auth.fetchLogout();
+		if(!ce.flags.pageHandlesLogout) { 
+			gettingLogout.then(ce.bound(window.location, 'reload')); 
+		}
 		
 		return ce.base.stopEvent(event);
 	});
