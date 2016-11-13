@@ -37,12 +37,22 @@ var ce = {
 
 
 //Google Analytics
-try {
+(function() {
+	if(!window.ga) { window.ga = console.error.bind(console, 'ga not loaded, tried to execute'); }
+	ga('set', 'transport', 'beacon');
 	ga('create', 'UA-84270087-1', 'auto');
 	ga('send', 'pageview');
-} catch (e) {
-	console.error(e);
-}
+
+	if(window.performance) {
+		var msSincePageLoad = Math.round(performance.now());
+		ga('send', 'timing', { timingCategory:'page startup', timingVar:'ce js execution', timingValue:msSincePageLoad });
+	}
+
+	window.addEventListener('DOMContentLoaded', function() {
+		var msSincePageLoad = Math.round(performance.now());
+		ga('send', 'timing', { timingCategory:'page startup', timingVar:'dom content loaded', timingValue:msSincePageLoad });
+	});
+})();
 
 
 

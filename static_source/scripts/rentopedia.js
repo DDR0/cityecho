@@ -1,5 +1,5 @@
 /* eslint-env browser */
-/* global ce, Promise, google, moment, debounce, DOMContentLoadedPromise, GoogleMapLoadedPromise, loggedIn, loggedInAs, store, renderFromTemplate, parseQueryUrl, getJsonPromise, toggleNaturalHeight, Pikaday, parseJsonOrElse, getImageUrl, userPosition:true */
+/* global ce, Promise, google, ga, moment, debounce, DOMContentLoadedPromise, GoogleMapLoadedPromise, loggedIn, loggedInAs, store, renderFromTemplate, parseQueryUrl, getJsonPromise, toggleNaturalHeight, Pikaday, parseJsonOrElse, getImageUrl, userPosition:true */
 "use strict";
 
 var nearbyProperties = []; //Eventually populated with the properties known to us, in a ~1km radius.
@@ -221,6 +221,7 @@ DOMContentLoadedPromise.then(function() {
 		[].forEach.call(row.querySelectorAll('input, radio, select'), function(input) {
 			input.addEventListener('change', recomputeMeter);
 			input.addEventListener('change', saveSearchCriteriaForRentopedia.bind(0,false));
+			input.addEventListener('change', function(evt) { ga('send', 'event', { eventCategory:'Search', eventAction:'edit', eventLabel:evt.target.getAttribute('name'), eventValue:Math.round(performance.now()) }); });
 			
 			//Make sure the focused element is in view. Focus can be changed out-of-view with tab.
 			input.addEventListener('focus', function(event) {
@@ -437,7 +438,7 @@ function recomputeMeter() {
 		.filter(function(prop) { return prop.weight; });
 	var averageRent = getWeightedAverage(weightedPrices);
 	
-	if(debugPriceWeights) { //print out price weights so we can check and debug the formula
+	if(window.debugPriceWeights) { //print out price weights so we can check and debug the formula
 		console.log('property weights on current filter:');
 		allWeightedPrices.forEach(function(price, i) {
 			console.log(JSON.stringify({
@@ -575,6 +576,10 @@ function setRentDisplay(rent) {
 
 //Set up the email sign-up button.
 function saveSearchCriteriaForRentopedia(isSignup) {
+	isSignup
+		? ga('send', 'event', { eventCategory:'Search', eventAction:'signup', eventLabel:'Rentopedia', eventValue:Math.round(performance.now()) })
+		: ga('send', 'event', { eventCategory:'Search', eventAction:'refine', eventLabel:'Rentopedia', eventValue:Math.round(performance.now()) });
+	
 	var email = document.querySelector('#prompt-email').value;
 	if(isSignup && !email) { return; }
 	
@@ -751,6 +756,11 @@ window.addEventListener('resize', function() {
 
 //Make header menu change visibility and colours as we scroll.
 DOMContentLoadedPromise.then(function() {
+	var reportPagePosition = ce.base.debounce(1000, function(section) { //Report only pages we've been on for one second.
+		if(section.getAttribute('id') === 'dials-page') { return; } //We're not interested in the dials page.
+		ga('send', 'event', { eventCategory:'Search', eventAction:'page at the top', eventLabel:section.getAttribute('id'), eventValue:Math.round(performance.now()), nonInteraction:true });
+	});
+	
 	var header = document.querySelector('#scrolling-menu-bar');
 	var menuButton = header.querySelector('.toggle-menu');
 	
@@ -779,6 +789,8 @@ DOMContentLoadedPromise.then(function() {
 		if(!activeSection) { return; } //I'm not sure how Safari et al handle the bounce when you hit the top of the page at speed. We could, conceivably, be above the entire page and thus below no section.
 		if(previousActiveSection === activeSection) { return; }
 		previousActiveSection = activeSection;
+		reportPagePosition(activeSection);
+		
 		
 		switch(activeSection.id) {
 			case 'dials-page': 
