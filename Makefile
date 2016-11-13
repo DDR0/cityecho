@@ -50,7 +50,11 @@ jsx: $(JSX_DEST)
 #$(info ${CSS_DEST} ${HTML_DEST} ${JS_DEST})	
 all: css jsx js html
 
-release: css jsx js html
+release_version:
+	make clean && time make -j4 RELEASE=yes
+
+development_version:
+	make clean && time make -j4
 
 clean:
 	rm -f $(CSS_DEST)
