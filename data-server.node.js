@@ -1521,7 +1521,8 @@ function getAreaRent(params) {
 			a.monthly_rent, a.location,
 			b.furnishings, b.bedrooms, b.full_bathrooms, b.half_bathrooms,
 			c.listing_condition,
-			ST_Distance_Sphere(a.location_indexed, ST_GeomFromText('POINT(${parseFloat(around.x)} ${parseFloat(around.y)})')) AS distance 
+			ST_Distance_Sphere(a.location_indexed, ST_GeomFromText('POINT(${parseFloat(around.x)} ${parseFloat(around.y)})')) AS distance,
+			LEFT(a.id, 10) AS disambiguator 
 		FROM 
 			listing_primary_info a,
 			listing_amenities b,

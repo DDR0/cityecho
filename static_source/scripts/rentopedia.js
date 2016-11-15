@@ -336,17 +336,17 @@ function loadNearbyProperties(point) {
 				icon: markerIcon,
 				ceMarkerData: dat,
 			});
-			
+			dat.googleMarker = googleMarker;
 			
 			googleMarker.addListener('mouseover', function() {
 				drawMapMarker(googleMarker);
 				googleMarker.setIcon(googleMarker.icon);
+				if(debugPriceWeights) { console.info('marker data', googleMarker.ceMarkerData); }
 			});
 			googleMarker.addListener('mouseout', function() {
 				googleMarker.setIcon(markerIcon);
 			});
 			
-			dat.googleMarker = googleMarker;
 			return dat;
 		}); 
 	});
