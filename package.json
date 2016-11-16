@@ -42,7 +42,10 @@
       "no-unexpected-multiline": 0,
       "react/no-render-return-value": 0
     },
-    "extends": ["eslint:recommended", "plugin:react/recommended"],
+    "extends": [
+      "eslint:recommended",
+      "plugin:react/recommended"
+    ],
     "//": "Globals: There is no Uint8ClampedArray due to spotty support on IE. no-render-return-value: Disable false positive resulting from use in arrow functions.",
     "globals": {
       "Int8Array": true,
@@ -65,16 +68,24 @@
     "plugins": [
       "react"
     ],
-    "extends": ["eslint:recommended", "plugin:react/recommended"],
     "settings": {
       "react": {
-        "//": "Regex for Component Factory to use, default to createClass",
-        "createClass": "createClass",
-        "//": "Pragma to use, default to React",
-        "pragma": "React",
         "//": "React version, default to the latest React stable release",
+        "createClass": "createClass",
+        "pragma": "React",
         "version": "15.0"
       }
     }
+  },
+  "devDependencies": {
+    "babel-plugin-minify-mangle-names": "0.0.4",
+    "babel-plugin-transform-class-properties": "^6.19.0",
+    "babel-plugin-transform-es2015-arrow-functions": "^6.8.0",
+    "babel-plugin-transform-es2015-classes": "^6.18.0",
+    "babel-plugin-transform-merge-sibling-variables": "0.0.2",
+    "babel-plugin-transform-react-constant-elements": "^6.9.1",
+    "babel-preset-react": "^6.16.0",
+    "eslint": "^3.10.2",
+    "eslint-plugin-react": "^6.7.1"
   }
 }

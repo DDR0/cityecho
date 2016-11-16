@@ -39,7 +39,8 @@ DEV INSTALL NOTES:
 	> ln -s $(pwd)/static_source/scripts $(pwd)/static/scripts #If needed, link may be broken.
 - Make deps
 	> sudo apt-get install entr xclip #provides entr for make watch, xclip for make init's final stage
-	> npm install -g less@^2.7.1 less-plugin-clean-css@^1.5.1 node-gyp@^3.4.0 babel-cli@^6.18.0 babel-preset-react@^6.16.0 babel-plugin-transform-es2015-arrow-functions@^6.8.0 babel-plugin-transform-class-properties@^6.18.0 eslint@^3.9.1 babel-plugin-transform-es2015-classes@^6.18.0 eslint-plugin-react@^6.6.0 babel-eslint@^7.0.1
+	> npm install
+	> npm install -g less@^2.7.1 less-plugin-clean-css@^1.5.1 node-gyp@^3.4.0 babel-cli@^6.18.0 babel-preset-react@^6.16.0 eslint@^3.9.1 eslint-plugin-react@^6.6.0 babel-eslint@^7.0.1
 		- provides lessc for CSS compilation, jshint for sublime text, node-gyp for node-scrypt for passwords, babel-cli and babel-preset-react for React components; eslint, eslint-plugin-react, and babel-eslint provide linting for React-flavoured js.
 > export CE_ENV="local development" #or, CE_ENV="production" on the server
 - put export CE_ENV="local development" in /etc/profile.d/ce-env.sh

@@ -6,9 +6,10 @@
 RELEASE?=no
 
 #IE11 doesn't support arrow functions, hence transform-es2015-arrow-functions.
-BABEL_OPTS = --source-maps --plugins transform-es2015-arrow-functions,transform-class-properties,transform-es2015-classes
+#Later --plugins override earlier --plugins.
+BABEL_OPTS = --source-maps            --plugins transform-es2015-arrow-functions,transform-class-properties,transform-es2015-classes
 ifneq ($(RELEASE), no)
-BABEL_OPTS += --minified --no-comments
+BABEL_OPTS+= --minified --no-comments --plugins transform-es2015-arrow-functions,transform-class-properties,transform-es2015-classes,minify-mangle-names,transform-merge-sibling-variables,transform-react-constant-elements
 endif
 
 ALL_LESS = $(wildcard static_source/styles/*.less)
@@ -32,9 +33,14 @@ ALL_JS = $(shell find static_source/scripts/*.js static_source/scripts/**/*.js)
 JS_DEST = $(patsubst static_source/%,static/%,$(ALL_JS))
 static/scripts/%.js: static_source/scripts/%.js
 	@mkdir -p $(@D)
+ifneq ($(RELEASE), no)
+	@#Babel doesn't seem to be able to produce an absolute source map url. So, search and replace it is.
 	babel $< --out-file $@ ${BABEL_OPTS}
-	@#Babel is incapable of producing an absolute source map url.
 	replace  -s "../../" "file://$(PWD)/" -- $@.map
+else
+	@#cp is ~75x faster than babel.
+	cp $< $@
+endif
 js: $(JS_DEST)
 
 #Compile jsx for React.
