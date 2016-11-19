@@ -73,7 +73,9 @@ DOMContentLoadedPromise.then(function() {
 	document.body.setAttribute('logged-in', loggedIn());
 });
 document.addEventListener('ceGeneralUpdate', function() {
-	document.body.setAttribute('logged-in', loggedIn());
+	DOMContentLoadedPromise.then(function() {
+		document.body.setAttribute('logged-in', loggedIn());
+	});
 });
 
 
@@ -358,7 +360,13 @@ refreshLogin(), setInterval(refreshLogin, 15*60*1000); //15 minutes
 function refreshLogin() {
 	var authedUntil = store.get('my/login/authedUntil');
 	if(authedUntil) {
-		if(authedUntil - Date.now() < 1*24*60*60*1000) { //one day before retry, always false if not logged in
+		if(authedUntil - Date.now() <= 0) {
+			store
+				.set('my/login/id', '')
+				.set('my/login/name', '')
+				.set('my/login/authedUntil', '');
+			document.dispatchEvent(new Event('ceGeneralUpdate'));
+		} else if(authedUntil - Date.now() <= 1*24*60*60*1000) { //one day before retry, always false if not logged in
 			fetch('/api/0.1/refreshLogin', {
 				method: 'POST',
 				credentials: 'same-origin',
@@ -370,12 +378,6 @@ function refreshLogin() {
 					console.info('Failed to refresh login token.');
 				}
 			});
-		} else if(authedUntil - Date.now() > 2*24*60*60*1000) {
-			store
-				.set('my/login/id', '')
-				.set('my/login/name', '')
-				.set('my/login/authedUntil', '');
-			document.dispatchEvent(new Event('ceGeneralUpdate'));
 		}
 	}
 }
