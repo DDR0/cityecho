@@ -57,10 +57,10 @@ jsx: $(JSX_DEST)
 all: css jsx js html
 
 release_version:
-	make clean && time make -j4 RELEASE=yes
+	make clean && time make -j RELEASE=yes
 
 development_version:
-	make clean && time make -j4
+	make clean && time make -j
 
 clean:
 	rm -f $(CSS_DEST)
@@ -79,22 +79,22 @@ server:
 
 #Watch existing files, running make when needed.
 watch:
-	make -j4 || true;
-	ls $(ALL_LESS) | entr make css -j4 &
-	ls $(ALL_HTML) | entr make html -j4 &
-	ls $(ALL_JSX) | entr make jsx -j4 &
-	ls $(ALL_JS) | entr make js -j4 &
+	make -j || true;
+	ls $(ALL_LESS) | entr make -j css &
+	ls $(ALL_HTML) | entr make -j html &
+	ls $(ALL_JSX) | entr make -j jsx &
+	ls $(ALL_JS) | entr make -j js &
 	sleep infinity
 
 
 #Watch existing files, running make when needed.
 watch-server:
-	make -j4 || true;
+	make -j || true;
 	node patcher.node.js || true;
-	ls $(ALL_LESS) | entr make css -j4 &
-	ls $(ALL_HTML) | entr make html -j4 &
-	ls $(ALL_JSX) | entr make jsx -j4 &
-	ls $(ALL_JS) | entr make js -j4 &
+	ls $(ALL_LESS) | entr make -j css &
+	ls $(ALL_HTML) | entr make -j html &
+	ls $(ALL_JSX) | entr make -j jsx &
+	ls $(ALL_JS) | entr make -j js &
 	find patches/*.+.js | entr node patcher.node.js & #Only watch positive patches so that if you save the negative patch first and then the positive they are both applied.
 	ls data-server.node.js data-server-config.js | entr -r node data-server.node.js | bunyan -o short &
 	sleep infinity
