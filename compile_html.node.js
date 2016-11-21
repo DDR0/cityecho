@@ -6,7 +6,7 @@
 const fs = require('fs');
 
 //helper functions for the html files
-const file = name=>fs.readFileSync(`./static_source/${name}`);
+const file = name=>eval('`'+fs.readFileSync(`./static_source/${name}`)+'`');
 const isRelease = process.argv[2] !== 'no';
 
 const contents = fs.readFileSync('/dev/stdin', 'utf8');
