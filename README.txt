@@ -26,6 +26,11 @@ DEV INSTALL NOTES:
 		- guest: cd to /media/sf_cityecho and run make watch
 	- Make sure echo CE_ENV is 'local development'.
 	- To share the VM, clone it, zip up the cloned files, and upload them to google drive.
+	- To enable git pull
+		> ssh-keygen #a new key, probably id_rsa - I didn't add a password here.
+		- add it to https://bitbucket.org/cityecho/cityecho/admin/deploy-keys/
+		- configure ssh to use it in ~/.ssh/config
+		> git config core.fileMode false #Make git ignore file permission changes, they're fixed in place by virtualbox's shared folder tech and can't be changed.
 - Server
 	- nginx: Set up server to serve this folder. #If not set up by gen_init.
 	- mysql-server: 

@@ -5,8 +5,8 @@ ${file('_head_fields.html')}
 		<title>Cityecho Rentopedia</title>
 		
 		<link rel="stylesheet" type="text/css" href="/styles/rentopedia.css">
-		<script src="/scripts/rentopedia.js"></script>
-		<script async defer src="/scripts/footer.js"></script>
+		<script defer src="/scripts/rentopedia.js"></script>
+		<script async defer src="/scripts/footer-feedback.js"></script>
 		
 		<!-- Facebook and Twitter -->
 		<meta property="og:url" content="https://cityecho.ca/rentopedia"/>
@@ -420,33 +420,7 @@ ${file('_sharing_buttons.html')}
 		
 		
 		
-		<div id="footer" class="column-holder">
-			<div class="row-holder">
-				<h2>Leave us a message</h2>
-				<input id="footer-email-name" placeholder="your name" disabled>
-				<input id="footer-email-address" placeholder="your email" disabled>
-				<textarea id="footer-email-message" placeholder="your message" disabled></textarea>
-				<span>
-					<button id="footer-email-send" disabled>send</button>
-					<span id="footer-email-feedback"></span>
-				</span>
-			</div>
-			
-			<div class="row-holder">
-				<h3><em>Cityecho.</em></h3>
-				<ul>
-					<li><a href="/about-us" target="_blank">about us</a></li>
-					<li><a href="/how-it-works" target="_blank">how it works</a></li>
-					<li><a href="/privacy.htm" target="_blank">privacy</a></li>
-					<li><a href="/terms-and-conditions.htm" target="_blank">terms &amp; conditions</a></li>
-				</ul>
-			</div>
-		</div>
-		
-		
-		
-		
-		
+${file('_footer-feedback.html')}
 		
 		<!-- Can't be async because may load before callback in place. -->
 		<script defer src="https://maps.googleapis.com/maps/api/js?key=AIzaSyA2L9sXIChuxVO4kkrjMi1MqqCLyIR_Rno&callback=initGoogleMap&libraries=places"></script>
