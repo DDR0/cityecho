@@ -18,7 +18,7 @@ LESS_SRC = $(filter-out $(INTERNAL_LESS),$(ALL_LESS))
 CSS_DEST = $(patsubst static_source/%.less,static/%.css,$(LESS_SRC))
 #Can't get --clean-css="--advanced--rounding-precision -1" working, less can't find the plugin.
 static/styles/%.css: static_source/styles/%.less static_source/styles/_*.less
-	lessc --strict-math=on --strict-units=on --source-map $< $@
+	lessc --strict-math=on --strict-units=on --source-map --source-map-rootpath="file://$(PWD)/static_source/styles/" $< $@
 css: $(CSS_DEST)
 
 ALL_HTML = $(wildcard static_source/*.html)
