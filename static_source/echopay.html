@@ -9,28 +9,19 @@ ${file('_include_react.html')}
 		
 		<script async defer src="/scripts/footer-feedback.js"></script>
 	</head>
-	<body>
+	<body step="1">
 ${file('_header.html')}
 
-		<div>three-step header</div>
-
-		<div id="step-container">
-			<div>
-				<h1>d1 m1-1:2</h1>
-			</div>
-			
-			<div>
-				<h1>d2 m2-1:3</h1>
-			</div>
-			
-			<div>
-				<h1>d3 m3</h1>
-			</div>
-			
-			<div>
-				<h1>d3 m3</h1>
-			</div>
+		<div id="step-display">
+			<label step="1"><span class="circle"></span>Your Rent</label>
+			<label step="2"><span class="circle"></span>Review &amp; Confirm</label>
+			<label step="5"><span class="circle"></span>Done</label>
 		</div>
+
+		<div id="step-container"></div>
+		
+		<button class="next desktop-only">Next1</button> <!--Each button advances a different number of "screens", since desktop contains multiple panels per screen while mobile doesn't.-->
+		<button class="next mobile-only">Next2</button>
 		
 ${file('_footer-feedback.html')}
 	</body>

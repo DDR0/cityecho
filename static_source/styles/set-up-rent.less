@@ -152,8 +152,8 @@ body[step="done"]   #step-display>label[step="done"] {
 	display: flex;
 	background-image: url('data:image/gif;base64,R0lGODdhAQABAIABAJeXl////ywAAAAAAQABAAACAkQBADs='); //ce border-grey pixel
 	background-repeat: no-repeat;
-	background-size: 2/3*100% 1px;
-	background-position: 50% @circle-diameter/2px;
+	background-size: (2/3*100%) 1px;
+	background-position: 50% (@circle-diameter/2);
 	min-width: 335px; //as measured
 	margin: 1rem 0 1rem 0;
 	
@@ -189,7 +189,6 @@ body[step="done"]   #step-display>label[step="done"] {
 	& > * {
 		flex: 0 1 auto;
 		border-color: @border-dark-grey;
-		//border-width: 1px;
 		border-radius: 0;
 	}
 }
@@ -239,7 +238,7 @@ body[step="done"]   #step-display>label[step="done"] {
 }
 
 div[multirow] {
-	flex: 0 0 35px*2;
+	flex: 0 0 (35px*2);
 	display: flex;
 	flex-direction: column;
 	background-color: white;
@@ -272,7 +271,7 @@ label[company-or-person] {
 	font-style: italic;
 	margin-left: 4px;
 	margin-right: 4px;
-	width: ~'calc(100% - 4px - 4px) !important';
+	width: calc(100% - 4px - 4px) !important;
 }
 
 #copy-from-above {

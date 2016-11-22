@@ -1,3 +1,57 @@
 @import "_base";
 @import "_header";
 @import "_footer-feedback"; #footer{ .footer-feedback(@echopay); }
+
+body {
+	background-color: @echopay;
+}
+
+body[step]     div[step]     { display: none; }
+body[step="1"] div[step="1"],           
+body[step="2"] div[step="2"],             
+body[step="3"] div[step="3"] { display: initial; }     
+
+body[step="1"] #step-display>label[step="1"],
+body[step="2"] #step-display>label[step="1"],
+body[step="3"] #step-display>label[step="1"],
+body[step="4"] #step-display>label[step="1"],
+body[step="5"] #step-display>label[step="1"],
+body[step="2"] #step-display>label[step="2"],
+body[step="3"] #step-display>label[step="2"],
+body[step="4"] #step-display>label[step="2"],
+body[step="5"] #step-display>label[step="2"],
+body[step="5"] #step-display>label[step="5"] { 
+	.circle {
+		background-color: white;
+	}
+}
+
+#step-display {
+	@circle-diameter: 22px;
+	display: flex;
+	background-image: url('data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACwAAAAAAQABAAACAkQBADs='); //white pixel
+	background-repeat: no-repeat;
+	background-size: (2/3*100%) 1px;
+	background-position: 50% (@circle-diameter/2);
+	min-width: 335px; //as measured
+	margin: 1rem 0 1rem 0;
+	font-weight: @font-weight-heavy;
+	
+	> label {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		white-space: pre;
+		color: white;
+	}
+	.circle {
+		background-color: @echopay;
+		border-radius: 50%;
+		width: @circle-diameter; 
+		height: @circle-diameter;
+		display: inline-block;
+		border: 1px solid white;
+	}
+}
