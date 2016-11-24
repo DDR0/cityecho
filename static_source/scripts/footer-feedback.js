@@ -47,7 +47,6 @@ DOMContentLoadedPromise.then(function() {
 	
 	//Leave the footer inputs disabled until they work.
 	[].forEach.call(footer.querySelectorAll('*:disabled, #footer-email-send'), function(elem) { //Why #footer-email-send? Isn't that disabled? Well, no, not after Firefox reloads the page and remembers the state of all the form inputs.
-		console.log('hi');
 		elem.removeAttribute('disabled');
 		sendButton.textContent = 'send';
 	});

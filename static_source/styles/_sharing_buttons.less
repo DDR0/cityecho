@@ -1,6 +1,7 @@
+//Edited from the original to make icons a percent of circle size. And centered with flex.
 .resp-sharing-button {
   display: inline-block;
-  border-radius: 5px;
+  border-radius: 50%;
   border-width: 1px;
   border-style: solid;
   transition: background-color 25ms ease-out, border-color 25ms ease-out, opacity 250ms ease-out;
@@ -20,9 +21,8 @@
 }
 
 .resp-sharing-button__icon svg {
-  width: 1em;
-  height: 1em;
-  margin-bottom: -0.1em;
+  width: 50%;
+  height: 50%;
 }
 
 /* Non solid icons get a stroke */
@@ -34,6 +34,9 @@
 /* Solid icons get a fill */
 .resp-sharing-button__icon--solid,
 .resp-sharing-button__icon--solidcircle {
+  display: flex;
+  justify-content: center;
+  align-items: center;
   fill: #FFF;
   stroke: none;
 }

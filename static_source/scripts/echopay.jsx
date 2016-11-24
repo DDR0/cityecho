@@ -5,9 +5,9 @@ ce.flags.pageHandlesLogout = true;
 
 
 
-//Set up page selectors.
+//Set up step logic, and step interaction with the hash.
 DOMContentLoadedPromise.then(()=>{
-	//Skip a few steps, since 2 shows 3 and 4 on desktop.
+	//Skip a few steps on desktop, since it combines 2, 3 and 4 into one step.
 	document.querySelector('.next.desktop-only').addEventListener('click',
 		() => document.body.setAttribute('step', {1:2,2:5,3:5,4:5}[+document.body.getAttribute('step')]) );
 	
@@ -17,6 +17,25 @@ DOMContentLoadedPromise.then(()=>{
 	[].forEach.call(document.querySelectorAll('#step-display > label'),
 		label => label.addEventListener('click', 
 			() => document.body.setAttribute('step', label.getAttribute('step')) ) );
+	
+	//Set hash based on step, so we can go back/forward between steps.
+	if(window.location.hash.slice(1) >= 2) {
+		document.body.setAttribute('step', window.location.hash.slice(1)); }
+	
+	try {
+		new MutationObserver(function(mutations) {
+			window.location.hash = document.body.getAttribute('step');
+		}).observe(
+			document.body,
+			{ attributes: true, attributeFilter:['step'] }
+		);
+	} catch(e) { console.warn('error setting url to step', e); }
+	
+	window.addEventListener('hashchange', ()=>
+		window.location.hash.slice(1) !== document.body.getAttribute('step')
+			? document.body.setAttribute('step', window.location.hash.slice(1))
+			: null
+	);
 });
 
 
@@ -54,7 +73,7 @@ DOMContentLoadedPromise.then( ()=>{
 
 class Pitch extends React.Component {
 	render() {
-		return <div>
+		return <div step="1">
 			The pitch!
 		</div>;
 	}
@@ -70,7 +89,7 @@ class Pitch extends React.Component {
 
 class RentDestination extends React.Component {
 	render() {
-		return <div>
+		return <div step="2">
 			Rent destination
 		</div>;
 	}
@@ -86,7 +105,7 @@ class RentDestination extends React.Component {
 
 class RentSource extends React.Component {
 	render() {
-		return <div>
+		return <div step="3">
 			Rent source
 		</div>;
 	}
@@ -102,7 +121,7 @@ class RentSource extends React.Component {
 
 class CreditCard extends React.Component {
 	render() {
-		return <div>
+		return <div step="4">
 			Credit card details
 		</div>;
 	}
@@ -118,7 +137,7 @@ class CreditCard extends React.Component {
 
 class Confirmation extends React.Component {
 	render() {
-		return <div>
+		return <div step="5">
 			Confirmation
 		</div>;
 	}
@@ -134,7 +153,7 @@ class Confirmation extends React.Component {
 
 class ThankYou extends React.Component {
 	render() {
-		return <div>
+		return <div step="6">
 			Thank You
 		</div>;
 	}

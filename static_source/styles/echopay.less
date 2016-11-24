@@ -1,16 +1,14 @@
 @import "_base";
-@import "_header";
-@import "_footer-feedback"; #footer{ .footer-feedback(@echopay); }
+@import "_header-2"; .header-bar(@echopay);
+@import "_footer-feedback"; .footer-feedback(@echopay); 
 
 body {
 	background-color: @echopay;
+	display: flex;
+	flex-direction: column;
 }
 
-body[step]     div[step]     { display: none; }
-body[step="1"] div[step="1"],           
-body[step="2"] div[step="2"],             
-body[step="3"] div[step="3"] { display: initial; }     
-
+//Set which circle is white.
 body[step="1"] #step-display>label[step="1"],
 body[step="2"] #step-display>label[step="1"],
 body[step="3"] #step-display>label[step="1"],
@@ -20,10 +18,43 @@ body[step="2"] #step-display>label[step="2"],
 body[step="3"] #step-display>label[step="2"],
 body[step="4"] #step-display>label[step="2"],
 body[step="5"] #step-display>label[step="2"],
-body[step="5"] #step-display>label[step="5"] { 
+body[step="5"] #step-display>label[step="5"] {
 	.circle {
 		background-color: white;
 	}
+}
+
+body[step="1"] #step-dot-display li:nth-child(1),
+body[step="2"] #step-dot-display li:nth-child(2),
+body[step="3"] #step-dot-display li:nth-child(3),
+body[step="4"] #step-dot-display li:nth-child(4),
+body[step="5"] #step-dot-display li:nth-child(5) {
+	color: white;
+		background-color: white;
+}
+
+//Set which buttons can be clicked on - currently, we can only go back a step, not go to the current step or forwards.
+body[step="2"] #step-display>label[step="1"],
+body[step="3"] #step-display>label[step="1"],
+body[step="4"] #step-display>label[step="1"],
+body[step="4"] #step-display>label[step="2"],
+body[step="5"] #step-display>label[step="1"],
+body[step="5"] #step-display>label[step="2"] {
+	cursor: pointer;
+	pointer-events: auto;
+	&:hover {
+		.circle {
+			background-color: mix(white, @echopay, 25%);
+		}
+	}
+}
+	
+.circle, #step-dot-display li {
+	border-radius: 50%;
+	display: inline-block;
+	border: 1px solid white;
+	background-color: @echopay;
+	transition: background-color 100ms linear;
 }
 
 #step-display {
@@ -45,13 +76,66 @@ body[step="5"] #step-display>label[step="5"] {
 		justify-content: center;
 		white-space: pre;
 		color: white;
+		cursor: default;
+		pointer-events: none;
+		&:hover {
+			.circle {
+				background-color: mix(@echopay, white, 25%);
+			}
+		}
 	}
+	
 	.circle {
-		background-color: @echopay;
-		border-radius: 50%;
 		width: @circle-diameter; 
 		height: @circle-diameter;
-		display: inline-block;
-		border: 1px solid white;
 	}
+}
+
+#step-dot-display {
+	ul {
+		display: flex;
+		justify-content: space-between;
+		padding: 5px 20vw;
+	}
+	li {
+		font-size: 0;
+		width: 12px;
+		height: 12px;
+		&:hover {
+			background-color: mix(@echopay, white, 25%);
+		}
+	}
+}
+
+
+
+//Mobile Overrides
+@media (max-width: 500px) {
+	//mobile view
+	.desktop-only { display: none !important; }
+	
+	body[step]     div[step]     { display: none; }
+	body[step="1"] div[step="1"],           
+	body[step="2"] div[step="2"],             
+	body[step="3"] div[step="3"],             
+	body[step="4"] div[step="4"],             
+	body[step="5"] div[step="5"] { display: initial; }
+}
+
+@media not all and (max-width: 500px) { //"all and" needed for not to have something to negate - if we use min-width instead of max-width, we have an overlap where neither option shows.
+	//desktop view
+	.mobile-only { display: none !important; }
+	
+	body[step]     div[step]     { display: none; }
+	body[step="1"] div[step="1"],           
+	body[step="2"] div[step="2"],             
+	body[step="2"] div[step="3"],             
+	body[step="2"] div[step="4"],             
+	body[step="3"] div[step="2"],             
+	body[step="3"] div[step="3"],             
+	body[step="3"] div[step="4"],             
+	body[step="4"] div[step="2"],             
+	body[step="4"] div[step="3"],             
+	body[step="4"] div[step="4"],             
+	body[step="5"] div[step="5"] { display: initial; }
 }

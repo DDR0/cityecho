@@ -171,6 +171,13 @@ button {
 	width: 100%;
 	height: 100%;
 	z-index: @z-modal-click-away;
+	background-color: rgba(0,0,0, 0.25);
+	animation-duration: 120ms;
+	animation-name: ce-modal-click-away-fade-in;
+	@keyframes ce-modal-click-away-fade-in {
+		from { opacity: 0; }
+		to   { opacity: 1; }
+	}
 }
 
 .ce-modal {
@@ -181,6 +188,12 @@ button {
 	color: @text-dark;
 	background-color: white;
 	font-size: @font-medium;
+	animation-duration: 120ms;
+	animation-name: ce-modal-pop-in;
+	@keyframes ce-modal-pop-in {
+		from { transform: scale(0.9); }
+		to   { transform: scale(1.0); }
+	}
 	
 	input {
 		background-color: rgba(0, 0, 0, 0.1);

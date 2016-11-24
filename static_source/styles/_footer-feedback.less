@@ -1,5 +1,4 @@
 @import "_base";
-@import "_sharing_buttons";
 @import "_footer";
 
 @font-screen-relative-small: 1.4vmin; //1.4vmin is the equivalent of 14px if 100vmin is 1000px. Zeplin pages seem to be ~1024px, so it's reasonable to just divide any px measurement by 10 to convert to a vmin value.
@@ -7,89 +6,187 @@
 @font-screen-relative-large: 3.5vmin;
 @font-screen-relative-huge: 5vmin;
 
+#footer-expanding-padding {
+	flex: 1 1 0px;
+}
+
+.footer-feedback-vmin(@colour) {
+	#footer { 
+		align-self: flex-end;
+		width: 100%;
+		justify-content: center;
+		padding: 2.5vmin 5vmin;
+		color: @colour;
+		background-color: white;
+		
+		a { color: inherit; }
+		
+		> .row-holder {
+			margin: 2.5vmin 5vmin;
+		}
+		> .row-holder:nth-child(1) {
+			flex: 0 1 (70vmin*(2/3));
+		}
+		> .row-holder:nth-child(2) {
+			flex: 0 1 (70vmin*(1/3));
+			margin-top: 6vmin;
+		}
+		
+		input, textarea {
+			color: @text-dark;
+			&::-webkit-input-placeholder { opacity: 1; color: @text-grey; }
+			&:-ms-input-placeholder      { opacity: 1; color: @text-grey; }
+			&::-moz-placeholder          { opacity: 1; color: @text-grey; }
+			&:placeholder-shown          { opacity: 1; color: @text-grey; }
+			border: 1px solid @colour;
+			border-radius: 0.8vmin;
+			margin: 0.6vmin 0;
+			padding: 1vmin 2vmin;
+			font-size: (@font-screen-relative-medium * 0.75);
+			background-color: rgba(255,0,0, 0.00);
+			transition: background-color 200ms linear;
+			width: 100%;
+		}
+		
+		#footer-interaction-part {
+			width: 50vmin;
+		}
+		
+		textarea {
+			height: 10vmin;
+		}
+		
+		input, textarea, button {
+			transition: background-color 200ms linear;
+		}
+		
+		button {
+			color: white;
+			background-color: @colour;
+			font-size: (@font-screen-relative-medium * 0.75);
+			border: 0px solid black;
+			border-radius: 1000px;
+			height: 3.1vmin;
+			margin-top: 1vmin;
+			padding-left: 2.25vmin;
+			padding-right: 2.25vmin;
+		}
+		
+		li {
+			font-size: (@font-screen-relative-medium * 0.75);
+			margin: 2vmin 0;
+		}
+		
+		a:hover {
+			text-decoration: underline;
+		}
+		
+		input:disabled, textarea:disabled {
+			background-color: #ddd;	
+		}
+		button:disabled {
+			background-color: desaturate(@colour, 100%);
+		}
+		
+		#footer-email-feedback {
+			font-size: (@font-screen-relative-medium * 0.75);
+			color: @text-dark;
+		}
+		
+		.error {
+			background-color: fadeout(@colour, 85%);
+		}
+	}
+}
+
 
 
 .footer-feedback(@colour) {
-	justify-content: center;
-	padding: 2.5vmin 5vmin;
-	color: @colour;
-	background-color: white;
-	
-	a { color: inherit; }
-	
-	> .row-holder {
-		margin: 2.5vmin 5vmin;
-	}
-	> .row-holder:nth-child(1) {
-		flex: 0 1 (70vmin*(2/3));
-	}
-	> .row-holder:nth-child(2) {
-		flex: 0 1 (70vmin*(1/3));
-		margin-top: 6vmin;
-	}
-	
-	input, textarea {
-		color: @text-dark;
-		&::-webkit-input-placeholder { opacity: 1; color: @text-grey; }
-		&:-ms-input-placeholder      { opacity: 1; color: @text-grey; }
-		&::-moz-placeholder          { opacity: 1; color: @text-grey; }
-		&:placeholder-shown          { opacity: 1; color: @text-grey; }
-		border: 1px solid @colour;
-		border-radius: 0.8vmin;
-		margin: 0.6vmin 0;
-		padding: 1vmin 2vmin;
-		font-size: (@font-screen-relative-medium * 0.75);
-		background-color: rgba(255,0,0, 0.00);
-		transition: background-color 200ms linear;
+	#footer { 
+		align-self: flex-end;
 		width: 100%;
-	}
-	
-	#footer-interaction-part {
-		width: 50vmin;
-	}
-	
-	textarea {
-		height: 10vmin;
-	}
-	
-	input, textarea, button {
-		transition: background-color 200ms linear;
-	}
-	
-	button {
-		color: white;
-		background-color: @colour;
-		font-size: (@font-screen-relative-medium * 0.75);
-		border: 0px solid black;
-		border-radius: 1000px;
-		height: 3.1vmin;
-		margin-top: 1vmin;
-		padding-left: 2.25vmin;
-		padding-right: 2.25vmin;
-	}
-	
-	li {
-		font-size: (@font-screen-relative-medium * 0.75);
-		margin: 2vmin 0;
-	}
-	
-	a:hover {
-		text-decoration: underline;
-	}
-	
-	input:disabled, textarea:disabled {
-		background-color: #ddd;	
-	}
-	button:disabled {
-		background-color: desaturate(@colour, 100%);
-	}
-	
-	#footer-email-feedback {
-		font-size: (@font-screen-relative-medium * 0.75);
-		color: @text-dark;
-	}
-	
-	.error {
-		background-color: rgba(0,0,255, 0.15);
+		justify-content: center;
+		padding: 2.5vw 5vw;
+		color: @colour;
+		background-color: white;
+		.locked-font {
+			font-size: (@font-medium*0.75);
+		}
+		
+		a { color: inherit; }
+		
+		> .row-holder {
+			margin: 2.5vw 5vw;
+		}
+		> .row-holder:nth-child(1) {
+			flex: 0 1 (70vw*(2/3));
+		}
+		> .row-holder:nth-child(2) {
+			flex: 0 1 (70vw*(1/3));
+			margin-top: 6vw;
+		}
+		
+		input, textarea {
+			.locked-font;
+			color: @text-dark;
+			&::-webkit-input-placeholder { opacity: 1; color: @text-grey; }
+			&:-ms-input-placeholder      { opacity: 1; color: @text-grey; }
+			&::-moz-placeholder          { opacity: 1; color: @text-grey; }
+			&:placeholder-shown          { opacity: 1; color: @text-grey; }
+			border: 1px solid @colour;
+			border-radius: 0.8vw;
+			margin: 0.6vw 0;
+			padding: 1vw 2vw;
+			background-color: rgba(255,0,0, 0.00);
+			transition: background-color 200ms linear;
+			width: 100%;
+		}
+		
+		#footer-interaction-part {
+			width: 50vw;
+		}
+		
+		textarea {
+			height: 10vw;
+		}
+		
+		input, textarea, button {
+			transition: background-color 200ms linear;
+		}
+		
+		button {
+			.locked-font;
+			color: white;
+			background-color: @colour;
+			border: 0px solid black;
+			border-radius: 1000px;
+			margin-top: 1vw;
+			padding: 0.75vw 2.25vw;
+		}
+		
+		li {
+			.locked-font;
+			margin: 2vmin 0;
+		}
+		
+		a:hover {
+			text-decoration: underline;
+		}
+		
+		input:disabled, textarea:disabled {
+			background-color: #ddd;	
+		}
+		button:disabled {
+			background-color: desaturate(@colour, 100%);
+		}
+		
+		#footer-email-feedback {
+			.locked-font;
+			color: @text-dark;
+		}
+		
+		.error {
+			background-color: fadeout(@colour, 85%);
+		}
 	}
 }
