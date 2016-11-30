@@ -4,28 +4,24 @@
 ${file('_head_fields.html')}
 ${file('_include_react.html')}
 		
+		<link rel="stylesheet" type="text/css" href="/styles/pikaday.0a654ac2f282fac11f66b4f380fe1d0468312f7e.css.css">
+		<script src="/scripts/libraries/moment.2.11.2.js"></script>
+		<script src="/scripts/libraries/pikaday.0a654ac2f282fac11f66b4f380fe1d0468312f7e.js"></script>
+		
 		<link rel="stylesheet" type="text/css" href="/styles/echopay.css">
 		<script defer src="/scripts/echopay.js"></script>
 		
 		<script async defer src="/scripts/footer-feedback.js"></script>
 	</head>
-	<body step="1">
+	<body step="overview">
 ${file('_header-2.html', { title:'echopay' })}
-
-		<div id="step-display" class="desktop-only">
-			<label step="1"><span class="circle"></span>Your Rent</label>
-			<label step="2"><span class="circle"></span>Review &amp; Confirm</label>
-			<label step="5"><span class="circle"></span>Done</label>
-		</div>
-
+		
+		<!-- <p>raw number input: <input type="number" step="0.01" placeholder="non-react number"></p> -->
 		<div id="step-container"></div>
 		
-		<button class="next desktop-only">Next1</button> <!--Each button advances a different number of "screens", since desktop contains multiple panels per screen while mobile doesn't.-->
-		<button class="next mobile-only">Next2</button>
-
-		<div id="step-dot-display" class="mobile-only">
-			<ul><li>1</li><li>2</li><li>3</li><li>4</li><li>5</li></ul>
-		</div>
+		<!-- <button class="next desktop-only">Next</button> --> <!-- Each button advances a different number of "screens", since desktop contains multiple panels per screen while mobile doesn't. -->
+		<!-- <button class="back mobile-only">Back</button> -->
+		<!-- <button class="next mobile-only">Next</button> -->
 		
 ${file('_footer-feedback.html')}
 	</body>

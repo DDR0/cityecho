@@ -7,47 +7,6 @@ body {
 	display: flex;
 	flex-direction: column;
 }
-
-//Set which circle is white.
-body[step="1"] #step-display>label[step="1"],
-body[step="2"] #step-display>label[step="1"],
-body[step="3"] #step-display>label[step="1"],
-body[step="4"] #step-display>label[step="1"],
-body[step="5"] #step-display>label[step="1"],
-body[step="2"] #step-display>label[step="2"],
-body[step="3"] #step-display>label[step="2"],
-body[step="4"] #step-display>label[step="2"],
-body[step="5"] #step-display>label[step="2"],
-body[step="5"] #step-display>label[step="5"] {
-	.circle {
-		background-color: white;
-	}
-}
-
-body[step="1"] #step-dot-display li:nth-child(1),
-body[step="2"] #step-dot-display li:nth-child(2),
-body[step="3"] #step-dot-display li:nth-child(3),
-body[step="4"] #step-dot-display li:nth-child(4),
-body[step="5"] #step-dot-display li:nth-child(5) {
-	color: white;
-		background-color: white;
-}
-
-//Set which buttons can be clicked on - currently, we can only go back a step, not go to the current step or forwards.
-body[step="2"] #step-display>label[step="1"],
-body[step="3"] #step-display>label[step="1"],
-body[step="4"] #step-display>label[step="1"],
-body[step="4"] #step-display>label[step="2"],
-body[step="5"] #step-display>label[step="1"],
-body[step="5"] #step-display>label[step="2"] {
-	cursor: pointer;
-	pointer-events: auto;
-	&:hover {
-		.circle {
-			background-color: mix(white, @echopay, 25%);
-		}
-	}
-}
 	
 .circle, #step-dot-display li {
 	border-radius: 50%;
@@ -57,14 +16,17 @@ body[step="5"] #step-display>label[step="2"] {
 	transition: background-color 100ms linear;
 }
 
+.step-pane {
+	display: flex;
+}
+
 #step-display {
 	@circle-diameter: 22px;
 	display: flex;
-	background-image: url('data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACwAAAAAAQABAAACAkQBADs='); //white pixel
+	background-image: @white-pixel;
 	background-repeat: no-repeat;
 	background-size: (2/3*100%) 1px;
 	background-position: 50% (@circle-diameter/2);
-	min-width: 335px; //as measured
 	margin: 1rem 0 1rem 0;
 	font-weight: @font-weight-heavy;
 	
@@ -114,28 +76,95 @@ body[step="5"] #step-display>label[step="2"] {
 	//mobile view
 	.desktop-only { display: none !important; }
 	
-	body[step]     div[step]     { display: none; }
-	body[step="1"] div[step="1"],           
-	body[step="2"] div[step="2"],             
-	body[step="3"] div[step="3"],             
-	body[step="4"] div[step="4"],             
-	body[step="5"] div[step="5"] { display: initial; }
+	body[step="rent-destination"] #rent-source,
+	body[step="rent-destination"] #credit-card,
+	body[step="rent-source"] #rent-destination,
+	body[step="rent-source"] #credit-card,
+	body[step="credit-card"] #rent-destination,
+	body[step="credit-card"] #rent-source {
+		display: none !important;
+	}
 }
 
 @media not all and (max-width: 500px) { //"all and" needed for not to have something to negate - if we use min-width instead of max-width, we have an overlap where neither option shows.
 	//desktop view
 	.mobile-only { display: none !important; }
+}
+
+
+
+.radio-select {
+	display: flex;
 	
-	body[step]     div[step]     { display: none; }
-	body[step="1"] div[step="1"],           
-	body[step="2"] div[step="2"],             
-	body[step="2"] div[step="3"],             
-	body[step="2"] div[step="4"],             
-	body[step="3"] div[step="2"],             
-	body[step="3"] div[step="3"],             
-	body[step="3"] div[step="4"],             
-	body[step="4"] div[step="2"],             
-	body[step="4"] div[step="3"],             
-	body[step="4"] div[step="4"],             
-	body[step="5"] div[step="5"] { display: initial; }
+	label {
+		flex: 1 1 50%;
+	}
+	
+	input { //make inputs tab-selectable
+		display: initial;
+		position: absolute;
+		top: -9999px;
+	}
+	
+	input ~ span {
+		.no-select;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		text-align: center;
+		border-radius: 0.4rem;
+		padding-top: 0.125rem;
+	}
+}
+
+
+
+.cell-table {
+	display: table;
+	> * {
+		display: table-row;
+		> * {
+			display: table-cell;
+			vertical-align: middle;
+		}
+	}
+}
+
+.hr {
+	width: 100%;
+	height: 1px;
+	background-color: rgba(255, 255, 255, 1.0);
+}
+
+
+#step-container {font-size: @font-medium;
+}
+
+
+#pitch {
+	@min-height: 30rem;
+	@max-height: 40rem;
+	
+	width: 80%;
+	margin: auto;
+	
+	flex-direction: column;
+	align-items: center;
+	justify-content: space-between;
+	
+	//We can fudge the heights of the internal stuff between 30 and 50 rem, but any more or less and it looks weird so we'll just scroll.
+	.lock(min-height, (@min-height - 4.25), @min-height, (@max-height - 4.25), @max-height, vertical); //4.25 is the height of the header, roughly, in rem.
+	
+	.cell-table {
+		.lock(height, 8rem, @min-height, 12rem, @max-height, vertical); //can't set min-height here on firefox for some reason
+	}
+	
+	.bank-icons {
+		float: right;
+		background-color: rgba(255, 0, 0, 0.5);
+	}
+	
+	.about-copy {
+		.lock(max-width, 4rem, 6rem, 40rem, 60rem);
+	}
 }

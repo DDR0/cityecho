@@ -7,9 +7,9 @@ RELEASE?=no
 
 #IE11 doesn't support arrow functions, hence transform-es2015-arrow-functions.
 #Later --plugins override earlier --plugins.
-BABEL_OPTS = --source-maps            --plugins transform-es2015-arrow-functions,transform-class-properties,transform-es2015-classes
+BABEL_OPTS = --source-maps            --plugins transform-es2015-arrow-functions,transform-class-properties,transform-es2015-classes,tcomb
 ifneq ($(RELEASE), no)
-BABEL_OPTS+= --minified --no-comments --plugins transform-es2015-arrow-functions,transform-class-properties,transform-es2015-classes,minify-mangle-names,transform-merge-sibling-variables,transform-react-constant-elements
+BABEL_OPTS+= --minified --no-comments --plugins transform-es2015-arrow-functions,transform-class-properties,transform-es2015-classes,tcomb,minify-mangle-names,transform-merge-sibling-variables,transform-react-constant-elements
 endif
 
 ALL_LESS = $(wildcard static_source/styles/*.less)
@@ -35,7 +35,7 @@ static/scripts/%.js: static_source/scripts/%.js
 	@mkdir -p $(@D)
 ifneq ($(RELEASE), no)
 	@#Babel doesn't seem to be able to produce an absolute source map url. So, search and replace it is.
-	babel $< --out-file $@ ${BABEL_OPTS}
+	babel $< --out-file $@ ${BABEL_OPTS} &
 	replace  -s "../../" "file://$(PWD)/" -- $@.map
 else
 	@#cp is ~75x faster than babel.
@@ -48,7 +48,7 @@ ALL_JSX = $(shell find static_source/scripts/*.jsx)
 JSX_DEST = $(patsubst static_source/%.jsx,static/%.js,$(ALL_JSX))
 static/scripts/%.js: static_source/scripts/%.jsx
 	@mkdir -p $(@D)
-	babel $< --out-file $@ --presets react ${BABEL_OPTS}
+	babel $< --out-file $@ --presets react ${BABEL_OPTS} &
 	replace  -s "../../" "file://$(PWD)/" -- $@.map
 jsx: $(JSX_DEST)
 
