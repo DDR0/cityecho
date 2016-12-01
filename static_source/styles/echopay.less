@@ -2,10 +2,10 @@
 @import "_header-2"; .header-bar(@echopay);
 @import "_footer-feedback"; .footer-feedback(@echopay); 
 
-@font-screen-relative-small: 1.4vmin; //1.4vmin is the equivalent of 14px if 100vmin is 1000px. Zeplin pages seem to be ~1024px, so it's reasonable to just divide any px measurement by 10 to convert to a vmin value.
+@font-screen-relative-small: 2vmin; //1.4vmin is the equivalent of 14px if 100vmin is 1000px. Zeplin pages seem to be ~1024px, so it's reasonable to just divide any px measurement by 10 to convert to a vmin value.
 @font-screen-relative-medium: 2.4vmin;
-@font-screen-relative-large: 3.5vmin;
-@font-screen-relative-huge: 5vmin;
+@font-screen-relative-large: 3.6vmin;
+@font-screen-relative-huge: 4.8vmin;
 
 
 body {
@@ -18,15 +18,41 @@ a, label, button {
     color: inherit;
 }	
 
-strong {
-    font-weight: @font-weight-heavy;
-}
 
 h1 {
 	font-size: @font-screen-relative-large;
 	font-weight: @font-weight-heavy;
     color: white;
     letter-spacing: 2px;
+}
+
+h2 {
+	font-size: @font-screen-relative-huge;
+	font-weight: @font-weight-heavy;
+    color: white;
+    letter-spacing: 2px;
+}
+
+h3 {
+	font-size: @font-screen-relative-medium;
+	font-weight: @font-weight-heavy;
+    color: white;
+}
+
+h4 {
+	font-size: @font-screen-relative-small;
+	font-weight: @font-weight-bold;
+    color: white;
+}
+
+h5 {
+	font-size: @font-screen-relative-small;
+	font-weight: @font-weight-normal;
+    color: white;
+}
+
+strong {
+    font-weight: @font-weight-heavy;
 }
 
 em {
@@ -52,7 +78,20 @@ input {
 .step-pane {
 	display: flex;
 }
+.about-copy {
+    padding-top: 33px;
+}
+.blurb {
+    width: 737px;
+    padding-top: 24px;
+    padding-bottom: 24px;
+    letter-spacing: 0.9px;
+}
 
+.bullet-point {
+    padding-bottom: 20px;
+    letter-spacing: 0.8px;
+}
 #step-display {
 	@circle-diameter: 22px;
 	display: flex;
