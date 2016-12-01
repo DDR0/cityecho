@@ -2,12 +2,36 @@
 @import "_header-2"; .header-bar(@echopay);
 @import "_footer-feedback"; .footer-feedback(@echopay); 
 
+@font-screen-relative-small: 1.4vmin; //1.4vmin is the equivalent of 14px if 100vmin is 1000px. Zeplin pages seem to be ~1024px, so it's reasonable to just divide any px measurement by 10 to convert to a vmin value.
+@font-screen-relative-medium: 2.4vmin;
+@font-screen-relative-large: 3.5vmin;
+@font-screen-relative-huge: 5vmin;
+
+
 body {
 	background-color: @echopay;
 	display: flex;
 	flex-direction: column;
+    overflow-x: hidden;
 }
-	
+a, label, button {
+    color: inherit;
+}	
+
+strong {
+    font-weight: @font-weight-heavy;
+}
+
+h1 {
+	font-size: @font-screen-relative-large;
+	font-weight: @font-weight-heavy;
+}
+
+em {
+	font-size: 3vmin;
+	font-weight: @font-weight-heavy;
+}
+
 .circle, #step-dot-display li {
 	border-radius: 50%;
 	display: inline-block;
@@ -15,6 +39,13 @@ body {
 	background-color: @echopay;
 	transition: background-color 100ms linear;
 }
+
+input {
+	background-color: transparent;
+	border: 0.2vmin solid white;
+	border-radius: 0.8vmin;
+}
+.input-placeholder-color(rgba(255, 255, 255, 0.6));
 
 .step-pane {
 	display: flex;
