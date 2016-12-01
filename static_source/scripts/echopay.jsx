@@ -179,16 +179,16 @@ class Pitch extends React.Component {
 			<h1>pay your rent online</h1>
 			<div className="cell-table">
 				<div>
-					<label>rent</label>
+					<label><h3>rent</h3></label>
 					<span><MonetaryInput 
 						amount={this.props.paymentDetails.rent||''} 
 						update={this.props.updateField.bind(0,'rent')} 
 						placeholder="enter your monthly rent here"
 					/></span>{/*Gotta have spans here, because they're the table cell which the content is vertically centered in. No span, no center.*/}
-					<span>/month</span>
+					<span><h3>/month</h3></span>
 				</div>
 				<div>
-					<label>pay on</label>
+					<label><h3>pay on</h3></label>
 					<span><input
 						name="due-date" 
 						placeholder={moment().add(4, 'days').endOf('month').format('YYYY/MM/DD') /*We require four days of lead time to get the cheques in the mail, so prompt ahead.*/}
@@ -199,7 +199,7 @@ class Pitch extends React.Component {
 					<span></span>
 				</div>
 				<div>
-					<label>frequency</label>
+					<label><h3>frequency</h3></label>
 					<div>
 						<div className="radio-select">
 							<label className="button">
@@ -225,7 +225,7 @@ class Pitch extends React.Component {
 					<span></span>
 				</div>
 				<div>
-					<label>email</label>
+					<label><h3>email</h3></label>
 					<span><input 
 						name="tenant-email" 
 						placeholder="enter your email address" 
@@ -239,12 +239,12 @@ class Pitch extends React.Component {
 			<div className="hr"></div>
 			<div className="about-copy">
 				<h2>pay rent online, easily!</h2>
-				<p className="blurb">Pay rent with any credit card, <strong>collect your points/miles/cashback</strong>, and we'll mail that cheque your landlord loves so much.</p>
-				<p className="bullet-point">powered by Canadian banks and credit card processors</p>{/*Can't use an actual <ul> here because it doesn't wrap around bank icons.*/}
+				<p className="blurb"><h5>pay rent with any credit card, <strong>collect your points/miles/cashback</strong>, and we'll mail that cheque your landlord loves so much.</h5></p>
+				<p className="bullet-point"><h4>powered by Canadian banks and credit card processors</h4></p>{/*Can't use an actual <ul> here because it doesn't wrap around bank icons.*/}
 				<div className="bank-icons">bank icons<br/>go here</div>
-				<p className="bullet-point">your landlord doesn't have to use echopay</p>
-				<p className="bullet-point">full record available for you to prove your history</p>
-				<p className="bullet-point">set and forget, never miss a payment</p>
+				<p className="bullet-point"><h4>your landlord doesn't have to use echopay</h4></p>
+				<p className="bullet-point"><h4>full payment record available to prove your history</h4></p>
+				<p className="bullet-point"><h4>set and forget, never miss a payment</h4></p>
 			</div>
 		</div>;
 	}
