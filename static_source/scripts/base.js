@@ -623,4 +623,18 @@ function parseJsonOrElse(json, fallback) {
 			document.body.appendChild(modal);
 		});
 	};
+	
+	//Return a numeric object - eg, ce.base.formatAsCurrency('2499.99') → { dollars:'2,499', cents:'99', both: '2,499.99' }
+	ce.base.formatAsCurrency = function(num) {
+		if(typeof(num) !== 'string') { throw new Error('num must be a string to avoid floating-point percision errors'); }
+		
+		var components = num.split('.');
+		if(components.length > 2) { throw new Error('num has too many decimals to format'); }
+		var out = {
+			cents: components[1]||'',
+			dollars: components[0].split('').reverse().join('').match(/.{1,3}/g).map(function(str) { return str.split('').reverse().join(''); }).reverse().join(','),	
+		};
+		out.full = out.cents + '.' + out.dollar;
+		return out;
+	};
 })();

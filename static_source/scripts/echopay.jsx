@@ -5,14 +5,14 @@ ce.flags.pageHandlesLogout = true;
 
 
 
-const StepBarTop = props =>
+var StepBarTop = props =>
 	<div id="step-display" className="desktop-only">
 		<label step="2"><span className="circle"></span>Your Rent</label>
 		<label step="5"><span className="circle"></span>Review &amp; Confirm</label>
 		<label step="6"><span className="circle"></span>Done</label>
 	</div>;
 	
-const StepBarBottom = props =>
+var StepBarBottom = props =>
 	<div id="step-dot-display" className="mobile-only">
 		<ul><li>1</li><li>2</li><li>3</li><li>4</li><li>5</li></ul>
 	</div>;
@@ -22,8 +22,8 @@ const StepBarBottom = props =>
 //This input tends to be sketchy, try deleting the decimal point or typing some characters and backspacing.
 class MonetaryInput extends React.Component {
 	static propTypes = {
-		amount: React.PropTypes.string,
-		update: React.PropTypes.func,
+		rent: React.PropTypes.string.isRequired,
+		update: React.PropTypes.func.isRequired,
 		placeholder: React.PropTypes.string,
 		ok: React.PropTypes.func,
 	}
@@ -33,13 +33,111 @@ class MonetaryInput extends React.Component {
 	render() {
 		return <input
 			name="rent"
-			value={this.props.amount||''}
+			value={this.props.rent||''}
 			pattern="[0-9.]*" noValidate inputMode="numeric" //DDR 2016-11-26 Can't use type="number" because it interacts with React extremely poorly. A non-valid input's .value is "", which violates React's core expectation that input.value = input.value is a no-op. Neither defaultValue nor componentShouldUpdate offer an out from this on Chromium 53, and the whole point of using React was so that we didn't have to use uncontrolled components. pattern and novalidate should work to cause the numeric keyboard to pop up on mobile safari for now, and whenever inputMode is supported it will cause the numeric keyboard to pop up on android.
-			//defaultValue={this.props.amount||''} type="number" step="0.01"
+			//defaultValue={this.props.rent||''} type="number" step="0.01"
 			placeholder={this.props.placeholder}
 			onChange={this.props.update}
-			className={this.props.ok(this.props.amount||'')?'':'invalid'}
+			className={this.props.ok(this.props.rent||'')?'':'invalid'}
 		/>;
+	}
+}
+
+//This input tends to be sketchy, try deleting the decimal point or typing some characters and backspacing.
+class PaymentCard extends React.Component {
+	static propTypes = {
+		payment: React.PropTypes.shape({
+			dueOn: React.PropTypes.object,
+			confirmedOn: React.PropTypes.object,
+			withdrawnOn: React.PropTypes.object,
+			collectedOn: React.PropTypes.object,
+			rent: React.PropTypes.string,
+			card: React.PropTypes.shape({
+				brand: React.PropTypes.string.isRequired, //such as 'visa' or 'mastercard'
+				sum: React.PropTypes.string.isRequired, //0500, the last four numbers of the card
+			}),
+			status: React.PropTypes.string.isRequired,
+			error: React.PropTypes.string,
+		}).isRequired,
+		openPayment: React.PropTypes.func.isRequired,
+		cancelPayment: React.PropTypes.func,
+	}
+	
+	openCancelPaymentDialog = cancelPayment => () =>
+		ce.base.dialog({ 
+			title:"Are you sure?", 
+			text:"Your scheduled rent payment will be cancelled." 
+		}).then(this.props.cancelPayment);
+	
+	dateDisplay = (tag, date) => 
+		<div className="date">
+			<h3>{tag}</h3>
+			<span>
+				<span className="month">{date.format('MMM')}</span>
+				<span className="day">{date.format('Do')}</span>
+			</span>
+		</div>;
+	
+	statusDisplay = status =>
+		<div className="status">
+			<h3>status</h3>
+			<span>{status}</span>
+		</div>;	
+	
+	errorDisplay = error =>
+		<div className="status error">
+			<h3>error</h3>
+			<span>{error}</span>
+		</div>;
+	
+	resultsDisplay = status =>
+		<div>
+			<img src="/images/icons/checkmark.png" />
+			<span>{status}</span>
+		</div>;
+	
+	render() {
+		return <div className="payment-card">
+			{(()=>{ 
+				if (this.props.payment.error) { 
+					return this.errorDisplay(this.props.payment.error); } 
+				if (this.props.payment.status === 'queued') { 
+					return this.dateDisplay('next payment', this.props.payment.dueOn); } 
+				if (this.props.payment.status === 'paid') { 
+					return this.dateDisplay('past payment', this.props.payment.dueOn); } 
+				else {
+					return this.statusDisplay(this.props.payment.status); }
+			})()}
+			
+			<div className="rent-amount">
+				<h3>amount</h3>
+				<div>
+					<span className="dollars">${ce.base.formatAsCurrency(this.props.payment.rent).dollars}</span>
+					<span className="cents">.{ce.base.formatAsCurrency(this.props.payment.rent).cents}</span>
+				</div>
+			</div>
+			
+			<div className="card">
+				<h3>card</h3>
+				{this.props.payment.card && <div>
+					<div className="type">
+						<img src={"/images/icons/payment-processors/"+this.props.payment.card.brand+".png"} alt={this.props.payment.card.brand} />
+						<span>x-</span>
+					</div>
+					<div className="sum">{this.props.payment.card.sum}</div>
+				</div> }
+			</div>
+			
+			{this.props.payment.confirmedOn
+				? <div className="actions non-editable">
+					{this.resultsDisplay(this.props.payment.status)}
+					<button onClick={this.props.openPayment}>view</button>
+				</div>
+				: <div className="actions editable">
+					<button onClick={this.props.openPayment}>edit</button>
+					<button onClick={this.openCancelPaymentDialog}>cancel</button>
+				</div> }
+		</div>;
 	}
 }
 
@@ -49,16 +147,46 @@ class Steps extends React.Component {
 	constructor(props) {
 		super(props);
 		
-		const getDisplayPage = () => location.hash.slice(1) || 'overview';
+		var getDisplayPage = () => location.hash.slice(1) || 'overview';
 		
 		this.state = {
 			loggedIn: ce.auth.loggedIn(),
 			displayPage: getDisplayPage(),
 			newPayment: this.makeNewPaymentObject(),
-			paymentHistory: [],
+			paymentHistory: [{
+				id: 'd7a4932',
+				dueOn: moment('2016/12/26', 'YYYY/MM/DD'),
+				confirmedOn: null,
+				withdrawnOn: null,
+				collectedOn: null,
+				rent: '1233.48',
+				card: { brand:'Visa', sum:'0500' },
+				status: 'queued', //queued, processing, in the mail, awaiting confirmation, rejected, paid, incomplete, on hold, cancelled, unpaid, etc.
+				error: null, //card error, undeliverable, insufficient funds, etc.
+			},{
+				id: 'e7a4932',
+				dueOn: moment('2016/11/26', 'YYYY/MM/DD'),
+				confirmedOn: moment('2016/11/22', 'YYYY/MM/DD'),
+				withdrawnOn: moment('2016/11/26', 'YYYY/MM/DD'),
+				collectedOn: moment('2016/11/26', 'YYYY/MM/DD'),
+				rent: '1233.48',
+				card: { brand:'Visa', sum:'0500' },
+				status: 'paid',
+				error: null,
+			},{
+				id: 'f7a4932',
+				dueOn: moment('2015/11/25', 'YYYY/MM/DD'),
+				confirmedOn: moment('2015/11/24', 'YYYY/MM/DD'),
+				withdrawnOn: moment('2015/11/24', 'YYYY/MM/DD'),
+				collectedOn: moment('2015/11/28', 'YYYY/MM/DD'),
+				rent: '1190.00',
+				card: { brand:'Visa', sum:'1191' },
+				status: 'paid',
+				error: null,
+			}].sort((a,b) => a.dueOn - b.dueOn),
 		};
 		
-		document.addEventListener('ceGeneralUpdate', ()=>this.setState('loggedIn', ce.auth.loggedIn()) );
+		document.addEventListener('ceGeneralUpdate', ()=>this.setState({ loggedIn:ce.auth.loggedIn() }) );
 		document.body.setAttribute('step', getDisplayPage());
 		
 		window.addEventListener('hashchange', () => { //Say it with events, because it more closely mimicks the startup code path.
@@ -70,7 +198,7 @@ class Steps extends React.Component {
 	setPage = pageName => location.hash = pageName;
 	
 	updateField = (field, event) => {
-		const newState = this.state.newPayment;
+		var newState = this.state.newPayment;
 		newState[field] = event.target ? event.target.value : event;
 		this.setState({ newPayment:newState });
 	}
@@ -78,7 +206,7 @@ class Steps extends React.Component {
 	makeNewPaymentObject = () => ({
 		id: null, //Set to an ID string of existing payment record, or null to create new payment record.
 		rent: null,
-		paymentDueDate: moment().add(4, 'days').endOf('month').toDate(),
+		dueOn: moment().add(4, 'days').endOf('month'),
 		frequency: null,
 		email: null,
 	})
@@ -89,8 +217,12 @@ class Steps extends React.Component {
 	}
 	
 	duplicateLastPayment = () => {
-		console.warn('test this');
-		this.setState({ newPayment:this.state.paymentHistory.slice(-1)[0] }); //TODO: Does running setState now overwrite the most recent history here?
+		var old = this.state.paymentHistory.slice(-1)[0];
+		this.setState({ newPayment:{
+			dueOn: old.dueOn,
+			rent: old.rent,
+			card: old.card,
+		} }); //TODO: Does running setState now overwrite the most recent history here?
 		this.setPage('pitch');
 	}
 	
@@ -98,10 +230,11 @@ class Steps extends React.Component {
 		switch (this.state.displayPage) {
 			case 'overview': //payment history or 1-1 in https://app.zeplin.io/project.html#pid=56c9fb7239ca260872def9cd&dashboard&tags=echopay
 				if (this.state.loggedIn && this.state.paymentHistory.length) { //No reason to display the overview screen if the only action we could take would be to create a new payment.
-					return <Overview 
+					return <Overview //payment history
+						paymentHistory={this.state.paymentHistory}
 						createNewPayment={this.createNewPayment}
 						duplicateLastPayment={this.duplicateLastPayment} 
-						paymentHistory={this.state.paymentHistory} />; }
+						openPayment={console.log.bind(console, 'editing payment')} />; }
 				else { 
 					return <Pitch 
 						paymentDetails={this.state.newPayment} 
@@ -144,9 +277,29 @@ class Overview extends React.Component {
 		};
 	}
 	
+	static propTypes = {
+		paymentHistory: React.PropTypes.arrayOf(React.PropTypes.object).isRequired,
+		createNewPayment: React.PropTypes.func.isRequired,
+		duplicateLastPayment: React.PropTypes.func.isRequired,
+		openPayment: React.PropTypes.func.isRequired,
+	}
+	
 	render() {
+		var isActive = true;
 		return <div className="step-pane">
-			Overview
+			<p className="greeting">good to see you again!</p>
+			<div className="tiles">
+				<div className="header-card">
+					<button onClick={this.props.createNewPayment}>create new payment <img src="/images/icons/plus-circle.svg" /></button>
+					<button onClick={this.props.duplicateLastPayment}>duplicate last payment <img src="/images/icons/plus-circle.svg" /></button>
+				</div>
+				
+				{this.props.paymentHistory.reverse().map(payment => <PaymentCard
+					key={payment.id}
+					payment={payment}
+					openPayment={this.props.openPayment.bind(0,payment)}
+				/>)}
+			</div>
 		</div>;
 	}
 }
@@ -159,17 +312,17 @@ class Pitch extends React.Component {
 	}
 	
 	static propTypes = {
-		paymentDetails: React.PropTypes.object,
-		updateField: React.PropTypes.func,
-		nextPage: React.PropTypes.func,
+		paymentDetails: React.PropTypes.object.isRequired,
+		updateField: React.PropTypes.func.isRequired,
+		nextPage: React.PropTypes.func.isRequired,
 	}
 	
-	paymentDueDatePikaday = null;
-	bindPaymentDueDatePikaday = input => {
-		this.paymentDueDatePikaday = new Pikaday({ 
+	dueOnPikaday = null;
+	binddueOnPikaday = input => {
+		this.dueOnPikaday = new Pikaday({ 
 			field: input, 
-			minDate: moment().add(4, 'days').toDate(),
-			onSelect: this.props.updateField.bind(0,'paymentDueDate'),
+			minDate: moment().add(4, 'days'),
+			onSelect: date => this.props.updateField('dueOn', moment(date)),
 			format: 'YYYY/MM/DD',
 		});
 	}
@@ -181,7 +334,7 @@ class Pitch extends React.Component {
 				<div>
 					<label><h3>rent</h3></label>
 					<span><MonetaryInput 
-						amount={this.props.paymentDetails.rent||''} 
+						rent={this.props.paymentDetails.rent||''} 
 						update={this.props.updateField.bind(0,'rent')} 
 						placeholder="enter your monthly rent here"
 					/></span>{/*Gotta have spans here, because they're the table cell which the content is vertically centered in. No span, no center.*/}
@@ -192,9 +345,9 @@ class Pitch extends React.Component {
 					<span><input
 						name="due-date" 
 						placeholder={moment().add(4, 'days').endOf('month').format('YYYY/MM/DD') /*We require four days of lead time to get the cheques in the mail, so prompt ahead.*/}
-						value={this.props.paymentDetails.paymentDueDate ? moment(this.props.paymentDetails.paymentDueDate).format('YYYY/MM/DD') : ''} 
-						onChange={event => this.props.updateField('paymentDueDate', event.target.value ? new Date(event.target.value) : null)}
-						ref={this.bindPaymentDueDatePikaday}
+						value={this.props.paymentDetails.dueOn ? this.props.paymentDetails.dueOn.format('YYYY/MM/DD') : ''} 
+						onChange={event => this.props.updateField('dueOn', event.target.value ? new Date(event.target.value) : null)}
+						ref={this.binddueOnPikaday}
 					/></span>
 					<span></span>
 				</div>
@@ -342,8 +495,8 @@ class ThankYou extends React.Component {
 
 class ErrorPane extends React.Component {
 	static propTypes = {
-		goToEdit: React.PropTypes.func,
-		goToStart: React.PropTypes.func,
+		goToEdit: React.PropTypes.func.isRequired,
+		goToStart: React.PropTypes.func.isRequired,
 	}
 	
 	render() {
