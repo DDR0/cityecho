@@ -347,7 +347,7 @@ function respondToHttpRequest(req, res) {
 		.then(getRequestBodyContent(req, parsedUrl.params))
 		.then(auth=>actionData[req.method].action(parsedUrl.params, auth)) //Note: params isn't filled from body if we bind() here.
 		.then(data=>{
-			if(!data) { throw new Error('No data produced from API action. (Must be at least an empty map.)'); }
+			if(data === undefined) { throw new Error('No data produced from API action. (Must be at least an empty map.)'); }
 			
 			if(data._authTokenCookie !== undefined) {
 				res.writeHead(200, { 
@@ -629,7 +629,11 @@ const actions = Object.freeze({
 	rentopediaPastSearches: {
 		GET: {authed:true, action:getRentopediaPastSearches},
 	},
-		
+	
+	shouldReload: conf.developmentMode ? {
+		GET: {authed:false, action:shouldPageReload},
+		POST: {authed:false, action:doPageReload},
+	} : {},
 });
 if('toString' in actions) {
 	throw new Error('Can\'t start server: The “actions” map contains some built-in properties, such as toString, which could probably be used to exfilterate data. Please make sure that window.actions has no prototype.');
@@ -1920,4 +1924,18 @@ function recentNewsletterSignups(_, auth) {
 function recordCSPReport(params) {
 	log.warn(params, 'csp report');
 	return Promise.resolve({});
+}
+
+
+
+let shouldReloadQueue = [];
+function shouldPageReload() {
+	return new Promise(resolve => shouldReloadQueue.push(resolve) );
+}
+
+// Create socket file
+function doPageReload() {
+	shouldReloadQueue.forEach(r=>r(true));
+	shouldReloadQueue = [];
+	return Promise.resolve(true);
 }
