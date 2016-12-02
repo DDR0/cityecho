@@ -100,6 +100,22 @@ input {
     padding-bottom: 20px;
     letter-spacing: 0.8px;
 }
+
+#status-banner {
+	position: fixed;
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	top: 2.8rem; left: -2.8rem;
+	width: 200px;
+	height: 25px;
+	background-color: yellow;
+	border: 1px solid black;
+	font-weight: @font-weight-bold;
+	transform: rotateZ(-45deg);
+	pointer-events: none;
+}
+
 #step-display {
 	@circle-diameter: 22px;
 	display: flex;
