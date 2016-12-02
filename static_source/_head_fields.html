@@ -10,8 +10,10 @@
 		<script src="/scripts/polyfills/fetch.js"></script>
 		<script src="/scripts/polyfills/Array.find.js"></script>
 		<script src="/scripts/base.js"></script>
-		<script src="/scripts/header.js"></script>
-		<script src="/scripts/header-2.js"></script>
+		${(params||{}).headerVersion === 2
+			? '<script src="/scripts/header-2.js"></script>'
+			: '<script src="/scripts/header.js"></script>'
+		}
 		
 		<meta property="og:site_name" content="Cityecho" />
 		<meta property="og:type" content="website" />
