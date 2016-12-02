@@ -9,7 +9,8 @@ RELEASE?=no
 #Later --plugins override earlier --plugins.
 BABEL_OPTS = --source-maps            --plugins transform-es2015-arrow-functions,transform-class-properties,transform-es2015-classes,tcomb
 ifneq ($(RELEASE), no)
-BABEL_OPTS+= --minified --no-comments --plugins transform-es2015-arrow-functions,transform-class-properties,transform-es2015-classes,tcomb,minify-mangle-names,transform-merge-sibling-variables,transform-react-constant-elements
+BABEL_OPTS+= --minified --no-comments --plugins transform-es2015-arrow-functions,transform-class-properties,transform-es2015-classes,tcomb,minify-mangle-names,transform-merge-sibling-variables
+#DDR 2016-12-02: Removed the transform-react-constant-elements plugin as it broke on echopay.jsx.
 endif
 
 ALL_LESS = $(wildcard static_source/styles/*.less)
@@ -60,11 +61,11 @@ jsx: $(JSX_DEST)
 #$(info ${CSS_DEST} ${HTML_DEST} ${JS_DEST})	
 all: css jsx js html
 
-release_version:
-	make clean && time make -j RELEASE=yes
+release_version: clean
+	+make -j RELEASE=yes
 
-development_version:
-	make clean && time make -j
+development_version: clean
+	+make -j RELEASE=no
 
 clean:
 	rm -f $(CSS_DEST)
