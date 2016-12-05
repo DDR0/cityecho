@@ -393,11 +393,11 @@ class Pitch extends React.Component {
 			<div className="about-copy">
 				<h2>pay rent online, easily!</h2>
 				<p className="blurb"><h5>pay rent with any credit card, <strong>collect your points/miles/cashback</strong>, and we'll mail that cheque your landlord loves so much.</h5></p>
-				<p className="bullet-point"><h4>powered by Canadian banks and credit card processors</h4></p>{/*Can't use an actual <ul> here because it doesn't wrap around bank icons.*/}
-				<div className="bank-icons">bank icons<br/>go here</div>
-				<p className="bullet-point"><h4>your landlord doesn't have to use echopay</h4></p>
-				<p className="bullet-point"><h4>full payment record available to prove your history</h4></p>
-				<p className="bullet-point"><h4>set and forget, never miss a payment</h4></p>
+				<p className="bullet-point"><img src="images/check.svg" />powered by Canadian banks and credit card processors</p>{/*Can't use an actual <ul> here because it doesn't wrap around bank icons.*/}
+				<div className="bank-icons"> <img src="/images/bank-logos.svg" /></div>
+				<p className="bullet-point"><img src="images/check.svg" />your landlord doesn't have to use echopay</p>
+				<p className="bullet-point"><img src="images/check.svg" />full payment record available to prove your history</p>
+				<p className="bullet-point"><img src="images/check.svg" />set and forget, never miss a payment</p>
 			</div>
 		</div>;
 	}

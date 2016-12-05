@@ -97,8 +97,15 @@ input {
 }
 
 .bullet-point {
-    padding-bottom: 20px;
+    font-size: @font-screen-relative-small;
+	font-weight: @font-weight-bold;
+    color: white;
+	padding-bottom: 20px;
     letter-spacing: 0.8px;
+	
+	img {
+		padding-right: 2px
+	}
 }
 
 #status-banner {
@@ -255,7 +262,7 @@ input {
 	
 	.bank-icons {
 		float: right;
-		background-color: rgba(255, 0, 0, 0.5);
+		background-color: transparent;
 	}
 	
 	.about-copy {
@@ -318,3 +325,4 @@ input {
 		justify-content: center;
 	}
 }
+

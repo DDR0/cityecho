@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="166px" height="115px" viewBox="0 0 166 115" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+    <!-- Generator: sketchtool 41.2 (35397) - http://www.bohemiancoding.com/sketch -->
+    <title>C193E157-1EAE-463B-BEB3-B46294C73507</title>
+    <desc>Created with sketchtool.</desc>
+    <defs>
+        <rect id="path-1" x="120.460177" y="67.8205128" width="45.539823" height="45.7051282"></rect>
+        <mask id="mask-2" maskContentUnits="userSpaceOnUse" maskUnits="objectBoundingBox" x="0" y="0" width="45.539823" height="45.7051282" fill="white">
+            <use xlink:href="#path-1"></use>
+        </mask>
+        <rect id="path-3" x="0" y="0" width="45.539823" height="47.1794872"></rect>
+    </defs>
+    <g id="echopay-tenant" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd" opacity="0.7">
+        <g id="echopay-desktop-1" transform="translate(-752.000000, -818.000000)">
+            <g id="bank-logos" transform="translate(752.000000, 818.000000)">
+                <g>
+                    <use id="Rectangle-125" stroke="#FFFFFF" mask="url(#mask-2)" stroke-width="2" xlink:href="#path-1"></use>
+                    <text id="etc." font-family="AvenirNext-Medium, Avenir Next" font-size="14" font-weight="400" letter-spacing="0.538461566" fill="#FFFFFF">
+                        <tspan x="126.336283" y="96.5641026">etc.</tspan>
+                    </text>
+                    <g id="Scotia" transform="translate(120.460177, 0.000000)">
+                        <rect id="Rectangle-1-Copy-3" fill="#F62626" x="0" y="0" width="45.539823" height="45.7051282"></rect>
+                        <ellipse id="Oval-2-Copy" fill="#FFFFFF" cx="22.7699115" cy="22.8525641" rx="10.9632907" ry="11.0030864"></ellipse>
+                    </g>
+                    <g id="TD" fill="#55BB5C">
+                        <rect id="Rectangle-1" x="0" y="0" width="45.539823" height="47.1794872"></rect>
+                    </g>
+                    <g id="BMO" transform="translate(60.230088, 67.820513)">
+                        <rect id="Rectangle-1-Copy-2" fill="#69A5EC" x="0" y="0" width="45.539823" height="47.1794872"></rect>
+                        <ellipse id="Oval-2" fill="#FF6074" cx="22.7699115" cy="23.5897436" rx="16.8666011" ry="17.4738841"></ellipse>
+                    </g>
+                    <g id="CIBC" transform="translate(0.000000, 67.820513)">
+                        <g id="Rectangle-1-Copy-+-Path-1">
+                            <mask id="mask-4" fill="white">
+                                <use xlink:href="#path-3"></use>
+                            </mask>
+                            <use id="Mask" fill="#F24A5E" xlink:href="#path-3"></use>
+                            <path d="M0.961679193,38.8602941 C0.961679193,38.8602941 19.7721586,25.8793924 45.7090365,25.8793922 C45.6966769,25.9879291 45.7090365,32.8336228 45.7090365,32.8336228 C45.7090365,32.8336228 20.7750892,31.8463499 0.169213489,41.4533487 C0.169213719,40.0980773 0.961679193,38.8602941 0.961679193,38.8602941 Z" id="Path-1" fill="#FFF577" mask="url(#mask-4)"></path>
+                        </g>
+                    </g>
+                    <g id="RBC" transform="translate(60.230088, 0.000000)">
+                        <path d="M0,0 L45.539823,0 L45.539823,38.432634 C45.539823,38.432634 25.1263998,56.24764 0,38.432634 L0,0 Z" id="Rectangle-1-Copy" fill="#4689D7"></path>
+                        <ellipse id="Oval-1" fill="#FFE449" cx="28.2515569" cy="20.6410256" rx="8.85496559" ry="8.84615385"></ellipse>
+                    </g>
+                </g>
+            </g>
+        </g>
+    </g>
+</svg>
