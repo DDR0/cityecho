@@ -20,7 +20,7 @@ CSS_DEST = $(patsubst static_source/%.less,static/%.css,$(LESS_SRC))
 #Can't get --clean-css="--advanced--rounding-precision -1" working, less can't find the plugin.
 static/styles/%.css: static_source/styles/%.less static_source/styles/_*.less
 	lessc --strict-math=on --strict-units=on --source-map --source-map-rootpath="file://$(PWD)/static_source/styles/" $< $@
-	@-wget --quiet --method=POST --output-document=/dev/null localhost:8002/api/0.1/shouldReload
+	@-wget --quiet --method=POST --output-document=/dev/null localhost:8003/api/0.1/shouldReload
 css: $(CSS_DEST)
 
 ALL_HTML = $(wildcard static_source/*.html)
@@ -29,7 +29,7 @@ HTML_SRC = $(filter-out $(INTERNAL_HTML),$(ALL_HTML))
 HTML_DEST = $(patsubst static_source/%,static/%,$(HTML_SRC))
 static/%.html: static_source/%.html static_source/_*.html
 	cat $< | node compile_html.node.js $(RELEASE) > $@
-	@-wget --quiet --method=POST --output-document=/dev/null localhost:8002/api/0.1/shouldReload
+	@-wget --quiet --method=POST --output-document=/dev/null localhost:8003/api/0.1/shouldReload
 html: $(HTML_DEST)
 
 ALL_JS = $(shell find static_source/scripts/*.js static_source/scripts/**/*.js)
@@ -44,7 +44,7 @@ else
 	@#cp is ~75x faster than babel.
 	cp $< $@
 endif
-	@-wget --quiet --method=POST --output-document=/dev/null localhost:8002/api/0.1/shouldReload
+	@-wget --quiet --method=POST --output-document=/dev/null localhost:8003/api/0.1/shouldReload
 js: $(JS_DEST)
 
 #Compile jsx for React.
@@ -54,7 +54,7 @@ static/scripts/%.js: static_source/scripts/%.jsx
 	@mkdir -p $(@D)
 	babel $< --out-file $@ --presets react ${BABEL_OPTS}
 	replace  -s "../../" "file://$(PWD)/" -- $@.map
-	@-wget --quiet --method=POST --output-document=/dev/null localhost:8002/api/0.1/shouldReload
+	@-wget --quiet --method=POST --output-document=/dev/null localhost:8003/api/0.1/shouldReload
 jsx: $(JSX_DEST)
 
 
