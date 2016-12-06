@@ -41,7 +41,6 @@ DEV INSTALL NOTES:
 			- In an interactive session, configure as in the password notes of "ce mysql testing db users".
 		- In project ~, sudo ln -s $(pwd)/init/CityEcho.cnf /etc/mysql/conf.d/CityEcho.cnf
 	- install nodejs 5.2.0 #If not set up by gen_init.
-	> ln -s $(pwd)/static_source/scripts $(pwd)/static/scripts #If needed, link may be broken.
 - Make deps
 	> sudo apt-get install entr xclip #provides entr for make watch, xclip for make init's final stage
 	> npm install
