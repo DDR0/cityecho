@@ -20,6 +20,8 @@ read -p "Ensure any changes from Git to diafygi/letsencrypt-nosudo are legit, th
 echo -e "\x1b[39m"
 cd "../"
 
+read -p "When prompted, run the commands in letsencrypt-nosudo-files/. Press «enter» to continue."
+
 rm -rf letsencrypt-nosudo-files
 mkdir letsencrypt-nosudo-files
 cd letsencrypt-nosudo-files
