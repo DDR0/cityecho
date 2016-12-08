@@ -58,6 +58,7 @@ To launch a new server on Amazon:
 - 'launch more like this' from an existing server, or follow the notes in server b setup log.txt, aws section.
 - Fill in the advanced details → user data with the output from gen_init.sh. Start the server.
 - While that's starting, set the elastic ip address to the new server and remove the old server from ~/.ssh/known_hosts.
+- Wait for the startup script to finish. You'll see an empty file called ce_initial_install_successful appear if it worked.
 - After the new server has initialized and rebooted, run ./push_ce_data.sh.
 - Only now add the new server to the load balancer. Make sure it's status is "InService", and then remove the old server.
 - After a few seconds, shut down the old server. Keep one old server around in case the new one breaks. Keep in mind you may have to run patcher if you resurrect an old server.

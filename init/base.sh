@@ -6,10 +6,12 @@ echo
 
 echo "####### CE INSTALL SH START #######"
 ln --symbolic --force /var/log/cloud-init-output.log /home/admin #--force means we can run the script again if it bails without having to delete a lot of stuff.
+locale-gen en_CA.UTF-8
 echo
 
 
 
+#unattended-upgrades logs to /var/log/dpkg.log and /var/log/unattended-upgrades/
 echo "updating and installing apt packages"
 export DEBIAN_FRONTEND=noninteractive
 apt-get --assume-yes --quiet --option Dpkg::Options::="--force-confdef" \
@@ -18,7 +20,7 @@ apt-get --assume-yes --quiet --option Dpkg::Options::="--force-confdef" \
 	--option Dpkg::Options::="--force-confold" dist-upgrade
 apt-get --assume-yes --quiet --option Dpkg::Options::="--force-confdef" \
 	--option Dpkg::Options::="--force-confold" install \
-	fail2ban needrestart nginx mysql-client sudo vim rsync #ufw is not needed, amazon has security groups
+	fail2ban needrestart nginx mysql-client sudo vim rsync unattended-upgrades #ufw is not needed, amazon has security groups
 echo
 
 
