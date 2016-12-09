@@ -7,6 +7,8 @@ const conf = require('./data-server-config.js');
 const log = require('bunyan').createLogger(conf.bunyan); log.level('debug');
 const url = require('url');
 const http = require('http');
+const srv = http.createServer(respondToHttpRequest);
+const io = require('socket.io')(srv);
 const sql = require('mysql2');
 const Promise = require('bluebird'); Promise.config(conf.bluebird);
 const jwt = require('jsonwebtoken'); //Use signedToken.encode/decode instead of jwt directly. They have some additional asserts which make it harder to mess up auth.
@@ -278,8 +280,9 @@ function assert(statement, internalError, errorMessage) {
 
 
 //Set up the http interface for nginx.
-http.createServer(respondToHttpRequest).listen(conf.publicHttpPort);
-log.info({url:`http://localhost:${conf.publicHttpPort}`, version:conf.version}, 'CityEcho public API Started');
+srv.listen(conf.publicHttpPort);
+log.info({url:`http://localhost:${conf.publicHttpPort}`, version:conf.version}, 'CityEcho API Started');
+
 function respondToHttpRequest(req, res) {
 	const requestStartTime = process.hrtime();
 	const requestDuration = function () {
@@ -629,8 +632,7 @@ const actions = Object.freeze({
 	},
 	
 	shouldReload: conf.developmentMode ? {
-		GET: {authed:false, action:shouldPageReload},
-		POST: {authed:false, action:doPageReload},
+		POST: {authed:false, action:()=>(io.sockets.emit('dev-reload'),true)},
 	} : {},
 });
 if('toString' in actions) {
@@ -639,9 +641,18 @@ if('toString' in actions) {
 
 
 
-//SERVER CALLS
+
+
+
+
+//===============================//
+//    SERVER CALLS BEGIN HERE    //
+//===============================//
+
 //These take params (taken from the URL and body), and return promises of data from the database. Register with window.actions.
 //f(user-supplied-params, auth-token||{}) -> promise-of-data
+
+
 
 function getOpenListings(params) { return psrExec(`
 	SELECT 
@@ -1926,14 +1937,16 @@ function recordCSPReport(params) {
 
 
 
-let shouldReloadQueue = [];
-function shouldPageReload() {
-	return new Promise(resolve => shouldReloadQueue.push(resolve) );
-}
 
-// Create socket file
-function doPageReload() {
-	shouldReloadQueue.forEach(r=>r(true));
-	shouldReloadQueue = [];
-	return Promise.resolve(true);
-}
+
+
+//=====================================//
+//    WEBSOCKET HANDLERS BEGIN HERE    //
+//=====================================//
+
+io.on('connection', function (socket) {
+  socket.emit('news', { hello: 'world' });
+  socket.on('my other event', function (data) {
+    console.log(data);
+  });
+});

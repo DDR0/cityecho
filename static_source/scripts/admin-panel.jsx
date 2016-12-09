@@ -104,7 +104,7 @@ class NewsletterEmailSignups extends React.Component {
 		};
 		
 		this.refreshRecords();
-		setInterval(refreshRecords, 5*60*1000); //Poll every 5 minutes.
+		setInterval(this.refreshRecords, 5*60*1000); //Poll every 5 minutes.
 		document.addEventListener('ceGeneralUpdate', this.refreshRecords);
 	}
 	

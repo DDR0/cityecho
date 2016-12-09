@@ -14,6 +14,10 @@
 			? '<script src="/scripts/header-2.js"></script>'
 			: '<script src="/scripts/header.js"></script>'
 		}
+		${!(params||{}).io?'<!-- no io -->':'<script src="/socket.io/socket.io.js"></script>'}
+		
+		
+		
 		
 		<meta property="og:site_name" content="Cityecho" />
 		<meta property="og:type" content="website" />

@@ -6,13 +6,15 @@
     "aws-sdk": "~2.3.3",
     "bluebird": "~3.3.4",
     "bunyan": "~1.7.1",
+    "eslint": "^3.11.1",
     "jsonwebtoken": "~5.5.4",
     "mailgen": "^1.0.20",
     "moment": "^2.14.1",
     "mysql2": "~0.15.8",
     "node-quickbooks": "^2.0.8",
     "request": "^2.72.0",
-    "scrypt": "~5.4.1"
+    "scrypt": "~5.4.1",
+    "socket.io": "^1.7.1"
   },
   "scripts": {
     "test": "make"
@@ -80,6 +82,7 @@
     }
   },
   "devDependencies": {
+    "babel-eslint": "^7.1.1",
     "babel-plugin-minify-mangle-names": "0.0.4",
     "babel-plugin-tcomb": "^0.3.23",
     "babel-plugin-transform-class-properties": "^6.19.0",
@@ -89,6 +92,7 @@
     "babel-plugin-transform-react-constant-elements": "^6.9.1",
     "babel-preset-react": "^6.16.0",
     "eslint": "^3.10.2",
+    "eslint-plugin-flowtype": "^2.29.1",
     "eslint-plugin-react": "^6.7.1",
     "tcomb": "^3.2.15"
   }

@@ -10,7 +10,7 @@ server {
 	add_header X-Frame-Options SAMEORIGIN;
 	add_header X-Content-Type-Options nosniff;
 	add_header X-XSS-Protection "1; mode=block";
-	add_header Content-Security-Policy "default-src 'none'; script-src 'self' 'unsafe-eval' https://maps.googleapis.com https://www.google-analytics.com https://unpkg.com; connect-src 'self'; img-src 'self' data: https://s3-us-west-2.amazonaws.com https://placekitten.com https://csi.gstatic.com https://maps.googleapis.com https://maps.gstatic.com https://www.google.com/maps https://www.google-analytics.com https://stats.g.doubleclick.net/r; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; child-src 'none'; report-uri /api/0.1/cspReport";
+	add_header Content-Security-Policy "default-src 'none'; script-src 'self' 'unsafe-eval' https://maps.googleapis.com https://www.google-analytics.com https://unpkg.com; connect-src 'self' ws://cityecho.ca; img-src 'self' data: https://s3-us-west-2.amazonaws.com https://placekitten.com https://csi.gstatic.com https://maps.googleapis.com https://maps.gstatic.com https://www.google.com/maps https://www.google-analytics.com https://stats.g.doubleclick.net/r; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; child-src 'none'; report-uri /api/0.1/cspReport";
 	add_header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"; #enable hsts (one year duration); don't enable cert pinning because we don't have cert renewal working yet
 
 	
@@ -23,6 +23,20 @@ server {
 	
 	location /api/ {
 		proxy_pass http://localhost:8003;
+	}
+	
+	location /socket.io {
+		proxy_set_header X-Real-IP $remote_addr;
+		proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+		proxy_set_header Host $http_host;
+		proxy_set_header X-NginX-Proxy true;
+
+		proxy_pass http://localhost:8003;
+		proxy_redirect off;
+
+		proxy_http_version 1.1;
+		proxy_set_header Upgrade $http_upgrade;
+		proxy_set_header Connection "upgrade";
 	}
 	
 	#Allow us to serve the response required by letsencrypt.
