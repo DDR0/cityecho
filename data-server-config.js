@@ -30,6 +30,11 @@ conf.accessorDomainWhitelist = [
 	/^https?:\/\/www\.padmapper\.com/,
 ];
 
+conf.socketio = developmentMode ? {
+	transports: ['websocket']
+} : {
+};
+
 conf.bunyan = {
 	name: 'ce-api',
 	src: conf.developmentMode,

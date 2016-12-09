@@ -28,6 +28,7 @@ var ce = {
 		parseJsonOrElse: parseJsonOrElse,
 	},
 	store: {},
+	socket: window.io?window.io():null,
 	
 	//Debugging functions should be easily accessible.
 	dump: dump,
@@ -208,8 +209,12 @@ function getJsonPromise(verb, url, body) {
 				console.error('json error parse error', err);
 				return 'json error parse error';
 			}).then(function(msg) {
-				var responseError = new Error(msg || response.status);
+				var msgObj = {};
+				try { msgObj = JSON.parse(msg); } catch(e) {}
+				
+				var responseError = new Error(msgObj.reason || msg || response.status);
 				responseError.stack += callerErrorChain.stack.slice(5);
+				responseError.obj = msgObj;
 				
 				console.warn('error:', responseError.message, 'for', url, 'with', config); //The response error has almost no traceback information included in it, so we'll grab an error from earlier which has useful information. Throwing an error is async in chrome, so we'll report both errors together.
 				throw responseError;
@@ -513,6 +518,8 @@ function parseJsonOrElse(json, fallback) {
 				.set('my/login/name', response.name)
 				.set('my/login/authedUntil', Date.now() + 2*24*60*60*1000) //two days
 				.set('my/login/email', response.email);
+			ce.socket && ce.socket.disconnect();
+			ce.socket && ce.socket.connect({'forceNew': true });
 			document.dispatchEvent(new Event('ceGeneralUpdate'));
 		}
 		return response;
@@ -520,6 +527,8 @@ function parseJsonOrElse(json, fallback) {
 	
 	function storeLogout(response) {
 		localStorage.clear(); //get rid of potentially sensitive session data, takes with it the cache though. :(
+		ce.socket && ce.socket.disconnect();
+		ce.socket && ce.socket.connect({'forceNew': true });
 		document.dispatchEvent(new Event('ceGeneralUpdate'));
 		return response;
 	}

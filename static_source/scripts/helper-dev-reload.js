@@ -1,6 +1,6 @@
 /* eslint-env browser */
-/* global ce, io */
+/* global ce */
 "use strict";
 
-//Live reloading is not working today. >:(
-io().on('dev-reload', ce.bound(location, 'reload'));
+//Live reloading is not working today. >:( Also this script used to be a bit longer, but it got simpler when we added websockets.
+ce.socket.on('dev-reload', ce.bound(location, 'reload'));
