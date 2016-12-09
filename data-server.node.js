@@ -278,10 +278,8 @@ function assert(statement, internalError, errorMessage) {
 
 
 //Set up the http interface for nginx.
-const srv = http.createServer(respondToHttpRequest);
-srv.listen(conf.httpPort);
-log.info({url:`http://localhost:${conf.httpPort}`, version:conf.version}, 'CityEcho API Started');
-
+http.createServer(respondToHttpRequest).listen(conf.publicHttpPort);
+log.info({url:`http://localhost:${conf.publicHttpPort}`, version:conf.version}, 'CityEcho public API Started');
 function respondToHttpRequest(req, res) {
 	const requestStartTime = process.hrtime();
 	const requestDuration = function () {

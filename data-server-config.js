@@ -12,7 +12,8 @@ conf.version = '0.1';
 const developmentMode = !!((process.env.CE_ENV||'').indexOf('development')+1);
 conf.developmentMode = developmentMode;
 
-conf.httpPort = 8003;
+conf.publicHttpPort = 8003;
+conf.secretHttpPort = 8005; //used by test_init.frag.node.js
 conf.domain = developmentMode ? 'http://localhost:8002' : 'https://cityecho.ca';
 conf.accessorDomainWhitelist = [
 	/^https?:\/\/cityecho\.in/, 
@@ -31,6 +32,7 @@ conf.accessorDomainWhitelist = [
 
 conf.bunyan = {
 	name: 'ce-api',
+	src: conf.developmentMode,
 	serializers: {
 		err: bunyan.stdSerializers.err,
 		req: bunyan.stdSerializers.req,

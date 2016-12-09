@@ -132,6 +132,7 @@ input {
 	background-position: 50% (@circle-diameter/2);
 	margin: 1rem 0 1rem 0;
 	font-weight: @font-weight-heavy;
+	width: 100%;
 	
 	> label {
 		flex: 1;
@@ -187,11 +188,19 @@ input {
 	body[step="credit-card"] #rent-source {
 		display: none !important;
 	}
+	
+	#rent-destination, #rent-source, #credit-card {
+		.lock(width, 300px, 300px, 400px, 500px);
+	}
 }
 
 @media not all and (max-width: 500px) { //"all and" needed for not to have something to negate - if we use min-width instead of max-width, we have an overlap where neither option shows.
 	//desktop view
 	.mobile-only { display: none !important; }
+	
+	#rent-destination, #rent-source, #credit-card {
+		.lock(width, 600px, 600px, 800px, 1000px);
+	}
 }
 
 
@@ -326,3 +335,6 @@ input {
 	}
 }
 
+#rent-destination, #rent-source, #credit-card {
+	margin: 0 auto;
+}

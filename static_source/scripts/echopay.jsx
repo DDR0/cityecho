@@ -212,7 +212,7 @@ class Steps extends React.Component {
 	})
 	
 	createNewPayment = () => {
-		this.setState({ newPayment:this.createNewPayment() }); //TODO: Does running setState now overwrite the most recent history here?
+		this.setState({ newPayment:this.makeNewPaymentObject() }); //TODO: Does running setState now overwrite the most recent history here?
 		this.setPage('pitch');
 	}
 	
