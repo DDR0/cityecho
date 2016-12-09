@@ -3,6 +3,10 @@
 "use strict";
 ce.flags.pageHandlesLogout = true;
 
+ce.socket.on('connect', function() {
+	ce.socket.emit('subscribe', { group:'admin-panel' });
+});
+
 class RentopediaSearches extends React.Component {
 	constructor(props) {
 		super(props);
@@ -13,7 +17,11 @@ class RentopediaSearches extends React.Component {
 		};
 		
 		this.refreshRecords();
-		setInterval(this.refreshRecords, 5*60*1000); //Poll every 5 minutes.
+		ce.socket.on(this.props.wsEvent, data => this.setState({ 
+			records: [data].concat(this.state.records)
+				.reduce((a,b)=>(1+a.find(a=>a.user_id===b.user_id))?a:a.concat(b), []) //remove duplicate ids
+				.sort( (a,b)=>(a.creation_date<b.creation_date)*2-1 )
+		}));
 		document.addEventListener('ceGeneralUpdate', this.refreshRecords);
 	}
 	
@@ -21,9 +29,9 @@ class RentopediaSearches extends React.Component {
 		this.state.records.length === 0 || this.setState({records:[]});
 		return ce.base.getJsonPromise('get', this.props.apiEndpoint)
 			.then(records=>this.setState({ 
-				records:records
+				records: records
 					.sort( (a,b)=>(a.creation_date<b.creation_date)*2-1 ),
-				netError:'',
+				netError: '',
 			}))
 			.catch(err=>this.setState({ netError:err.message }));
 	}
@@ -56,8 +64,8 @@ class RentopediaSearches extends React.Component {
 							<td>{moment(record.creation_date).format('YYYY-MM-DD h:mm a')} <span className="note">({moment(record.creation_date).fromNow()})</span></td>
 							<td>{record.rent}</td>
 							<td>{record.address}</td>
-							<td>{record.location.y.toString(10).slice(0,6)}</td>
-							<td>{record.location.x.toString(10).slice(0,8)}</td>
+							<td>{record.location && record.location.y.toString(10).slice(0,6)}</td>
+							<td>{record.location && record.location.x.toString(10).slice(0,8)}</td>
 							<td>{record.bedrooms}</td>
 							<td>{record.full_bathrooms}</td>
 							<td>{record.half_bathrooms}</td>
@@ -73,6 +81,7 @@ class RentopediaSearches extends React.Component {
 
 RentopediaSearches.propTypes = {
 	apiEndpoint:React.PropTypes.string.isRequired,
+	wsEvent:React.PropTypes.string,
 };
 
 class NewsletterEmailSignups extends React.Component {
@@ -104,20 +113,36 @@ class NewsletterEmailSignups extends React.Component {
 		};
 		
 		this.refreshRecords();
-		setInterval(this.refreshRecords, 5*60*1000); //Poll every 5 minutes.
 		document.addEventListener('ceGeneralUpdate', this.refreshRecords);
+		ce.socket.on('newsletterEmailSignup', data => this.setState({ 
+			records: this.state.records
+				.concat(data)
+				.sort( (a,b)=>(a.creation_date<b.creation_date)*2-1 )
+		}));
 	}
 	
 	refreshRecords = ()=>{
 		this.state.records.length === 0 || this.setState({records:[]});
 		return ce.base.getJsonPromise('get', '/api/0.1/newsletterEmailSignups')
-			.then(records=>this.setState({ records:records, netError:'' }))
+			.then(records=>this.setState({ 
+				records: records
+					.sort( (a,b)=>(a.creation_date<b.creation_date)*2-1 ),
+				netError: '',
+			}))
 			.catch(err=>this.setState({ netError:err.message }));
 	}
 }
 
 DOMContentLoadedPromise.then( ()=>{
-	ReactDOM.render(<RentopediaSearches apiEndpoint="/api/0.1/rentopediaEmailSignups"/>, document.querySelector('#search-email-signups'));
-	ReactDOM.render(<RentopediaSearches apiEndpoint="/api/0.1/rentopediaPastSearches"/>, document.querySelector('#search-sessions'));
+	ReactDOM.render(<RentopediaSearches apiEndpoint="/api/0.1/rentopediaEmailSignups" wsEvent="rentopediaEmailSignup"/>, document.querySelector('#search-email-signups'));
+	ReactDOM.render(<RentopediaSearches apiEndpoint="/api/0.1/rentopediaPastSearches" wsEvent="rentopediaSearch"/>, document.querySelector('#search-sessions'));
 	ReactDOM.render(<NewsletterEmailSignups />, document.querySelector('#newsletter-email-signups'));
 });
+
+
+
+
+
+
+
+

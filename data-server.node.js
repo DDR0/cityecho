@@ -24,6 +24,8 @@ const QuickBooks = require('node-quickbooks');
 const request = require('request');
 const moment = require('moment');
 
+
+
 const dump = (tag,dat)=>dat?
 	(log.debug(tag,dat),dat):
 	(dat=tag,log.debug(dat),dat);
@@ -1609,7 +1611,18 @@ function saveSearchCriteriaForRentopedia(params) {
 			`, params);
 		}
 	})
-	.then(()=>({}));
+	.then(r=>{
+		if(!r.affectedRows) { return {}; }
+		
+		if(params.location) {
+			params.location.x = params.location.lng;
+			params.location.y = params.location.lat;
+		}
+		io.sockets.to('/admin/rentopedia-events')
+			.emit('rentopediaSearch', params);
+		
+		return {};
+	});
 }
 
 function getRentopediaPastSearches(_, auth) {
@@ -1625,12 +1638,12 @@ function getUserFromEmail(email) {
 	.then(r=>r[0]);
 }
 
-function registerAccountForRentopediaEmails(serachParameters) {
-	checkRequiredParamsExist(serachParameters, {
+function registerAccountForRentopediaEmails(searchParameters) {
+	checkRequiredParamsExist(searchParameters, {
 		user_id:true, email:true,
 		address:'defined', location:'defined', rent:'defined', bedrooms:'defined', full_bathrooms:'defined', half_bathrooms:'defined', furnishings:'defined', targeted_at:'defined',
 	});
-	const location = serachParameters.location || null;
+	const location = searchParameters.location || null;
 	assertLatLong(location);
 	
 	return pswExec(`
@@ -1640,9 +1653,17 @@ function registerAccountForRentopediaEmails(serachParameters) {
 		VALUES
 			(:user_id, :email, :rent, :address, :bedrooms, :full_bathrooms, :half_bathrooms, :furnishings, :targeted_at
 			${!location ? `` : `, ST_GeomFromText('POINT(${parseFloat(location.lng)} ${parseFloat(location.lat)})')`} );
-	`, serachParameters)
+	`, searchParameters)
 	.then(r=>{
 		if(!r.affectedRows) { throw new Error('database error: could not sign up for search'); }
+		
+		if(searchParameters.location) {
+			searchParameters.location.x = searchParameters.location.lng;
+			searchParameters.location.y = searchParameters.location.lat;
+		}
+		io.sockets.to('/admin/rentopedia-events')
+			.emit('rentopediaEmailSignup', searchParameters);
+		
 		return {};
 	});
 }
@@ -1804,6 +1825,8 @@ function registerNewsletterEmail(email) {
 	.then(r=>{
 		if(!r.affectedRows) { 
 			throw new Error('newsletter registration failed'); }
+		io.sockets.to('/admin/rentopedia-events')
+			.emit('newsletterEmailSignup', { email, creation_date:new Date() });
 		return {};
 	});
 }
@@ -1945,8 +1968,44 @@ function recordCSPReport(params) {
 //=====================================//
 
 io.on('connection', function (socket) {
-  socket.emit('news', { hello: 'world' });
-  socket.on('my other event', function (data) {
-    console.log(data);
-  });
+	const whenAuthed = new Promise(resolve=>{
+		const req = socket.request;
+		const _userToken = parseCookies(req.headers.cookie).authToken;
+		if(_userToken) {
+			const auth = signedToken.decode(_userToken);
+			auth.catch(()=>{});
+			auth.then(resolve);
+		}
+	});
+	
+	const whenAdmin = whenAuthed.then(auth => new Promise(resolve=>{
+		const admin = 1+conf.adminIds.indexOf(auth.id);
+		if(admin) { resolve(auth); }
+	}));
+	
+	socket.on('subscribe', params => {
+		checkRequiredParamsExist(params, { group:'str' });
+		whenAdmin.then(auth=>{
+			log.debug('joining', params.group);
+			if(params.group === 'admin-panel') {
+				socket.join('/admin/rentopedia-events');
+			}
+		});
+	});
+
+	socket.on('my other event', function (data) {
+		console.log(data);
+	});
 });
+
+
+
+//Test by sending a bunch of events to something.
+0&&setInterval(()=>{
+	const events = ['newsletterEmailSignup','rentopediaEmailSignup','rentopediaSearch'];
+	const rand = Math.random();
+	io.sockets.to('/admin/rentopedia-events').emit(events[rand*3|0], { 
+			user_id: rand.toString(32).slice(2,3),
+			email:`info+test${rand.toString(32).slice(2)}@cityecho.ca`,
+			creation_date:new Date() });
+}, 200);

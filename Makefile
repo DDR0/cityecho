@@ -88,21 +88,20 @@ server:
 
 #Watch existing files, running make when needed.
 watch:
-	+make -j || true;
-	ls $(ALL_LESS) | entr make -j css &
-	ls $(ALL_HTML) | entr make -j html &
-	ls $(ALL_JSX) | entr make -j jsx &
-	ls $(ALL_JS) | entr make -j js &
+	+ls $(ALL_LESS) | entr make -j css &
+	+ls $(ALL_HTML) | entr make -j html &
+	+ls $(ALL_JSX) | entr make -j jsx &
+	+ls $(ALL_JS) | entr make -j js &
 	sleep infinity
 
 
 #Watch existing files, running make when needed.
 watch-server:
 	node patcher.node.js || true;
-	ls $(ALL_LESS) | entr make -j css &
-	ls $(ALL_HTML) | entr make -j html &
-	ls $(ALL_JSX) | entr make -j jsx &
-	ls $(ALL_JS) | entr make -j js &
+	+ls $(ALL_LESS) | entr make -j css &
+	+ls $(ALL_HTML) | entr make -j html &
+	+ls $(ALL_JSX) | entr make -j jsx &
+	+ls $(ALL_JS) | entr make -j js &
 	find patches/*.+.js | entr node patcher.node.js & #Only watch positive patches so that if you save the negative patch first and then the positive they are both applied.
 	ls data-server.node.js data-server-config.js | entr -r node data-server.node.js | bunyan -o short &
 	sleep infinity

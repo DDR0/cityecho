@@ -10,7 +10,7 @@
 		<script src="/scripts/polyfills/fetch.js"></script>
 		<script src="/scripts/polyfills/Array.find.js"></script>
 		
-		${isRelease?'<!-- no io -->':'<script src="/socket.io/socket.io.js"></script>'}
+		${isRelease&&!(params||{}).io?'<!-- no io -->':'<script src="/socket.io/socket.io.js"></script>'}
 		<script src="/scripts/base.js"></script>
 		${isRelease?'<!-- no dhr -->':'<script src="/scripts/helper-dev-reload.js"></script>'}
 		${(params||{}).headerVersion === 2
