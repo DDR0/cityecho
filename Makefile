@@ -20,7 +20,8 @@ CSS_DEST = $(patsubst static_source/%.less,static/%.css,$(LESS_SRC))
 #Can't get --clean-css="--advanced--rounding-precision -1" working, less can't find the plugin.
 static/styles/%.css: static_source/styles/%.less static_source/styles/_*.less
 	lessc --strict-math=on --strict-units=on --source-map --source-map-rootpath="file://$(PWD)/static_source/styles/" $< $@
-	@-curl -X POST localhost:8003/api/0.1/shouldReload >>/dev/null 2>&1 || true
+	@-curl --max-time 1 -X POST 127.000.000.001:8003/api/0.1/shouldReload >>/dev/null 2>&1 || true #trigger local watcher
+	@-curl --max-time 1 -X POST 192.168.056.101:8003/api/0.1/shouldReload >>/dev/null 2>&1 || true #trigger vm watcher, if it's on :101.
 css: $(CSS_DEST)
 
 ALL_HTML = $(wildcard static_source/*.html)
@@ -29,7 +30,8 @@ HTML_SRC = $(filter-out $(INTERNAL_HTML),$(ALL_HTML))
 HTML_DEST = $(patsubst static_source/%,static/%,$(HTML_SRC))
 static/%.html: static_source/%.html static_source/_*.html
 	cat $< | node compile_html.node.js $(RELEASE) > $@
-	@-curl -X POST localhost:8003/api/0.1/shouldReload >>/dev/null 2>&1 || true
+	@-curl --max-time 1 -X POST 127.000.000.001:8003/api/0.1/shouldReload >>/dev/null 2>&1 || true
+	@-curl --max-time 1 -X POST 192.168.056.101:8003/api/0.1/shouldReload >>/dev/null 2>&1 || true
 html: $(HTML_DEST)
 
 ALL_JS = $(shell find static_source/scripts/*.js static_source/scripts/**/*.js)
@@ -44,7 +46,8 @@ else
 	@#cp is ~75x faster than babel.
 	cp $< $@
 endif
-	@-curl -X POST localhost:8003/api/0.1/shouldReload >>/dev/null 2>&1 || true
+	@-curl --max-time 1 -X POST 127.000.000.001:8003/api/0.1/shouldReload >>/dev/null 2>&1 || true
+	@-curl --max-time 1 -X POST 192.168.056.101:8003/api/0.1/shouldReload >>/dev/null 2>&1 || true
 js: $(JS_DEST)
 
 #Compile jsx for React.
@@ -54,7 +57,8 @@ static/scripts/%.js: static_source/scripts/%.jsx
 	@mkdir -p $(@D)
 	babel $< --out-file $@ --presets react ${BABEL_OPTS}
 	perl -pi.bak -e 's|\Q../../\E|file://$(PWD)/|g' $@.map && rm $@.map.bak
-	@-curl -X POST localhost:8003/api/0.1/shouldReload >>/dev/null 2>&1 || true
+	@-curl --max-time 1 -X POST 127.000.000.001:8003/api/0.1/shouldReload >>/dev/null 2>&1 || true
+	@-curl --max-time 1 -X POST 192.168.056.101:8003/api/0.1/shouldReload >>/dev/null 2>&1 || true
 jsx: $(JSX_DEST)
 
 
@@ -84,7 +88,7 @@ server:
 
 #Watch existing files, running make when needed.
 watch:
-	make -j || true;
+	+make -j || true;
 	ls $(ALL_LESS) | entr make -j css &
 	ls $(ALL_HTML) | entr make -j html &
 	ls $(ALL_JSX) | entr make -j jsx &
@@ -94,7 +98,6 @@ watch:
 
 #Watch existing files, running make when needed.
 watch-server:
-	make -j || true;
 	node patcher.node.js || true;
 	ls $(ALL_LESS) | entr make -j css &
 	ls $(ALL_HTML) | entr make -j html &
