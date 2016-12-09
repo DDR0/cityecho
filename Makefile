@@ -68,7 +68,7 @@ all: css jsx js html
 release_version: clean
 	+make -j RELEASE=yes
 
-development_version: clean
+dev_version: clean
 	+make -j RELEASE=no
 
 clean:
