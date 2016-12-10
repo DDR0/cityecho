@@ -1983,6 +1983,18 @@ io.on('connection', function (socket) {
 		if(admin) { resolve(auth); }
 	}));
 	
+	
+	
+	// Debug pings for back-door.js.
+	//const socketPinger = setInterval(()=>{
+	//	socket.emit('!');
+	//}, 2*60*1000);
+	//socket.on('disconnect', function() {
+	//	clearInterval(socketPinger);
+	//});
+	
+	
+	
 	socket.on('subscribe', params => {
 		checkRequiredParamsExist(params, { group:'str' });
 		whenAdmin.then(auth=>{
@@ -1991,10 +2003,6 @@ io.on('connection', function (socket) {
 				socket.join('/admin/rentopedia-events');
 			}
 		});
-	});
-
-	socket.on('my other event', function (data) {
-		console.log(data);
 	});
 });
 

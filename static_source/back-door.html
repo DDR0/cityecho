@@ -1,9 +1,13 @@
 <!doctype html>
 <html>
 	<head>
-${file('_head_fields.html')}
+${file('_head_fields.html', { io:1 })}
 		<title>Back Door - Cityecho Demo</title>
 		<link rel="stylesheet" type="text/css" href="/styles/back-door.css">
+		
+		<script src="/scripts/libraries/moment.2.11.2.js"></script>
+		<script src="/scripts/libraries/pikaday.0a654ac2f282fac11f66b4f380fe1d0468312f7e.js"></script>
+		<script defer src="/scripts/back-door.js"></script>
 	</head>
 	<body>
 ${file('_header.html')}
@@ -26,9 +30,15 @@ ${file('_header.html')}
 			<p>Tested with Chrome and Firefox, on phone, tablet, and PC.</p>
 		</div>
 		
+		<hr>
+		
 		<div id="test1">css lock test</div>
 		<div id="test2">css lock test</div>
 		<div id="test3">css lock test</div>
 		<div id="test4">css lock test</div>
+		
+		<hr>
+		
+		<div id="pingtest">0</div>
 	</body>
 </html>
