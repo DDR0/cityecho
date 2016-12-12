@@ -1972,9 +1972,10 @@ io.on('connection', function (socket) {
 		const req = socket.request;
 		const _userToken = parseCookies(req.headers.cookie).authToken;
 		if(_userToken) {
-			const auth = signedToken.decode(_userToken);
-			auth.catch(()=>{});
-			auth.then(resolve);
+			signedToken
+				.decode(_userToken)
+				.then(resolve)
+				.catch(()=>{});
 		}
 	});
 	
@@ -1998,7 +1999,7 @@ io.on('connection', function (socket) {
 	socket.on('subscribe', params => {
 		checkRequiredParamsExist(params, { group:'str' });
 		whenAdmin.then(auth=>{
-			log.debug('joining', params.group);
+			log.debug('joining authed', params.group);
 			if(params.group === 'admin-panel') {
 				socket.join('/admin/rentopedia-events');
 			}
@@ -2008,7 +2009,7 @@ io.on('connection', function (socket) {
 
 
 
-//Test by sending a bunch of events to something.
+//Test admin panel events by sending a bunch of fake events to it.
 0&&setInterval(()=>{
 	const events = ['newsletterEmailSignup','rentopediaEmailSignup','rentopediaSearch'];
 	const rand = Math.random();
@@ -2016,4 +2017,4 @@ io.on('connection', function (socket) {
 			user_id: rand.toString(32).slice(2,3),
 			email:`info+test${rand.toString(32).slice(2)}@cityecho.ca`,
 			creation_date:new Date() });
-}, 200);
+}, 2000);
