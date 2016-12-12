@@ -3,9 +3,8 @@
 "use strict";
 ce.flags.pageHandlesLogout = true;
 
-ce.socket.on('connect', function() {
-	ce.socket.emit('subscribe', { group:'admin-panel' });
-});
+const joinAdminPanel = () => ce.socket.emit('subscribe', { group:'admin-panel' });
+joinAdminPanel(); ce.socket.on('connect', joinAdminPanel);
 
 class RentopediaSearches extends React.Component {
 	constructor(props) {
@@ -17,12 +16,25 @@ class RentopediaSearches extends React.Component {
 		};
 		
 		this.refreshRecords();
+		document.addEventListener('ceGeneralUpdate', this.refreshRecords);
 		ce.socket.on(this.props.wsEvent, data => this.setState({ 
 			records: [data].concat(this.state.records)
 				.reduce((a,b)=>(1+a.find(a=>a.user_id===b.user_id))?a:a.concat(b), []) //remove duplicate ids
 				.sort( (a,b)=>(a.creation_date<b.creation_date)*2-1 )
 		}));
-		document.addEventListener('ceGeneralUpdate', this.refreshRecords);
+		ce.socket.on(this.props.wsEvent, data => 
+			(ce.store.get('adminPanel/showNotifications')
+			&& window.Notification
+			&& Notification.requestPermission() 
+			|| {then:()=>{}}
+			).then(status=>{
+				var notification = new Notification(this.props.notificationTitle, {
+					body: this.props.notificationText,
+					icon: '/images/temp-icon-black.svg',
+				});
+				setTimeout(ce.bound(notification, 'close'), 2000);
+				notification.addEventListener('click', evt=>evt.target.close());
+			}));
 	}
 	
 	refreshRecords = ()=>{
@@ -82,6 +94,8 @@ class RentopediaSearches extends React.Component {
 RentopediaSearches.propTypes = {
 	apiEndpoint:React.PropTypes.string.isRequired,
 	wsEvent:React.PropTypes.string,
+	notificationTitle:React.PropTypes.string.isRequired,
+	notificationText:React.PropTypes.string.isRequired,
 };
 
 class NewsletterEmailSignups extends React.Component {
@@ -119,6 +133,19 @@ class NewsletterEmailSignups extends React.Component {
 				.concat(data)
 				.sort( (a,b)=>(a.creation_date<b.creation_date)*2-1 )
 		}));
+		ce.socket.on('newsletterEmailSignup', data => 
+			(ce.store.get('adminPanel/showNotifications')
+			&& window.Notification
+			&& Notification.requestPermission() 
+			|| {then:()=>{}}
+			).then(status=>{
+				var notification = new Notification("Newsletter Signup", {
+					body: "Someone signed up for the Cityecho newsletter.",
+					icon: '/images/temp-icon-black.svg',
+				});
+				setTimeout(ce.bound(notification, 'close'), 2000);
+				notification.addEventListener('click', evt=>evt.target.close());
+			}));
 	}
 	
 	refreshRecords = ()=>{
@@ -133,16 +160,49 @@ class NewsletterEmailSignups extends React.Component {
 	}
 }
 
-DOMContentLoadedPromise.then( ()=>{
-	ReactDOM.render(<RentopediaSearches apiEndpoint="/api/0.1/rentopediaEmailSignups" wsEvent="rentopediaEmailSignup"/>, document.querySelector('#search-email-signups'));
-	ReactDOM.render(<RentopediaSearches apiEndpoint="/api/0.1/rentopediaPastSearches" wsEvent="rentopediaSearch"/>, document.querySelector('#search-sessions'));
-	ReactDOM.render(<NewsletterEmailSignups />, document.querySelector('#newsletter-email-signups'));
+DOMContentLoadedPromise.then(()=>{
+	ReactDOM.render(<RentopediaSearches 
+		apiEndpoint="/api/0.1/rentopediaEmailSignups" 
+		wsEvent="rentopediaEmailSignup"
+		notificationTitle="Email Signup"
+		notificationText="Someone signed up for search updates."
+	/>, document.querySelector('#search-email-signups'));
+	ReactDOM.render(<RentopediaSearches 
+		apiEndpoint="/api/0.1/rentopediaPastSearches" 
+		wsEvent="rentopediaSearch"
+		notificationTitle="Rentopedia Search"
+		notificationText="A search criteria was changed on Rentopedia."
+	/>, document.querySelector('#search-sessions'));
+	ReactDOM.render(<NewsletterEmailSignups 
+	/>, document.querySelector('#newsletter-email-signups'));
 });
 
 
 
 
 
-
-
-
+DOMContentLoadedPromise.then(()=>{
+	ce.store.get('adminPanel/showNotifications') 
+		&& document.querySelector('#notifications-status').setAttribute('is', 'enabled');
+	
+	document.querySelector('#enable-notifications').addEventListener('click', ()=>{
+		Notification.requestPermission().then(status=>{
+			if(status !== 'granted') { return console.log('notifications not granted by user'); }
+			
+			var notification = new Notification("Notifications Enabled", {
+				body: "As long as the admin panel is loaded, events will pop up here as they happen.",
+				icon: '/images/temp-icon-black.svg',
+			});
+			setTimeout(ce.bound(notification, 'close'), 10000);
+			notification.addEventListener('click', evt=>evt.target.close());
+			
+			ce.store.set('adminPanel/showNotifications', true);
+			document.querySelector('#notifications-status').setAttribute('is', 'enabled');
+		});
+	});
+	
+	document.querySelector('#disable-notifications').addEventListener('click', ()=>{
+		ce.store.set('adminPanel/showNotifications', false);
+		document.querySelector('#notifications-status').setAttribute('is', 'disabled');
+	});
+});

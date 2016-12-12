@@ -9,15 +9,25 @@ ${file('_include_react.html')}
 		<link rel="stylesheet" type="text/css" href="/styles/admin-panel.css">
 		<script src="/scripts/admin-panel.js"></script>
 	</head>
+	
 	<body>
 ${file('_header.html')}
 		<h1>Admin Panel</h1>
+		
+		<div id="notifications-status" is="disabled">
+			<button id="enable-notifications">Enable Notifications</button>
+			<button id="disable-notifications">Disable Notifications</button>
+		</div>
+		
 		<h2>Rentopedia Email Signups.csv</h2>
 		<div class="data-table" id="search-email-signups"></div>
+		
 		<h2>Rentopedia Session Searches.csv</h2>
 		<div class="data-table" id="search-sessions"></div>
+		
 		<h2>Newsletter Email Signups.csv</h2>
 		<div class="data-table" id="newsletter-email-signups"></div>
+		
 		<span>&zwj;</span> <!-- Select table when mouse dragged to bottom. -->
 	</body>
 </html>
