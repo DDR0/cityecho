@@ -58,20 +58,24 @@ conf.db = {
 	name: 'CityEcho',
 	development: {
 		user: 'ce-setup-script',
-		password:'cKGOaaDh69uYURp4aYsmNDbpcbxVgl',
+		password: 'cKGOaaDh69uYURp4aYsmNDbpcbxVgl',
+		charset: 'utf8mb4_unicode_ci',  //my.cnf doesn't seem to affect this on Ubuntu.
 	},
 	localReader: { 
 		user:'ce-api-reader', 
-		password:'uOk7RHfYzonYnf1tuENuXKgajzJieX' 
+		password: 'uOk7RHfYzonYnf1tuENuXKgajzJieX',
+		charset: 'utf8mb4_unicode_ci', 
 	},
 	localWriter: { 
 		user:'ce-api-writer', 
-		password:'hiKB-vx2SDAuN7K--s_Sl6P4QW5m7A' 
+		password: 'hiKB-vx2SDAuN7K--s_Sl6P4QW5m7A',
+		charset: 'utf8mb4_unicode_ci', 
 	},
 	remote: {
 		user: 'super',
 		password: 'JwsvITBoH3JClaILDlzIomw8MqhfSE',
 		host: 'cityecho2.cxv7uvqo0pde.us-west-2.rds.amazonaws.com',
+		charset: 'utf8mb4_unicode_ci', 
 	}
 };
 
