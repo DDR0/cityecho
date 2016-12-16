@@ -2,26 +2,37 @@
 		<!-- <meta name="viewport" content="width=600, minimum-scale=0.5, initial-scale=0.5"> --> <!-- This screws up media query math, as it's applied post-scale. -->
 		<meta name="viewport" content="width=device-width, initial-scale=1">
 		<meta http-equiv="X-UA-Compatible" content="IE=Edge"> <!-- Fix map markers not showing up on IE. -->
+		
+		<meta property="og:site_name" content="Cityecho" />
+		<meta property="og:type" content="website" />
+		<meta property="og:locale" content="en_GB" />
+		<meta property="fb:app_id" content="162143217527798" />
+		
+		
+		
 		<link rel="stylesheet" type="text/css" href="/styles/yui-reset.css">
 		
+		
+		
 		<script src="https://www.google-analytics.com/analytics.js"></script>
+		
+		${isRelease
+			?'<script src="https://unpkg.com/react@15.3.2/dist/react.min.js" integrity="sha256-cLWs9L+cjZg8CjGHMpJqUgKKouPlmoMP/0wIdPtaPGs=" crossorigin="anonymous"></script>'
+			:'<script src="/scripts/libraries/react.15.3.2.js"></script>'
+		}
+		${isRelease
+			?'<script src="https://unpkg.com/react-dom@15.3.2/dist/react-dom.min.js" integrity="sha256-JIW8lNqN2EtqC6ggNZYnAdKMJXRQfkPMvdRt+b0/Jxc=" crossorigin="anonymous"></script>'
+			:'<script src="/scripts/libraries/react-dom.15.3.2.js"></script>'
+		}
 		
 		<script src="/scripts/polyfills/promise.js"></script>
 		<script src="/scripts/polyfills/fetch.js"></script>
 		<script src="/scripts/polyfills/Array.find.js"></script>
 		
-		${isRelease&&!(params||{}).io?'<!-- no io -->':'<script src="/socket.io/socket.io.js"></script>'}
+		<script src="/socket.io/socket.io.js"></script>
 		<script src="/scripts/base.js"></script>
 		${isRelease?'<!-- no dhr -->':'<script src="/scripts/helper-dev-reload.js"></script>'}
 		${(params||{}).headerVersion === 2
 			? '<script src="/scripts/header-2.js"></script>'
 			: '<script src="/scripts/header.js"></script>'
 		}
-		
-		
-		
-		
-		<meta property="og:site_name" content="Cityecho" />
-		<meta property="og:type" content="website" />
-		<meta property="og:locale" content="en_GB" />
-		<meta property="fb:app_id" content="162143217527798" />
