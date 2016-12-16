@@ -392,7 +392,7 @@ class Pitch extends React.Component {
 			<div className="hr"></div>
 			<div className="about-copy">
 				<h2>pay rent online, easily!</h2>
-				<p className="blurb"><h5>pay rent with any credit card, <strong>collect your points/miles/cashback</strong>, and we'll mail that cheque your landlord loves so much.</h5></p>
+				<p className="blurb">pay rent with any credit card, <strong>collect your points/miles/cashback</strong>, and we'll mail that cheque your landlord loves so much.</p>
 				<p className="bullet-point"><img src="images/check.svg"/> powered by Canadian banks and credit card processors</p>{/*Can't use an actual <ul> here because it doesn't wrap around bank icons.*/}
 				<div className="bank-icons"><img src="/images/bank-logos.svg"/></div>
 				<p className="bullet-point"><img src="images/check.svg"/> your landlord doesn't have to use echopay</p>

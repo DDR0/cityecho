@@ -1,5 +1,9 @@
 @import "_base";
-@import "_header";
+@import "_header-2"; .header-bar(lightgrey);
+
+html {
+	background-color: lightgrey;
+}
 
 td, th { 
     padding: 2px 4px;
@@ -9,13 +13,13 @@ th {
 	border-bottom: 1px solid rgba(0,0,0, 0.1);
 }
 
-h1 {
+body > h1 {
 	font-size: 1.5em;
 	font-weight: bold;
 	margin: 0.5rem 1rem;
 }
 
-h2 {
+body > h2 {
 	font-weight: bold;
 	padding: 0.25rem 1rem;
 }
