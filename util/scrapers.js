@@ -6,7 +6,7 @@
 // @author       DDR
 // @match        http://24.86.8.8:8002/*
 // @match        https://renthello.com/*
-// @match        http://*.craigslist.ca/*
+// @match        https://*.craigslist.ca/*
 // @grant        none
 // @run-at       document-idle
 // ==/UserScript==
@@ -65,7 +65,7 @@ function rentHelloSetup() {
 
 function craigslistIndexSetup() {
 	//Reset the search by going back to the start page.
-	if(location.href === 'http://vancouver.craigslist.ca/search/apa' || location.href === 'http://vancouver.craigslist.ca/search/van/apa') { 
+	if(location.href === 'https://vancouver.craigslist.ca/search/apa' || location.href === 'https://vancouver.craigslist.ca/search/van/apa') { 
 		console.log('starting new craigslist scraping session');
 		sessionStorage.clear();
 	}
