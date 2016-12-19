@@ -1,3 +1,4 @@
+#cloud-boothook
 #!/bin/bash
 #output in /var/log/cloud*
 set -eu         #errors (non-zero returns) are fatal, non-existing env vars are fatal. (Use ||: 'or true' to work around this if needed.) 
@@ -5,7 +6,7 @@ set -o pipefail #misspelled commands before pipe are fatal
 echo
 
 echo "####### CE INSTALL SH START #######"
-ln --symbolic --force /var/log/cloud-init-output.log /home/admin #--force means we can run the script again if it bails without having to delete a lot of stuff.
+ln --symbolic --force /var/log/cloud-init-output.log /home/ubuntu #--force means we can run the script again if it bails without having to delete a lot of stuff.
 locale-gen en_CA.UTF-8
 echo
 
@@ -42,35 +43,35 @@ cd /var/www
 rm -rf html
 mkdir --parents ce_static #--parents means mkdir doesn't bail if the directory exists, so we can run the script again if it bails without having to delete a lot of stuff.
 chown www-data:www-data ce_static
-chmod g+w ce_static #Let admin write to the static file directory.
+chmod g+w ce_static #Let ubuntu write to the static file directory.
 
 touch ssl-certificate-acme-challenge-response.txt #For ssl challenge response.
 chown www-data:www-data ssl-certificate-acme-challenge-response.txt
 chmod g+w ssl-certificate-acme-challenge-response.txt
 
-cd /home/admin
+cd /home/ubuntu
 mkdir --parents cityecho
-chown admin:admin cityecho
+chown ubuntu:ubuntu cityecho
 ln --symbolic --force /var/www/ce_static/ cityecho/static
 chown --no-dereference www-data:www-data cityecho/static
 
-mkdir cityecho/.image_cache #This is used as a temporary storage for pictures, before being uploaded to S3. (On the local machine, no upload occurs so the images stay in this folder.)
+mkdir --parents cityecho/.image_cache #This is used as a temporary storage for pictures, before being uploaded to S3. (On the local machine, no upload occurs so the images stay in this folder.)
 chown www-data:www-data cityecho/.image_cache
 
 ln --symbolic --force /var/www/ssl-certificate-acme-challenge-response.txt . #The first arg must be fully qualified, creates a link to self otherwise.
 chown --no-dereference www-data:www-data ssl-certificate-acme-challenge-response.txt
-chmod g+w ssl-certificate-acme-challenge-response.txt #Let admin write to the static file directory.
+chmod g+w ssl-certificate-acme-challenge-response.txt #Let ubuntu write to the static file directory.
 echo
 
 
 
 echo "setting up permissions"
-usermod --append --groups www-data admin
+usermod --append --groups www-data ubuntu
 echo
 
 
 echo "configuring aws"
-mkdir .aws
+mkdir --parents .aws
 echo CE_INCLUDE_AWS_CONFIG_B64 | base64 -d > .aws/config
 echo
 
@@ -95,7 +96,7 @@ echo
 
 
 echo "installing npm packages"
-cd /home/admin/cityecho
+cd /home/ubuntu/cityecho
 npm install -g node-gyp bunyan #For NodeJS' scrypt.
 echo CE_INCLUDE_PACKAGE_JSON_B64 | base64 -d > package.json
 npm install --only=production
@@ -103,11 +104,11 @@ echo
 
 
 
-touch /home/admin/ce_initial_install_successful
+touch /home/ubuntu/ce_initial_install_successful
 echo "Install successful. The system will now restart." #Use the recently-updated kernel.
 echo "Manual tasks (can performed by push_ce_data.sh):"
 echo "- add the cityecho files in ~/cityecho"
 echo "> systemctl enable ce-api && systemctl start ce-api" #logs at journalctl --follow -u ce-api
 echo "####### CE INSTALL SH END #######"
 echo
-shutdown -r -t 5 now #Send the signal in 5 seconds, but schedule it now… or something like that. This call may not be reentrant.
+shutdown -r now

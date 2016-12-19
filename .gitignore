@@ -7,6 +7,7 @@ Desktop.ini
 Thumbs.db
 .Spotlight-V100
 .Trashes
+*.bak
 
 #Ignore node_modules, we can reinstall them with npm init.
 node_modules

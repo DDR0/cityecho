@@ -76,3 +76,8 @@ Tech Notes:
 - The IP to allow someone to ssh to the site is on aws → ec2 → security groups -> ssh, http, https -> inbound.
 - The IP to allow dev access to the google apis is on their dev console.
 - MS office generated HTML is not compiled, merely passed through the HTML compiler based on it's namespace.
+
+MySQL Workbench:
+- SET NAMES 'utf8mb4'; #to allow astral plane unicode characters such as emojis. (This is done automatically by the nodejs server, but must be performed manually when using Workbench.)
+	- insert into chats (chat_id, created_by, topic) values ('foo6', '9jkufp3q65di56uxzm0o', "topic 0 🍬"); #🍬, mb4 unicode!
+- SET SQL_SAFE_UPDATES = 0; #Fixes "Error Code: 1175. You are using safe update mode and you tried to update a table without a WHERE that uses a KEY column To disable safe mode, toggle the option in Preferences -> SQL Editor and reconnect."

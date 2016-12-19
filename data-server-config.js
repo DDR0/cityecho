@@ -85,7 +85,7 @@ conf.scrypt = {};
 conf.scrypt.executionTime = 0.10;
 conf.scrypt.paramsObj = scrypt.paramsSync(conf.scrypt.executionTime);
 
-conf.awsConfigPath = '/home/admin/.aws/config';
+conf.awsConfigPath = '/home/ubuntu/.aws/config';
 
 conf.mailgen = {
 	theme: 'default',

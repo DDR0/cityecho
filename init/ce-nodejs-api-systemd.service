@@ -3,8 +3,8 @@ Description=CityEcho API Service
 After=network.target
 
 [Service]
-WorkingDirectory=/home/admin/cityecho/
-ExecStart=/home/admin/cityecho/data-server.node.js.sh
+WorkingDirectory=/home/ubuntu/cityecho/
+ExecStart=/home/ubuntu/cityecho/data-server.node.js.sh
 Restart=always
 User=www-data
 Group=www-data
