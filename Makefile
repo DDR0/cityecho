@@ -7,10 +7,15 @@ RELEASE?=no
 
 #IE11 doesn't support arrow functions, hence transform-es2015-arrow-functions.
 #Later --plugins override earlier --plugins.
-BABEL_OPTS = --source-maps            --plugins transform-es2015-arrow-functions,transform-class-properties,transform-es2015-classes,tcomb
+BABEL_OPTS = --source-maps             --plugins transform-es2015-arrow-functions,transform-class-properties,transform-es2015-classes,tcomb
 ifneq ($(RELEASE), no)
-BABEL_OPTS+= --minified --no-comments --plugins transform-es2015-arrow-functions,transform-class-properties,transform-es2015-classes,tcomb,minify-mangle-names,transform-merge-sibling-variables
+BABEL_OPTS += --minified --no-comments --plugins transform-es2015-arrow-functions,transform-class-properties,transform-es2015-classes,tcomb,minify-mangle-names,transform-merge-sibling-variables
 #DDR 2016-12-02: Removed the transform-react-constant-elements plugin as it broke on echopay.jsx.
+endif
+
+LESSC_OPTS = --strict-math=on --strict-units=on --source-map --source-map-rootpath="file://$(PWD)/static_source/styles/"
+ifneq ($(RELEASE), no)
+LESSC_OPTS += --plugin=less-plugin-clean-css
 endif
 
 ALL_LESS = $(wildcard static_source/styles/*.less)
@@ -19,7 +24,7 @@ LESS_SRC = $(filter-out $(INTERNAL_LESS),$(ALL_LESS))
 CSS_DEST = $(patsubst static_source/%.less,static/%.css,$(LESS_SRC))
 #Can't get --clean-css="--advanced--rounding-precision -1" working, less can't find the plugin.
 static/styles/%.css: static_source/styles/%.less static_source/styles/_*.less
-	lessc --strict-math=on --strict-units=on --source-map --source-map-rootpath="file://$(PWD)/static_source/styles/" $< $@
+	lessc ${LESSC_OPTS} $< $@
 	@-curl --max-time 1 -X POST 127.000.000.001:8003/api/0.1/shouldReload >>/dev/null 2>&1 || true #trigger local watcher
 	@-curl --max-time 1 -X POST 192.168.056.101:8003/api/0.1/shouldReload >>/dev/null 2>&1 || true #trigger vm watcher, if it's on :101.
 css: $(CSS_DEST)

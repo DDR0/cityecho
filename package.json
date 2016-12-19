@@ -94,6 +94,7 @@
     "eslint": "^3.10.2",
     "eslint-plugin-flowtype": "^2.29.1",
     "eslint-plugin-react": "^6.7.1",
+    "less-plugin-clean-css": "^1.5.1",
     "tcomb": "^3.2.15"
   }
 }
