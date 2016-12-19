@@ -14,6 +14,13 @@ ssh ce1 'cd cityecho && nodejs patcher.node.js --no-rewind && cd ../ \
 echo "(re)started api"
 echo
 
+echo -n "sending ssl keys…"
+rsync --checksum --ignore-times --update \
+	ssl/domain.*.key ssl/signed.*.chained.crt \
+	ce1:~/cityecho/ssl/
+echo " done"
+echo
+
 echo "sending static website assets"
 #Transfer over the static assets. Exclude the static/images/uploaded folder, it's a hack for not uploading uploaded images to aws.
 rsync --checksum --ignore-times --info=progress2 --copy-links --update --delete --recursive static/ ce1:~/cityecho/static/ --exclude images/image_cache

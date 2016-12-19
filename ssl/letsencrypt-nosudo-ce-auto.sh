@@ -42,6 +42,9 @@ cd letsencrypt-nosudo-files
 	mv domain.key domain.ca.key
 	rm user.key
 	
+	cp signed.ca.crt signed.ca.chained.crt
+	cat ../intermediate.txt >> signed.ca.chained.crt
+	
 	#ce.in is currently not SSL-enabled
 	# echo -e "\x1b[94m\n\n\n(KEY 2/2) LINKED USER.KEY TO CE-KEY, YOUR PRIVATE KEY. (YOU MAY RUN THE PROMPTED COMMANDS UNMODIFIED.)\x1b[39m"
 	# echo -e "\x1b[94mSTEP 4: PLACE THE RESPONSE PAYLOAD (THE CONTENTS OF r.wfile.write(…)) IN ssl-certificate-acme-challenge-response.txt ON THE SERVER. I.E.; DON'T ACTUALLY RUN THE PYTHON COMMAND.\x1b[39m"
@@ -50,8 +53,14 @@ cd letsencrypt-nosudo-files
 	# rm user.key
 	
 cd "../"
+
+cp letsencrypt-nosudo-files/domain.*.key .
+cp letsencrypt-nosudo-files/signed.*.chained.crt .
+
 echo
-echo -e "\x1b[94mFor AWS ELB, your private key is letsencrypt-nosudo-files/domain.*.key.\x1b[39m"
-echo -e "\x1b[94mFor AWS ELB, your public key certificate is letsencrypt-nosudo-files/signed.*.crt.\x1b[39m"
-echo -e "\x1b[94mFor AWS ELB, the certificate chain is intermediate.txt.\x1b[39m"
-eval $EDITOR letsencrypt-nosudo-files/domain.*.key letsencrypt-nosudo-files/signed.*.crt intermediate.txt
+echo -e "\x1b[94mYou can now run, in ../, ./push_ce_data.sh.\x1b[39m"
+
+#echo -e "\x1b[94mFor AWS ELB, your private key is domain.*.key.\x1b[39m"
+#echo -e "\x1b[94mFor AWS ELB, your public key certificate is signed.*.crt.\x1b[39m"
+#echo -e "\x1b[94mFor AWS ELB, the certificate chain is intermediate.txt.\x1b[39m"
+#eval $EDITOR domain.*.key signed.*.crt intermediate.txt
