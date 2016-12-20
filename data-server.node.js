@@ -1998,11 +1998,16 @@ io.on('connection', function (socket) {
 	
 	socket.on('subscribe', params => {
 		checkRequiredParamsExist(params, { group:'str' });
-		whenAdmin.then(auth=>{
+		
+		whenAuthed.then(auth=>{
 			log.debug('joining authed', params.group);
-			if(params.group === 'admin-panel') {
-				socket.join('/admin/rentopedia-events');
-			}
+			
+		});
+		
+		whenAdmin.then(auth=>{
+			log.debug('joining admin', params.group);
+			
+			if(params.group === 'admin-panel') { socket.join('/admin/rentopedia-events'); }
 		});
 	});
 });

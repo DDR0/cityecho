@@ -3,8 +3,38 @@
 "use strict";
 ce.flags.pageHandlesLogout = true;
 
+
+
 const joinAdminPanel = () => ce.socket.emit('subscribe', { group:'admin-panel' });
 joinAdminPanel(); ce.socket.on('connect', joinAdminPanel);
+
+
+
+ce.store.get('adminPanel/showNotifications') 
+	&& document.querySelector('#notifications-status').setAttribute('is', 'enabled');
+
+document.querySelector('#enable-notifications').addEventListener('click', ()=>{
+	Notification.requestPermission().then(status=>{
+		if(status !== 'granted') { return console.log('notifications not granted by user'); }
+		
+		var notification = new Notification("Notifications Enabled", {
+			body: "As long as the admin panel is loaded, events will pop up here as they happen.",
+			icon: '/images/temp-icon-black.svg',
+		});
+		setTimeout(ce.bound(notification, 'close'), 10000);
+		notification.addEventListener('click', evt=>evt.target.close());
+		
+		ce.store.set('adminPanel/showNotifications', true);
+		document.querySelector('#notifications-status').setAttribute('is', 'enabled');
+	});
+});
+
+document.querySelector('#disable-notifications').addEventListener('click', ()=>{
+	ce.store.set('adminPanel/showNotifications', false);
+	document.querySelector('#notifications-status').setAttribute('is', 'disabled');
+});
+
+
 
 class RentopediaSearches extends React.Component {
 	constructor(props) {
@@ -160,49 +190,18 @@ class NewsletterEmailSignups extends React.Component {
 	}
 }
 
-DOMContentLoadedPromise.then(()=>{
-	ReactDOM.render(<RentopediaSearches 
-		apiEndpoint="/api/0.1/rentopediaEmailSignups" 
-		wsEvent="rentopediaEmailSignup"
-		notificationTitle="Email Signup"
-		notificationText="Someone signed up for search updates."
-	/>, document.querySelector('#search-email-signups'));
-	ReactDOM.render(<RentopediaSearches 
-		apiEndpoint="/api/0.1/rentopediaPastSearches" 
-		wsEvent="rentopediaSearch"
-		notificationTitle="Rentopedia Search"
-		notificationText="A search criteria was changed on Rentopedia."
-	/>, document.querySelector('#search-sessions'));
-	ReactDOM.render(<NewsletterEmailSignups 
-	/>, document.querySelector('#newsletter-email-signups'));
-});
 
-
-
-
-
-DOMContentLoadedPromise.then(()=>{
-	ce.store.get('adminPanel/showNotifications') 
-		&& document.querySelector('#notifications-status').setAttribute('is', 'enabled');
-	
-	document.querySelector('#enable-notifications').addEventListener('click', ()=>{
-		Notification.requestPermission().then(status=>{
-			if(status !== 'granted') { return console.log('notifications not granted by user'); }
-			
-			var notification = new Notification("Notifications Enabled", {
-				body: "As long as the admin panel is loaded, events will pop up here as they happen.",
-				icon: '/images/temp-icon-black.svg',
-			});
-			setTimeout(ce.bound(notification, 'close'), 10000);
-			notification.addEventListener('click', evt=>evt.target.close());
-			
-			ce.store.set('adminPanel/showNotifications', true);
-			document.querySelector('#notifications-status').setAttribute('is', 'enabled');
-		});
-	});
-	
-	document.querySelector('#disable-notifications').addEventListener('click', ()=>{
-		ce.store.set('adminPanel/showNotifications', false);
-		document.querySelector('#notifications-status').setAttribute('is', 'disabled');
-	});
-});
+ReactDOM.render(<RentopediaSearches 
+	apiEndpoint="/api/0.1/rentopediaEmailSignups" 
+	wsEvent="rentopediaEmailSignup"
+	notificationTitle="Email Signup"
+	notificationText="Someone signed up for search updates."
+/>, document.querySelector('#search-email-signups'));
+ReactDOM.render(<RentopediaSearches 
+	apiEndpoint="/api/0.1/rentopediaPastSearches" 
+	wsEvent="rentopediaSearch"
+	notificationTitle="Rentopedia Search"
+	notificationText="A search criteria was changed on Rentopedia."
+/>, document.querySelector('#search-sessions'));
+ReactDOM.render(<NewsletterEmailSignups 
+/>, document.querySelector('#newsletter-email-signups'));
