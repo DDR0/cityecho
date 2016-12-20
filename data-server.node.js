@@ -2002,6 +2002,7 @@ io.on('connection', function (socket) {
 		whenAuthed.then(auth=>{
 			log.debug('joining authed', params.group);
 			
+			if (params.group === 'chat') { initialiseChat(socket, params, auth); }
 		});
 		
 		whenAdmin.then(auth=>{
@@ -2023,3 +2024,28 @@ io.on('connection', function (socket) {
 			email:`info+test${rand.toString(32).slice(2)}@cityecho.ca`,
 			creation_date:new Date() });
 }, 2000);
+
+
+function initialiseChat(socket, params, auth) {
+	psrExec(`
+		SELECT * FROM chat_subscriptions
+		JOIN chats USING (chat_id)
+		WHERE chat_subscriptions.user_id = :id;
+	`, auth)
+	.then(subscribed_chats => {
+		//subscribe to chats here?
+		socket.emit('load_subscribed_chats', subscribed_chats);
+		subscribed_chats.forEach(chat => 
+			psrExec(`
+				SELECT * FROM chat_messages
+				WHERE chat_id = :chat_id
+				#LIMIT 25;
+			`, chat)
+			.then(chat_message => socket.emit('load_chat_history', { 
+				//oldest: 25, 
+				chat_id: chat.chat_id, 
+				messages: chat_message, 
+			} ))
+		);
+	});
+}

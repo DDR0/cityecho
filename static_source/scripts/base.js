@@ -5,13 +5,16 @@
 
 var ce = {
 	flags: { //In general, avoid behaviour flags like this. It's for hacks around bugs, and they should be fixed instead of worked around.
-		pageHandlesLogout:false //Set to true to not reload the page on logout. Some pages, mostly the property search pane, have some bugs that crop up when you log out. React.js should help solve these, but the page will have to be ported over first.
+		pageHandlesLogout: false //Set to true to not reload the page on logout. Some pages, mostly the property search pane, have some bugs that crop up when you log out. React.js should help solve these, but the page will have to be ported over first.
 	},
 	auth: {
 		detokenizeJwt: detokenizeJwt,
 		refreshLogin: refreshLogin,
 		loggedIn: loggedIn,
 		loggedInAs: loggedInAs,
+		// fetchNewAccount
+		// fetchLogin
+		// fetchLogout
 	},
 	base: {
 		eventPromise: eventPromise,
@@ -26,13 +29,23 @@ var ce = {
 		resizeImageForUpload: ceResizeImageForUpload,
 		getPlaceComponent: getPlaceComponent,
 		parseJsonOrElse: parseJsonOrElse,
+		// stopEvent
+		// addEventHandlersOn
+		// modal
+		// formatAsCurrency
+		// mergeArrays(array 1, array 2[, property string]) => array with no duplicates of the property
+		// updateMap
+		// sortBy(property string) => sorting function for [].sort
 	},
-	store: {},
+	store: {}, //This has some pretty henious lookup penalties, it seems - use a proper webStorage solution, probably with service workers.
 	socket: window.io?window.io():null,
+	
+	// bound(object, function property string) => function bound to object
 	
 	//Debugging functions should be easily accessible.
 	dump: dump,
 	pdump: pdump,
+	// debugger(x) => x Triggers debugger and returns x.
 };
 
 
@@ -646,4 +659,15 @@ function parseJsonOrElse(json, fallback) {
 		out.full = out.cents + '.' + out.dollar;
 		return out;
 	};
+	
+	ce.base.mergeArrays = (array1, array2, key) => 
+		[array1].concat(array2).reduce(
+			(a,b) => (1+a.find(key?a=>a[key]===b[key]:a=>a===b)) ? a : a.concat(b), //remove duplicates
+		[]);
+		
+	ce.base.updateMap = (map, key, value) => (map[key] = value, map);
+		
+	ce.base.sortBy = key => (a,b)=>(a[key]<b[key])*2-1;
+	
+	ce.debugger = x => {debugger; return x;};
 })();
