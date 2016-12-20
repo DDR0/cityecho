@@ -296,14 +296,14 @@ function respondToHttpRequest(req, res) {
 		
 	function shortResponse(cfg) {
 		checkRequiredParamsExist(cfg, {status:true, msg:'defined'});
-		res.writeHead(cfg.status, {'Content-Type':'text/json'}),
+		res.writeHead(cfg.status, {'Content-Type':'application/json'}),
 		res.write(JSON.stringify(cfg.msg)),
 		res.end();
 	}
 		
 	try {
 		if(!haveDBReadConnection || !haveDBWriteConnection) { 
-			log.info({read:haveDBReadConnection?'up':'down', write:haveDBWriteConnection?'up':'down'}, 'DB connection error');
+			log.error({read:haveDBReadConnection?'up':'down', write:haveDBWriteConnection?'up':'down'}, 'DB connection error');
 			return shortResponse({status:500, msg:'{"reason": "database connection error"}'});
 		}
 		
@@ -354,7 +354,7 @@ function respondToHttpRequest(req, res) {
 			
 			if(data._authTokenCookie !== undefined) {
 				res.writeHead(200, { 
-					'Content-Type': 'text/json', 
+					'Content-Type': 'application/json', 
 					'Set-Cookie': `authToken=${data._authTokenCookie}; path=/; expires=Sat, 01-Jan-2100 00:00:00 PST; ${conf.developmentMode?'':'secure;'} HttpOnly;`, //No 'secure' during development as it prevents the cookie from getting sent to http://localhost….
 				});
 			} else if(data._redirect) {
@@ -363,9 +363,9 @@ function respondToHttpRequest(req, res) {
 				});
 			} else if(data._allowCors) {
 				log.info('allowing cors');
-				res.writeHead(data._http_status||200, { 'Content-Type': 'text/json', 'Access-Control-Allow-Origin': '*'});
+				res.writeHead(data._http_status||200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*'});
 			} else{
-				res.writeHead(data._http_status||200, { 'Content-Type': 'text/json', });
+				res.writeHead(data._http_status||200, { 'Content-Type': 'application/json', });
 			}
 			
 			//Do not send _'d properties, they're private - they're how the callback communicates 'out of band' data such as cookies or the http status code.
