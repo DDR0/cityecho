@@ -1,12 +1,9 @@
 <!doctype html>
 <html>
 	<head>
-${file('_head_fields.html', { headerVersion:2 })}
+${file('_head_fields.html', { headerVersion:2, pikaday:1 })}
 		<title>Back Door - Cityecho Demo</title>
 		<link rel="stylesheet" type="text/css" href="/styles/back-door.css">
-		
-		<script src="/scripts/libraries/moment.2.11.2.js"></script>
-		<script src="/scripts/libraries/pikaday.0a654ac2f282fac11f66b4f380fe1d0468312f7e.js"></script>
 		<script defer src="/scripts/back-door.js"></script>
 	</head>
 	<body>
@@ -39,6 +36,6 @@ ${file('_header-2.html', { title:'echopay' })}
 		
 		<hr>
 		
-		<div id="pingtest">0</div>
+		<div>ping test: <span id="pingtest">0</span></div>
 	</body>
 </html>

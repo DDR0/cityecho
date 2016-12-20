@@ -1,12 +1,10 @@
 <!doctype html>
 <html>
 	<head>
-${file('_head_fields.html')}
+${file('_head_fields.html', { pikaday:1 })}
 		<title>My Profile - Cityecho Demo</title>
-		<script src="/scripts/libraries/pikaday.0a654ac2f282fac11f66b4f380fe1d0468312f7e.js"></script>
-		<script src="/scripts/profile.js"></script>
 		<link rel="stylesheet" type="text/css" href="/styles/profile.css">
-		<link rel="stylesheet" type="text/css" href="/styles/pikaday.0a654ac2f282fac11f66b4f380fe1d0468312f7e.css.css">
+		<script defer src="/scripts/profile.js"></script>
 	</head>
 	<body>
 ${file('_header.html')}

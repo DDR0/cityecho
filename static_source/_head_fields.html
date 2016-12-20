@@ -11,28 +11,38 @@
 		
 		
 		<link rel="stylesheet" type="text/css" href="/styles/yui-reset.css">
+		${(params||{}).pikaday
+			? '<link rel="stylesheet" type="text/css" href="/styles/pikaday.0a654ac2f282fac11f66b4f380fe1d0468312f7e.css.css">'
+			: '<!-- no pikaday -->' }
+		<link rel="stylesheet" type="text/css" href="/styles/chat.css">
 		
 		
-		
-		<script src="https://www.google-analytics.com/analytics.js"></script>
+		<script defer src="https://www.google-analytics.com/analytics.js"></script>
 		
 		${isRelease
-			?'<script src="https://unpkg.com/react@15.3.2/dist/react.min.js" integrity="sha256-cLWs9L+cjZg8CjGHMpJqUgKKouPlmoMP/0wIdPtaPGs=" crossorigin="anonymous"></script>'
-			:'<script src="/scripts/libraries/react.15.3.2.js"></script>'
-		}
+			? '<script defer src="https://unpkg.com/react@15.3.2/dist/react.min.js" integrity="sha256-cLWs9L+cjZg8CjGHMpJqUgKKouPlmoMP/0wIdPtaPGs=" crossorigin="anonymous"></script>'
+			: '<script defer src="/scripts/libraries/react.15.3.2.js"></script>' }
 		${isRelease
-			?'<script src="https://unpkg.com/react-dom@15.3.2/dist/react-dom.min.js" integrity="sha256-JIW8lNqN2EtqC6ggNZYnAdKMJXRQfkPMvdRt+b0/Jxc=" crossorigin="anonymous"></script>'
-			:'<script src="/scripts/libraries/react-dom.15.3.2.js"></script>'
-		}
+			? '<script defer src="https://unpkg.com/react-dom@15.3.2/dist/react-dom.min.js" integrity="sha256-JIW8lNqN2EtqC6ggNZYnAdKMJXRQfkPMvdRt+b0/Jxc=" crossorigin="anonymous"></script>'
+			: '<script defer src="/scripts/libraries/react-dom.15.3.2.js"></script>' }
 		
-		<script src="/scripts/polyfills/promise.js"></script>
-		<script src="/scripts/polyfills/fetch.js"></script>
-		<script src="/scripts/polyfills/Array.find.js"></script>
+		<script defer src="/scripts/polyfills/promise.js"></script>
+		<script defer src="/scripts/polyfills/fetch.js"></script>
+		<script defer src="/scripts/polyfills/Array.find.js"></script>
 		
-		<script src="/socket.io/socket.io.js"></script>
-		<script src="/scripts/base.js"></script>
-		${isRelease?'<!-- no dhr -->':'<script src="/scripts/helper-dev-reload.js"></script>'}
+		<script defer src="/socket.io/socket.io.js"></script>
+		<script defer src="/scripts/base.js"></script>
+		${isRelease
+			? '<!-- no dhr -->'
+			: '<script defer src="/scripts/helper-dev-reload.js"></script>' }
 		${(params||{}).headerVersion === 2
-			? '<script src="/scripts/header-2.js"></script>'
-			: '<script src="/scripts/header.js"></script>'
-		}
+			? '<script defer src="/scripts/header-2.js"></script>'
+			: '<script defer src="/scripts/header.js"></script>' }
+		
+		<script defer src="/scripts/libraries/moment.2.11.2.js"></script>
+		<script defer src="/scripts/chat.js"></script>
+		
+		${(params||{}).pikaday
+			? '<script defer src="/scripts/libraries/pikaday.0a654ac2f282fac11f66b4f380fe1d0468312f7e.js"></script>'
+			: '<!-- no pikaday -->' }
+		
