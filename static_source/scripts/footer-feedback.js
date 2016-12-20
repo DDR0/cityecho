@@ -2,7 +2,7 @@
 /* global ce, Promise, eventPromise, DOMContentLoadedPromise, getJsonPromise, wait */
 //Set up the common #footer.
 
-DOMContentLoadedPromise.then(function() {
+(function() {
 	var footer = document.querySelector('#footer');
 	var sendButton = document.querySelector('#footer-email-send');
 	var feedback = document.querySelector('#footer-email-feedback');
@@ -50,4 +50,4 @@ DOMContentLoadedPromise.then(function() {
 		elem.removeAttribute('disabled');
 		sendButton.textContent = 'send';
 	});
-});
+})();
