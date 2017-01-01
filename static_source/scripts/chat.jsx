@@ -16,6 +16,13 @@ DOMContentLoadedPromise.then( () => {
 
 
 
+function sortCriteriaAlphabetical(a,b) {
+	a=a||'', b=b||'';
+	return (a>=b)-(a<=b);
+}
+
+
+
 class ChatOverlay extends React.Component {
 	static propTypes = {
 	}
@@ -26,8 +33,11 @@ class ChatOverlay extends React.Component {
 			chats: [],
 			activatedChats: [],
 			chatHistories: {
-				//chat_id: [messages]
+				//chat_id: [messages],
 			},
+			chatDrafts: {
+				//chat_id: [str draft],
+			}
 		};
 		
 		ce.socket.on('load_subscribed_chats', chats => this.setState({
@@ -53,24 +63,30 @@ class ChatOverlay extends React.Component {
 	deactivateChat = chat_id => 
 		this.setState({
 			activatedChats: this.state.activatedChats.filter(ac => ac != chat_id),
-		});
+		})
+	setDraft = (id, inputEvent) => {
+		const d = this.state.chatDrafts;
+		d[id] = inputEvent.target.value;
+		this.setState({ chatDrafts:d });
+	}
 	
-	render = ()=>
-		<div>
-			{this.state.activatedChats.map((chat_id, chatNum) => 
+	render = () => this.state.chats[0]
+		? <div>
+			{this.state.activatedChats.slice(0,2).map((chat_id) => 
 				<ChatWindow 
 					key={chat_id}
 					history={this.state.chatHistories[chat_id]} 
 					chat={this.state.chats.find(chats => chats.chat_id === chat_id)}
 					deactivateChat={this.deactivateChat.bind(0,chat_id)}
-					num={chatNum} />
+					draft={this.state.chatDrafts[chat_id]||''}
+					setDraft={this.setDraft.bind(this, chat_id)} />
 			).reverse()}
 			<AllChats 
 				chats={this.state.chats}
-				activateChat={this.activateChat} />
+				activateChat={this.activateChat}
+				chatHistories={this.state.chatHistories} />
 		</div>
-		//{JSON.stringify(this.state.chats.map(c=>c.topic))}
-		//{JSON.stringify(this.state.chatHistories)}
+		: null
 }
 
 
@@ -79,41 +95,88 @@ class AllChats extends React.Component {
 	static propTypes = {
 		chats: React.PropTypes.array.isRequired,
 		activateChat: React.PropTypes.func.isRequired,
+		chatHistories: React.PropTypes.object.isRequired,
 	}
 	
 	constructor(props) {
 		super(props);
 		this.state = {
-			seachString: "",
+			searchString: "",
 		};
 	}
 	
-	render = ()=>
-		<div>
+	matchChatWith = needle => chat => ({ //ranking, 0 = "doesn't match".
+		score: 1 + chat.topic.indexOf(needle),
+		chat: chat,
+		matchingMessage: this.lastChatMessage(chat.chat_id), //we don't search lines yet.
+		matchRegions: [
+			{ start:chat.topic.indexOf(needle), end:chat.topic.indexOf(needle)+needle.length },
+		],
+		inMessage:false,
+	})
+		
+	lastChatMessage = chat_id =>
+		(this.props.chatHistories[chat_id]||[{}]).slice(-1)[0]
+	
+	render = ()=>{
+		var searchedChats = this.props.chats
+			.map(this.matchChatWith(this.state.searchString))
+			.filter(ranking=>ranking.score)
+			.sort((a,b) => //sort by last chat message date, then by chat topic
+				   sortCriteriaAlphabetical(this.lastChatMessage(a.chat.chat_id).modification_date || this.lastChatMessage(a.chat.chat_id).creation_date, this.lastChatMessage(b.chat.chat_id).modification_date || this.lastChatMessage(b.chat.chat_id).creation_date)
+				|| sortCriteriaAlphabetical(a.chat.topic, b.chat.topic) );
+		
+		return <div>
 			<div>
-				{this.props.chats.map(chat => 
-					<AllChats.Chat 
-						key={chat.chat_id} 
-						chat={chat} 
-						activateChat={this.props.activateChat.bind(0,chat.chat_id)} /> 
-				)}
+				{searchedChats[0]
+					? searchedChats.map(ranking =>
+						<AllChats.Chat 
+							key={ranking.chat.chat_id} 
+							ranking={ranking} 
+							activateChat={this.props.activateChat.bind(0,ranking.chat.chat_id)} />
+					)
+					: <div className="noResults" style={{backgroundColor:'white'}}>No matches.</div>
+				}
 			</div>
 			<div className="search">
-				<textarea 
+				<input 
 					value={this.state.searchString} 
+					placeholder="search titles"
 					onChange={event => this.setState({searchString: event.target.value})} />
 			</div>
-		</div>
+		</div>;
+	}
 	
 	static Chat = class Chat extends React.Component {
 		static propTypes = {
-			chat: React.PropTypes.object.isRequired,
+			ranking: React.PropTypes.object.isRequired,
 			activateChat: React.PropTypes.func.isRequired,
 		}
 		
+		highlightMatches = (str, matchRegions) => {
+			var out = [];
+			var lastMatchEnd = 0;
+			matchRegions.forEach((region, i) => {
+				out.push(str.slice(lastMatchEnd, region.start));
+				out.push(<strong key={str.slice(region.start, region.end)}>{str.slice(region.start, region.end)}</strong>);
+				lastMatchEnd = region.end;
+			});
+			out.push(str.slice(matchRegions.slice(-1)[0].end));
+			return <div>{out}</div>;
+		}
+		
 		render = ()=>
-			<div style={{backgroundColor:'#'+this.props.chat.colour}} onClick={this.props.activateChat}>
-				{this.props.chat.topic}
+			<div
+				className="chat"
+				style={{backgroundColor:'#'+this.props.ranking.chat.colour}} 
+				onClick={this.props.activateChat}
+			>
+				{this.props.ranking.inMessage
+					? <div>{this.props.ranking.chat.topic}</div>
+					: this.highlightMatches(this.props.ranking.chat.topic, this.props.ranking.matchRegions)}
+				{this.props.ranking.inMessage
+					? this.highlightMatches(this.props.ranking.matchingMessage, this.props.ranking.matchRegions)
+					: <div>{this.props.ranking.matchingMessage.text}</div>}
 			</div>
 	}
 }
@@ -125,18 +188,16 @@ class ChatWindow extends React.Component {
 		history: React.PropTypes.array,
 		chat: React.PropTypes.object.isRequired,
 		deactivateChat: React.PropTypes.func.isRequired,
-		num: React.PropTypes.number.isRequired,
+		draft: React.PropTypes.string.isRequired,
+		setDraft:  React.PropTypes.func.isRequired,
 	}
 	
 	constructor(props) {
 		super(props);
-		this.state = {
-			textToSend: "",
-		};
 	}
 	
 	render = ()=>
-		<div className="activeChat" style={{backgroundColor:'#'+this.props.chat.colour}} is num={this.props.num}>{/*"is" technically is suppose to define a custom element, but it has the side-effect of allowing us to set non-dom properties on a dom element. (In this case, for a CSS selector.) React allows custom elements, but it can't know enough to check their properties so it doesn't when it sees the property. Of course, this disables *all* property checking, so it's not a good thing to use heavily.*/}
+		<div className="activeChat" style={{backgroundColor:'#'+this.props.chat.colour}} >{/*"is" technically is suppose to define a custom element (ie., id="button" or something), but it has the side-effect of allowing us to set non-dom properties on a dom element. (In this case, for a CSS selector.) React allows custom elements, but it can't know enough to check their properties so it doesn't when it sees the property. Of course, this disables *all* property checking, so it's not a good thing to use heavily.*/}
 			<div className="header" >
 				<h2>{this.props.chat.topic}</h2>
 				<button onClick={this.props.deactivateChat}>×</button>
@@ -156,11 +217,11 @@ class ChatWindow extends React.Component {
 			<div className="compose">
 				<span className="feedback" />
 				<textarea 
-					style={(this.state.textToSend.slice(0,1)==='/' || this.state.textToSend.length>2 && this.state.textToSend.slice(0,1)==='*' && this.state.textToSend.slice(-1)==='*')
+					style={(this.props.draft.slice(0,1)==='/' || this.props.draft.length>2 && this.props.draft.slice(0,1)==='*' && this.props.draft.slice(-1)==='*')
 							? { fontStyle:'italic' }
 							: {} }
-					value={this.state.textToSend} 
-					onChange={event => this.setState({textToSend: event.target.value})} />
+					value={this.props.draft} 
+					onChange={this.props.setDraft} />
 			</div>
 		</div>
 		
