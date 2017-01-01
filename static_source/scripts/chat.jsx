@@ -138,8 +138,10 @@ class AllChats extends React.Component {
 			score: !needle ? 1 : matchRegions.length && matchRegions[0].index + 1,
 			chat: chat,
 			matchingMessage: this.lastChatMessage(chat.chat_id), //we don't search lines yet.
-			matchRegions: matchRegions.map(region => 
-				({ start: region.index, end:region.index+region[0].length }) ),
+			matchRegions: matchRegions
+				.filter(region => region[0][0]) //get rid of empty matches
+				.map(region => 
+					({ start: region.index, end:region.index+region[0].length }) ),
 			inMessage:inMessage,
 		};
 	}
