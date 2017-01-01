@@ -101,19 +101,45 @@ class AllChats extends React.Component {
 	constructor(props) {
 		super(props);
 		this.state = {
-			searchString: "",
+			searchString: "e",
 		};
 	}
 	
-	matchChatWith = needle => chat => ({ //ranking, 0 = "doesn't match".
-		score: 1 + chat.topic.indexOf(needle),
-		chat: chat,
-		matchingMessage: this.lastChatMessage(chat.chat_id), //we don't search lines yet.
-		matchRegions: [
-			{ start:chat.topic.indexOf(needle), end:chat.topic.indexOf(needle)+needle.length },
-		],
-		inMessage:false,
-	})
+	matchChatWith = needle => chat => {
+		var regexNeedle; //If we can't interpret it as regex, just escape everything so it works like a plain text search.
+		try {
+			regexNeedle = new RegExp(needle, 'gi');
+		} catch(e) {
+			regexNeedle = new RegExp(needle.replace(/(.)/g, '\\$0'), 'gi');
+		}
+		
+		var matchRegions = []; //Find all the matches in the string.
+		var inMessage = false;
+		function findAllMatches(str) {
+			var match;
+			var iter = 0;
+			do {
+				iter++; //don't iterate to death on 0-length matches, eg., ^ or .
+				match = regexNeedle.exec(str);
+				match && matchRegions.push(match);
+			} while (match && iter < 5);
+		}
+		findAllMatches(chat.topic);
+		if(!matchRegions[0]) {
+			inMessage = true;
+			findAllMatches(this.lastChatMessage(chat.chat_id).text);
+		}
+		
+		
+		return { //ranking, 0 = "doesn't match".
+			score: !needle ? 1 : matchRegions.length && matchRegions[0].index + 1,
+			chat: chat,
+			matchingMessage: this.lastChatMessage(chat.chat_id), //we don't search lines yet.
+			matchRegions: matchRegions.map(region => 
+				({ start: region.index, end:region.index+region[0].length }) ),
+			inMessage:inMessage,
+		};
+	}
 		
 	lastChatMessage = chat_id =>
 		(this.props.chatHistories[chat_id]||[{}]).slice(-1)[0]
@@ -122,8 +148,9 @@ class AllChats extends React.Component {
 		var searchedChats = this.props.chats
 			.map(this.matchChatWith(this.state.searchString))
 			.filter(ranking=>ranking.score)
-			.sort((a,b) => //sort by last chat message date, then by chat topic
-				   sortCriteriaAlphabetical(this.lastChatMessage(a.chat.chat_id).modification_date || this.lastChatMessage(a.chat.chat_id).creation_date, this.lastChatMessage(b.chat.chat_id).modification_date || this.lastChatMessage(b.chat.chat_id).creation_date)
+			.sort((a,b) => //Sort by search rank, then by last chat message date, then by chat topic.
+				   a.score - b.score
+				|| sortCriteriaAlphabetical(this.lastChatMessage(a.chat.chat_id).modification_date || this.lastChatMessage(a.chat.chat_id).creation_date, this.lastChatMessage(b.chat.chat_id).modification_date || this.lastChatMessage(b.chat.chat_id).creation_date)
 				|| sortCriteriaAlphabetical(a.chat.topic, b.chat.topic) );
 		
 		return <div>
@@ -158,10 +185,12 @@ class AllChats extends React.Component {
 			var lastMatchEnd = 0;
 			matchRegions.forEach((region, i) => {
 				out.push(str.slice(lastMatchEnd, region.start));
-				out.push(<strong key={str.slice(region.start, region.end)}>{str.slice(region.start, region.end)}</strong>);
+				out.push(<strong key={i + '-' + str.slice(region.start, region.end)}>{str.slice(region.start, region.end)}</strong>);
 				lastMatchEnd = region.end;
 			});
-			out.push(str.slice(matchRegions.slice(-1)[0].end));
+			out.push(matchRegions[0] 
+				? str.slice(matchRegions.slice(-1)[0].end)
+				: str );
 			return <div>{out}</div>;
 		}
 		
@@ -175,7 +204,7 @@ class AllChats extends React.Component {
 					? <div>{this.props.ranking.chat.topic}</div>
 					: this.highlightMatches(this.props.ranking.chat.topic, this.props.ranking.matchRegions)}
 				{this.props.ranking.inMessage
-					? this.highlightMatches(this.props.ranking.matchingMessage, this.props.ranking.matchRegions)
+					? this.highlightMatches(this.props.ranking.matchingMessage.text||'', this.props.ranking.matchRegions)
 					: <div>{this.props.ranking.matchingMessage.text}</div>}
 			</div>
 	}
