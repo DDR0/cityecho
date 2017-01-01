@@ -2,6 +2,9 @@
 /* global ce, Promise, google, moment, DOMContentLoadedPromise, loggedIn, loggedInAs, Pikaday, React, ReactDOM */
 "use strict";
 
+var unicodeRegex = '';
+try { unicodeRegex = /./u.test('a') ? 'u' : ''; } catch(e) {}
+
 DOMContentLoadedPromise.then( () => {
 	if(!loggedIn()) { return; } //can't chat if not logged in
 	
@@ -101,16 +104,16 @@ class AllChats extends React.Component {
 	constructor(props) {
 		super(props);
 		this.state = {
-			searchString: "e",
+			searchString: "",
 		};
 	}
 	
 	matchChatWith = needle => chat => {
 		var regexNeedle; //If we can't interpret it as regex, just escape everything so it works like a plain text search.
 		try {
-			regexNeedle = new RegExp(needle, 'gi');
+			regexNeedle = new RegExp(needle, 'gi'+unicodeRegex);
 		} catch(e) {
-			regexNeedle = new RegExp(needle.replace(/(.)/g, '\\$0'), 'gi');
+			regexNeedle = new RegExp(needle.replace(/(.)/g, '\\$0'), 'gi'+unicodeRegex);
 		}
 		
 		var matchRegions = []; //Find all the matches in the string.
