@@ -2,14 +2,16 @@
 /* global ce, Promise, google, moment, DOMContentLoadedPromise, loggedIn, loggedInAs, Pikaday, React, ReactDOM */
 "use strict";
 
-var unicodeRegex = '';
+var unicodeRegex = ''; //DDR 1017-01-01: Set to the regex unicode support flag, if available. Support is bad.
 try { unicodeRegex = /./u.test('a') ? 'u' : ''; } catch(e) {}
 
 DOMContentLoadedPromise.then( () => {
 	if(!loggedIn()) { return; } //can't chat if not logged in
 	
-	const joinChat = () => ce.socket.emit('subscribe', { group:'chat' });
-	joinChat(), ce.socket.on('connect', joinChat);
+	var joinChat = () => ce.socket.emit('subscribe', { group:'chat' });
+	ce.socket.connected
+	 ? joinChat()
+	 : ce.socket.on('connect', joinChat);
 	
 	var anchor = document.createElement('div');
 	anchor.setAttribute('id', 'quick-chat'); //#quick-chat
@@ -43,7 +45,7 @@ class ChatOverlay extends React.Component {
 			}
 		};
 		
-		ce.socket.on('load_subscribed_chats', chats => this.setState({
+		ce.socket.on('loadSubscribedChats', chats => this.setState({
 			activatedChats: ["28r537gei7ntny4esxuv", "9jkufp3q65di56uxzm0o"],
 			chats: ce.base.mergeArrays(this.state.chats, chats, 'chat_id')
 				.sort(ce.base.sortBy('creation_date')),
@@ -67,10 +69,22 @@ class ChatOverlay extends React.Component {
 		this.setState({
 			activatedChats: this.state.activatedChats.filter(ac => ac != chat_id),
 		})
-	setDraft = (id, inputEvent) => {
-		const d = this.state.chatDrafts;
-		d[id] = inputEvent.target.value;
-		this.setState({ chatDrafts:d });
+	setDraft = (id, event) =>
+		this.setState(ce.base.updateMap(this.state.chatDrafts, id, event.target.value))
+	
+	publishDraft = (id, event) => {
+		if(event.keyCode === 13 && !event.ctrlKey && !event.shiftKey && !event.altKey && !event.metaKey) {
+			event.preventDefault();
+			if(!(this.state.chatDrafts[id]||'').trim()) { return; }
+			
+			console.log('sending', this.state.chatDrafts[id]);
+			ce.socket.emit('publishChat', {
+				chat_id: id,
+				msg: this.state.chatDrafts[id],
+			});
+			
+			this.setState(ce.base.updateMap(this.state.chatDrafts, id, ''));
+		}
 	}
 	
 	render = () => this.state.chats[0]
@@ -82,7 +96,8 @@ class ChatOverlay extends React.Component {
 					chat={this.state.chats.find(chats => chats.chat_id === chat_id)}
 					deactivateChat={this.deactivateChat.bind(0,chat_id)}
 					draft={this.state.chatDrafts[chat_id]||''}
-					setDraft={this.setDraft.bind(this, chat_id)} />
+					setDraft={this.setDraft.bind(this, chat_id)}
+					publishDraft={this.publishDraft.bind(this, chat_id)} />
 			).reverse()}
 			<AllChats 
 				chats={this.state.chats}
@@ -155,7 +170,7 @@ class AllChats extends React.Component {
 			.filter(ranking=>ranking.score)
 			.sort((a,b) => //Sort by search rank, then by last chat message date, then by chat topic.
 				   a.score - b.score
-				|| sortCriteriaAlphabetical(this.lastChatMessage(a.chat.chat_id).modification_date || this.lastChatMessage(a.chat.chat_id).creation_date, this.lastChatMessage(b.chat.chat_id).modification_date || this.lastChatMessage(b.chat.chat_id).creation_date)
+				|| sortCriteriaAlphabetical(this.lastChatMessage(b.chat.chat_id).modification_date || this.lastChatMessage(b.chat.chat_id).creation_date, this.lastChatMessage(a.chat.chat_id).modification_date || this.lastChatMessage(a.chat.chat_id).creation_date)
 				|| sortCriteriaAlphabetical(a.chat.topic, b.chat.topic) );
 		
 		return <div>
@@ -224,6 +239,7 @@ class ChatWindow extends React.Component {
 		deactivateChat: React.PropTypes.func.isRequired,
 		draft: React.PropTypes.string.isRequired,
 		setDraft:  React.PropTypes.func.isRequired,
+		publishDraft:  React.PropTypes.func.isRequired,
 	}
 	
 	constructor(props) {
@@ -238,13 +254,17 @@ class ChatWindow extends React.Component {
 			</div>
 			<div className="history">
 				{this.props.history
-					? this.props.history.map(message =>
-						<ChatWindow.Message 
-							key={message.message_id}
-							message={message} /> )
+					? this.props.history
+						.sort((a,b) =>
+						   sortCriteriaAlphabetical(a.modification_date || a.creation_date, b.modification_date || b.creation_date)
+						|| sortCriteriaAlphabetical(a.text, b.text) )
+						.map(message =>
+							<ChatWindow.Message 
+								key={message.message_id}
+								message={message} /> )
 					: <ChatWindow.Message message={{
 						type: 'temporary',
-						text: 'loading…',
+						text: 'recollecting…',
 					}} />
 				}
 			</div>
@@ -255,7 +275,8 @@ class ChatWindow extends React.Component {
 							? { fontStyle:'italic' }
 							: {} }
 					value={this.props.draft} 
-					onChange={this.props.setDraft} />
+					onChange={this.props.setDraft} 
+					onKeyDown={this.props.publishDraft} />
 			</div>
 		</div>
 		

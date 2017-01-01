@@ -2032,10 +2032,12 @@ function initialiseChat(socket, params, auth) {
 		JOIN chats USING (chat_id)
 		WHERE chat_subscriptions.user_id = :id;
 	`, auth)
-	.then(subscribed_chats => {
-		//subscribe to chats here?
-		socket.emit('load_subscribed_chats', subscribed_chats);
-		subscribed_chats.forEach(chat => 
+	.then(subscribedChats => {
+		subscribedChats.forEach(chat => 
+			socket.join(chat.chat_id) );
+		
+		socket.emit('loadSubscribedChats', subscribedChats);
+		subscribedChats.forEach(chat => 
 			psrExec(`
 				SELECT * FROM chat_messages
 				WHERE chat_id = :chat_id
@@ -2047,5 +2049,26 @@ function initialiseChat(socket, params, auth) {
 				messages: chat_message, 
 			} ))
 		);
+	});
+	
+	socket.on('publishChat', params => {
+		checkRequiredParamsExist(params, { chat_id:'str', msg:'str' });
+		if(params.chat_id.length != 20) { throw new Error('invalid chat id'); }
+		log.info('new chat message', params);
+		
+		pswExec(`
+			insert into chat_messages
+				(message_id, user_id,  chat_id,  type,           viewed_by, text)
+			values
+				(:newId,     :user_id, :chat_id, 'user message', :onlyMe,   :msg);
+		`, {
+			newId: newDatabaseId(),
+			chat_id: params.chat_id,
+			msg: params.msg,
+			onlyMe: JSON.stringify([auth.id]),
+			user_id: auth.id,
+		});
+		
+		io.sockets.to(params.id).emit('');
 	});
 }
