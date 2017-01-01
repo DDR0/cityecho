@@ -75,5 +75,5 @@ server {
 	listen 80 default_server;
 	listen [::]:80 default_server;
 	server_name redirector;
-	rewrite ^ https://$server_name$request_uri? permanent;
+	rewrite ^ https://cityecho.ca$request_uri? permanent;
 }
