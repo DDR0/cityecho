@@ -1995,14 +1995,19 @@ io.on('connection', function (socket) {
 	//});
 	
 	
-	
+	const joins = {};
 	socket.on('subscribe', params => {
 		checkRequiredParamsExist(params, { group:'str' });
 		
 		whenAuthed.then(auth=>{
-			log.debug('joining authed', params.group);
+			log.debug('joining authed', params.group, !!joins[params.group]);
 			
-			if (params.group === 'chat') { initialiseChat(socket, params, auth); }
+			if (params.group === 'chat') { 
+				if(!joins[params.group]) {
+					joins[params.group] = true;
+					initialiseChat(socket, params, auth); 
+				}
+			}
 		});
 		
 		whenAdmin.then(auth=>{
@@ -2043,7 +2048,7 @@ function initialiseChat(socket, params, auth) {
 				WHERE chat_id = :chat_id
 				#LIMIT 25;
 			`, chat)
-			.then(chat_message => socket.emit('load_chat_history', { 
+			.then(chat_message => socket.emit('loadChatHistory', { 
 				//oldest: 25, 
 				chat_id: chat.chat_id, 
 				messages: chat_message, 
@@ -2056,19 +2061,30 @@ function initialiseChat(socket, params, auth) {
 		if(params.chat_id.length != 20) { throw new Error('invalid chat id'); }
 		log.info('new chat message', params);
 		
+		const message_id = newDatabaseId();
 		pswExec(`
 			insert into chat_messages
 				(message_id, user_id,  chat_id,  type,           viewed_by, text)
 			values
 				(:newId,     :user_id, :chat_id, 'user message', :onlyMe,   :msg);
 		`, {
-			newId: newDatabaseId(),
+			newId: message_id,
 			chat_id: params.chat_id,
 			msg: params.msg,
 			onlyMe: JSON.stringify([auth.id]),
 			user_id: auth.id,
-		});
+		}); //TODO error checking
 		
-		io.sockets.to(params.id).emit('');
+		//Emit a synthetic message, as opposed to the results of a db query. Faster, and writing-then-reading seems a bit of a waste.
+		io.sockets.to(params.chat_id).emit('newChatMessage', {
+			chat_id: params.chat_id,
+			creation_date: new Date(),
+			message_id,
+			modification_date: null,
+			text: params.msg,
+			type: 'user message',
+			user_id: auth.id,
+			viewed_by: [auth.id],
+		});
 	});
 }

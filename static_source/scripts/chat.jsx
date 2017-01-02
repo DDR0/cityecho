@@ -9,9 +9,7 @@ DOMContentLoadedPromise.then( () => {
 	if(!loggedIn()) { return; } //can't chat if not logged in
 	
 	var joinChat = () => ce.socket.emit('subscribe', { group:'chat' });
-	ce.socket.connected
-	 ? joinChat()
-	 : ce.socket.on('connect', joinChat);
+	joinChat(), ce.socket.on('connect', joinChat);
 	
 	var anchor = document.createElement('div');
 	anchor.setAttribute('id', 'quick-chat'); //#quick-chat
@@ -50,13 +48,24 @@ class ChatOverlay extends React.Component {
 			chats: ce.base.mergeArrays(this.state.chats, chats, 'chat_id')
 				.sort(ce.base.sortBy('creation_date')),
 		}));
-		ce.socket.on('load_chat_history', history => this.setState({
+		
+		ce.socket.on('loadChatHistory', history => this.setState({
 			chatHistories: ce.base.updateMap(
 				this.state.chatHistories, 
 				history.chat_id, 
 				ce.base.mergeArrays(
-					(this.state.chatHistories[history.chat_id]||{}).messages||[],
+					this.state.chatHistories[history.chat_id]||[],
 					history.messages,
+					'message_id' ) ),
+		}));
+		
+		ce.socket.on('newChatMessage', message => this.setState({
+			chatHistories: ce.base.updateMap(
+				this.state.chatHistories, 
+				message.chat_id, 
+				ce.base.mergeArrays(
+					this.state.chatHistories[message.chat_id]||[],
+					[message],
 					'message_id' ) ),
 		}));
 	}
