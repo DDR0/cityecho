@@ -2061,28 +2061,45 @@ function initialiseChat(socket, params, auth) {
 		if(params.chat_id.length != 20) { throw new Error('invalid chat id'); }
 		log.info('new chat message', params);
 		
-		const message_id = newDatabaseId();
+		let msgType = 'user message';
+		if(params.msg[0] === '/') {
+			if(params.msg.slice(0,4) === '/me ') {
+				msgType = 'user emote';
+				params.msg = params.msg.slice(4);
+			} else {
+				return log.info('unknown command', { commandLine:params.msg, chat_id:params.chat_id, user_id:auth.id });
+			}
+		}
+		
+		if(params.msg.slice(0,1) === '*' && params.msg.slice(-1) === '*') {
+			msgType = 'user emote';
+			params.msg = params.msg.slice(1,-1);
+		}
+		
+		const newMessageId = newDatabaseId();
+		
 		pswExec(`
 			insert into chat_messages
-				(message_id, user_id,  chat_id,  type,           viewed_by, text)
+				(message_id,    user_id,  chat_id,  type,     viewed_by, text)
 			values
-				(:newId,     :user_id, :chat_id, 'user message', :onlyMe,   :msg);
+				(:newMessageId, :user_id, :chat_id, :msgType, :onlyMe,   :msg);
 		`, {
-			newId: message_id,
+			newMessageId: newMessageId,
 			chat_id: params.chat_id,
 			msg: params.msg,
 			onlyMe: JSON.stringify([auth.id]),
 			user_id: auth.id,
+			msgType,
 		}); //TODO error checking
 		
 		//Emit a synthetic message, as opposed to the results of a db query. Faster, and writing-then-reading seems a bit of a waste.
 		io.sockets.to(params.chat_id).emit('newChatMessage', {
 			chat_id: params.chat_id,
 			creation_date: new Date(),
-			message_id,
+			message_id: newMessageId,
 			modification_date: null,
 			text: params.msg,
-			type: 'user message',
+			type: msgType,
 			user_id: auth.id,
 			viewed_by: [auth.id],
 		});

@@ -5,18 +5,6 @@
 var unicodeRegex = ''; //DDR 1017-01-01: Set to the regex unicode support flag, if available. Support is bad.
 try { unicodeRegex = /./u.test('a') ? 'u' : ''; } catch(e) {}
 
-DOMContentLoadedPromise.then( () => {
-	if(!loggedIn()) { return; } //can't chat if not logged in
-	
-	var joinChat = () => ce.socket.emit('subscribe', { group:'chat' });
-	joinChat(), ce.socket.on('connect', joinChat);
-	
-	var anchor = document.createElement('div');
-	anchor.setAttribute('id', 'quick-chat'); //#quick-chat
-	document.body.appendChild(anchor);
-	ReactDOM.render(<ChatOverlay/>, anchor);
-});
-
 
 
 function sortCriteriaAlphabetical(a,b) {
@@ -30,6 +18,10 @@ class ChatOverlay extends React.Component {
 	static propTypes = {
 	}
 	
+	
+	loadSubscribedChats = null;
+	loadChatHistory = null;
+	newChatMessage = null;
 	constructor(props) {
 		super(props);
 		this.state = { 
@@ -43,13 +35,12 @@ class ChatOverlay extends React.Component {
 			}
 		};
 		
-		ce.socket.on('loadSubscribedChats', chats => this.setState({
-			activatedChats: ["28r537gei7ntny4esxuv", "9jkufp3q65di56uxzm0o"],
+		ce.socket.on('loadSubscribedChats', this.loadSubscribedChats = chats => this.setState({
 			chats: ce.base.mergeArrays(this.state.chats, chats, 'chat_id')
 				.sort(ce.base.sortBy('creation_date')),
 		}));
 		
-		ce.socket.on('loadChatHistory', history => this.setState({
+		ce.socket.on('loadChatHistory', this.loadChatHistory = history => this.setState({
 			chatHistories: ce.base.updateMap(
 				this.state.chatHistories, 
 				history.chat_id, 
@@ -59,7 +50,7 @@ class ChatOverlay extends React.Component {
 					'message_id' ) ),
 		}));
 		
-		ce.socket.on('newChatMessage', message => this.setState({
+		ce.socket.on('newChatMessage', this.newChatMessage = message => this.setState({
 			chatHistories: ce.base.updateMap(
 				this.state.chatHistories, 
 				message.chat_id, 
@@ -68,6 +59,12 @@ class ChatOverlay extends React.Component {
 					[message],
 					'message_id' ) ),
 		}));
+	}
+	
+	componentWillUnmount() {
+		ce.socket.off('loadSubscribedChats', this.loadSubscribedChats);
+		ce.socket.off('loadChatHistory', this.loadChatHistory);
+		ce.socket.off('newChatMessage', this.newChatMessage);
 	}
 	
 	activateChat = chat_id => 
@@ -257,6 +254,9 @@ class ChatWindow extends React.Component {
 	//From http://blog.vjeux.com/2013/javascript/scroll-position-with-react.html
 	historyPane = null;
 	shouldScrollBottom = true;
+	componentDidMount() {
+		this.historyPane.scrollTop = this.historyPane.scrollHeight;
+	}
 	componentWillUpdate() {
 		this.shouldScrollBottom = Math.abs(this.historyPane.scrollTop + this.historyPane.offsetHeight - this.historyPane.scrollHeight) < 10;
 	}
@@ -267,7 +267,7 @@ class ChatWindow extends React.Component {
 	
 	
 	render = ()=>
-		<div className="activeChat" style={{backgroundColor:'#'+this.props.chat.colour}} >{/*"is" technically is suppose to define a custom element (ie., id="button" or something), but it has the side-effect of allowing us to set non-dom properties on a dom element. (In this case, for a CSS selector.) React allows custom elements, but it can't know enough to check their properties so it doesn't when it sees the property. Of course, this disables *all* property checking, so it's not a good thing to use heavily.*/}
+		<div className="activeChat" style={{backgroundColor:'#'+this.props.chat.colour}} >
 			<div className="header" >
 				<h2>{this.props.chat.topic}</h2>
 				<button onClick={this.props.deactivateChat}>×</button>
@@ -303,14 +303,44 @@ class ChatWindow extends React.Component {
 	static Message = class Message extends React.Component {
 		static propTypes = {
 			message: React.PropTypes.shape({
-				type: React.PropTypes.string,
-				text: React.PropTypes.string,
+				type: React.PropTypes.string.isRequired,
+				text: React.PropTypes.string.isRequired,
+				user_id: React.PropTypes.string, //null if system message
 			}).isRequired,
 		}
 		
 		render = ()=>
-			<div>
+			//"is" technically is suppose to define a custom element (ie., id="button" or something), but it has the side-effect of allowing us to set non-dom properties on a dom element. (In this case, for a CSS selector.) React allows custom elements, but it can't know enough to check their properties so it doesn't when it sees the property. Of course, this disables *all* property checking, so it's not a good thing to use heavily.
+			<div is 
+				msgType={this.props.message.type}
+				isOwnMessage={ce.auth.loggedInAs(this.props.message.user_id)?'':null} >
 				{this.props.message.text}
 			</div>
 	}
+}
+
+
+
+
+DOMContentLoadedPromise.then(setUpChatOverlay);
+document.addEventListener('ceGeneralUpdate', setUpChatOverlay);
+function joinChat() { ce.socket.emit('subscribe', { group:'chat' }); }
+function setUpChatOverlay() {
+	var anchor = document.querySelector('#quick-chat');
+	if(!anchor) { 
+		anchor = document.createElement('div');
+		anchor.setAttribute('id', 'quick-chat'); //#quick-chat
+		document.body.appendChild(anchor);
+	}
+	
+	if(!loggedIn()) { //can't chat if not logged in
+		return ReactDOM.render(<div/>, anchor); }
+	
+	
+	joinChat(), 
+	ce.socket.off('connect', joinChat);
+	ce.socket.on ('connect', joinChat);
+	
+	
+	ReactDOM.render(<ChatOverlay/>, anchor);
 }
