@@ -86,7 +86,6 @@ class ChatOverlay extends React.Component {
 			event.preventDefault();
 			if(!(this.state.chatDrafts[id]||'').trim()) { return; }
 			
-			console.log('sending', this.state.chatDrafts[id]);
 			ce.socket.emit('publishChat', {
 				chat_id: id,
 				msg: this.state.chatDrafts[id],
@@ -157,9 +156,8 @@ class AllChats extends React.Component {
 			findAllMatches(this.lastChatMessage(chat.chat_id).text);
 		}
 		
-		
-		return { //ranking, 0 = "doesn't match".
-			score: !needle ? 1 : matchRegions.length && matchRegions[0].index + 1,
+		return { //ranking, 0 = "doesn't match". Lower rankings are worse. Rankings are negative, usually in the neighbourhood of -1.5 to -10, though they can be arbitrarily large.
+			score: !needle ? -1 : ce.dump(matchRegions.length && -matchRegions[0][0].length - 1 - 1 / (matchRegions[0].index+2)),
 			chat: chat,
 			matchingMessage: this.lastChatMessage(chat.chat_id), //we don't search lines yet.
 			matchRegions: matchRegions
@@ -255,13 +253,26 @@ class ChatWindow extends React.Component {
 		super(props);
 	}
 	
+	
+	//From http://blog.vjeux.com/2013/javascript/scroll-position-with-react.html
+	historyPane = null;
+	shouldScrollBottom = true;
+	componentWillUpdate() {
+		this.shouldScrollBottom = Math.abs(this.historyPane.scrollTop + this.historyPane.offsetHeight - this.historyPane.scrollHeight) < 10;
+	}
+	componentDidUpdate() {
+		if (this.shouldScrollBottom) {
+			this.historyPane.scrollTop = this.historyPane.scrollHeight; }
+	}
+	
+	
 	render = ()=>
 		<div className="activeChat" style={{backgroundColor:'#'+this.props.chat.colour}} >{/*"is" technically is suppose to define a custom element (ie., id="button" or something), but it has the side-effect of allowing us to set non-dom properties on a dom element. (In this case, for a CSS selector.) React allows custom elements, but it can't know enough to check their properties so it doesn't when it sees the property. Of course, this disables *all* property checking, so it's not a good thing to use heavily.*/}
 			<div className="header" >
 				<h2>{this.props.chat.topic}</h2>
 				<button onClick={this.props.deactivateChat}>×</button>
 			</div>
-			<div className="history">
+			<div className="history" ref={h=>this.historyPane=h}>
 				{this.props.history
 					? this.props.history
 						.sort((a,b) =>

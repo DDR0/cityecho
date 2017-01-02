@@ -2,17 +2,54 @@
 @import "_colours";
 
 #quick-chat {
-    position: fixed;
-    bottom: 0;
-    right: 0;
-    
-    > * {
-    	display: flex;
-    	flex-direction: row;
-    	align-items: flex-end;
-    }
-    
-    strong {
-    	font-weight: @font-weight-bold;
-    }
+	position: fixed;
+	bottom: 0;
+	right: 0;
+	
+	> * {
+		display: flex;
+		flex-direction: row;
+		align-items: flex-end;
+	}
+	
+	strong {
+		font-weight: @font-weight-bold;
+	}
+	
+	.activeChat {
+		display: flex;
+		flex-direction: column;
+		width: 7.5cm;
+		height: 10cm;
+		max-height: 80vh;
+		margin-right: 0.5cm;
+		
+		.header {
+			display: flex;
+			flex: 0 0 auto;
+			justify-content: space-between;
+			h2 {
+				flex: 1 1 0;
+				min-width: 0;
+				white-space: nowrap;
+				overflow: hidden;
+				text-overflow: ellipsis;
+			}
+			button {
+				flex: 0 0 auto;
+			}
+		}
+		
+		.history {
+			display: flex;
+			flex-direction: column;
+			//justify-content: flex-end;
+			flex: 1 1 100%;
+			overflow-y: auto;
+		}
+		
+		.compose {
+			flex: 0 0 auto;
+		}
+	}
 }
