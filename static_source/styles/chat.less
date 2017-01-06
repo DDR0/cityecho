@@ -28,15 +28,21 @@
 	}
 	
 	.allChats {
+		border-radius: 0.5rem;
+		overflow-y: hidden;
+		width: 6cm;
+		
 		.chat > * {
-			width: 6cm;
 			white-space: nowrap;
 			text-overflow: ellipsis;
 			overflow-x: hidden;
+			padding: 0 0.5rem;
 		}
 		
 		.search {
 			background-color: white;
+			border-top: 1px solid @chat;
+			padding: 0 0.5rem;
 			
 			::-webkit-input-placeholder { color: rgba(0,0,0, 0.65); }
 			::-moz-placeholder          { color: rgba(0,0,0, 0.65); }

@@ -43,7 +43,7 @@ Actions:
                       the last available patch. patcher seek -0 is the same as
                       just running patcher without any option.
                   
-    patcher reset n:  Undo all applied patches, then apply all available 
+    patcher reset:    Undo all applied patches, then apply all available 
                       patches.
                       
     patcher status:   Print the status of the database in relation to the
