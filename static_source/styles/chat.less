@@ -5,15 +5,44 @@
 	position: fixed;
 	bottom: 0;
 	right: 0;
+	color: @chat;
+	font-size: @font-medium;
+	
+	h2 {
+		font-weight: @font-weight-heavy;
+		font-size: @font-large;
+	}
 	
 	> * {
 		display: flex;
 		flex-direction: row;
 		align-items: flex-end;
+		
+		> * {
+			box-shadow: 2px 4px 10px 0 rgba(0,0,0, 0.5);
+		}
 	}
 	
 	strong {
 		font-weight: @font-weight-bold;
+	}
+	
+	.allChats {
+		.chat > * {
+			width: 6cm;
+			white-space: nowrap;
+			text-overflow: ellipsis;
+			overflow-x: hidden;
+		}
+		
+		.search {
+			background-color: white;
+			
+			::-webkit-input-placeholder { color: rgba(0,0,0, 0.65); }
+			::-moz-placeholder          { color: rgba(0,0,0, 0.65); }
+			:-ms-input-placeholder      { color: rgba(0,0,0, 0.65); }
+			:placeholder-shown          { color: rgba(0,0,0, 0.65); }
+		}
 	}
 	
 	.activeChat {
@@ -23,29 +52,48 @@
 		height: 10cm;
 		max-height: 80vh;
 		margin-right: 0.5cm;
+		border-radius: 0.5rem;
+		overflow-y: hidden;
+		
+		textarea {
+			display: block;
+			resize: vertical;
+			border: 1px solid @chat;
+			border-radius: 0.5rem;
+			margin: 0.75rem;
+			background-color: rgba(255, 255, 255, 0);
+		}
 		
 		.header {
 			display: flex;
 			flex: 0 0 auto;
 			justify-content: space-between;
+			border-bottom: 1px solid @chat;
+			
 			h2 {
 				flex: 1 1 0;
 				min-width: 0;
+				padding: 0.4rem 0.8rem;
 				white-space: nowrap;
 				overflow: hidden;
 				text-overflow: ellipsis;
 			}
 			button {
 				flex: 0 0 auto;
+				width: 1.5rem;
+				height: 1.5rem;
+				background: transparent;
+				border: 0px solid transparent;
 			}
 		}
 		
 		.history {
 			display: flex;
 			flex-direction: column;
-			//justify-content: flex-end;
-			flex: 1 1 100%;
+			flex: 1 0 3em;
 			overflow-y: auto;
+			border-bottom: 1px solid @chat;
+			white-space: pre-wrap;
 			
 			> [isownmessage] {
 				text-align: right;
@@ -56,12 +104,28 @@
 			}
 		}
 		
+		.feedback {
+			opacity: 0.75;
+			margin: 0 0.75rem;
+		}
+		
 		.compose {
+			display: flex;
 			flex: 0 0 auto;
+			flex-direction: column;
+			align-items: stretch;
+			textarea {
+				min-height: 1.5em;
+				&.hasMultilines { min-height: 3em; }
+				height: 1.5em;
+				max-height: 5cm;
+				padding: 0 0.25em;
+				&.hasCommand { font-style: italic; }
+			}
 		}
 		
 		.history, .compose {
-			background-color: rgba(255,255,255,0.85);
+			background-color: rgba(255,255,255, 0.85);
 		}
 	}
 }

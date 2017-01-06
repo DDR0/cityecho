@@ -174,10 +174,10 @@ class AllChats extends React.Component {
 			.filter(ranking=>ranking.score)
 			.sort((a,b) => //Sort by search rank, then by last chat message date, then by chat topic.
 				   a.score - b.score
-				|| sortCriteriaAlphabetical(this.lastChatMessage(b.chat.chat_id).modification_date || this.lastChatMessage(b.chat.chat_id).creation_date, this.lastChatMessage(a.chat.chat_id).modification_date || this.lastChatMessage(a.chat.chat_id).creation_date)
+				|| sortCriteriaAlphabetical(this.lastChatMessage(b.chat.chat_id).creation_date, this.lastChatMessage(a.chat.chat_id).creation_date)
 				|| sortCriteriaAlphabetical(a.chat.topic, b.chat.topic) );
 		
-		return <div>
+		return <div className="allChats">
 			<div>
 				{searchedChats[0]
 					? searchedChats.map(ranking =>
@@ -275,25 +275,28 @@ class ChatWindow extends React.Component {
 			<div className="history" ref={h=>this.historyPane=h}>
 				{this.props.history
 					? this.props.history
-						.sort((a,b) =>
-						   sortCriteriaAlphabetical(a.modification_date || a.creation_date, b.modification_date || b.creation_date)
-						|| sortCriteriaAlphabetical(a.text, b.text) )
+						// .sort((a,b) =>
+						//    sortCriteriaAlphabetical(a.creation_date, b.creation_date)
+						// || sortCriteriaAlphabetical(a.text, b.text) )
 						.map(message =>
 							<ChatWindow.Message 
 								key={message.message_id}
 								message={message} /> )
 					: <ChatWindow.Message message={{
 						type: 'temporary',
-						text: 'recollecting…',
+						text: '',
 					}} />
 				}
 			</div>
 			<div className="compose">
 				<span className="feedback" />
 				<textarea 
-					style={(this.props.draft.slice(0,1)==='/' || this.props.draft.length>2 && this.props.draft.slice(0,1)==='*' && this.props.draft.slice(-1)==='*')
-							? { fontStyle:'italic' }
-							: {} }
+					className={(
+						( (this.props.draft.slice(0,1)==='/' || this.props.draft.length>2 && this.props.draft.slice(0,1)==='*' && this.props.draft.slice(-1)==='*')
+							? ' hasCommand' : '' ) +
+						( this.props.draft.indexOf('\n')+1
+							? ' hasMultilines' : '' )
+					).trim()}
 					value={this.props.draft} 
 					onChange={this.props.setDraft} 
 					onKeyDown={this.props.publishDraft} />

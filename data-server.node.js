@@ -2046,6 +2046,7 @@ function initialiseChat(socket, params, auth) {
 			psrExec(`
 				SELECT * FROM chat_messages
 				WHERE chat_id = :chat_id
+				ORDER BY creation_date
 				#LIMIT 25;
 			`, chat)
 			.then(chat_message => socket.emit('loadChatHistory', { 
