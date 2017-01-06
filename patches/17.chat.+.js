@@ -57,12 +57,12 @@ action = ()=>(Promise.resolve(`
 
 .then(()=>!conf.developmentMode?Promise.resolve():psQuery(`
 	insert into chats
-		(chat_id,            created_by,             topic)
+		(chat_id,            created_by,             colour, topic)
 	values
-		('${dbId('chat0')}', '9jkufp3q65di56uxzm0o', 'topic 0 🍬'),
-		('${dbId('chat1')}', 'jsdw4916bmlobakdet3s', 'topic 1 🍬'),
-		('${dbId('chat2')}', '9jkufp3q65di56uxzm0o', 'topic 2 🍬'),
-		('${dbId('chat3')}', NULL,                   'topic 3 🍬');
+		('${dbId('chat0')}', '9jkufp3q65di56uxzm0o', 'ffffff', 'topic 0 🍬'),
+		('${dbId('chat1')}', 'jsdw4916bmlobakdet3s', 'ffffff', 'topic 1 🍬'),
+		('${dbId('chat2')}', '9jkufp3q65di56uxzm0o', '8ecff1', 'topic 2 🍬'),
+		('${dbId('chat3')}', NULL,                   'ffffff', 'topic 3 🍬');
 	
 	insert into chat_subscriptions
 		(chat_id,            user_id,                invite_issued_by,       accepted, notes)
@@ -79,7 +79,7 @@ action = ()=>(Promise.resolve(`
 	values
 		('${dbId('msg0')}', '9jkufp3q65di56uxzm0o', '${dbId('chat0')}', 'user message', '["9jkufp3q65di56uxzm0o"]',                        "message 0"),
 		('${dbId('msg1')}', null                  , '${dbId('chat1')}', 'system info',  '["9jkufp3q65di56uxzm0o","jsdw4916bmlobakdet3s"]', "message 1"),
-		('${dbId('msg2')}', '9jkufp3q65di56uxzm0o', '${dbId('chat2')}', 'user message', '["jsdw4916bmlobakdet3s"]',                        "message 2 - what's up? Chatty chatty chat. Lorem ipsum si dolor amet. Etc. ☺"),
+		('${dbId('msg2')}', '9jkufp3q65di56uxzm0o', '${dbId('chat2')}', 'user message', '["jsdw4916bmlobakdet3s"]',                        "message 2 - what's up? Chatty chatty chat. Lorem ipsum si dolor amet. ☺ Etc."),
 		('${dbId('msg3')}', '9jkufp3q65di56uxzm0o', '${dbId('chat3')}', 'system info',  '[]',                                              "message 3"),
 		('${dbId('msg4')}', 'jsdw4916bmlobakdet3s', '${dbId('chat2')}', 'user message', '["jsdw4916bmlobakdet3s"]',                        "just some 🍬 testing…");
 `, {

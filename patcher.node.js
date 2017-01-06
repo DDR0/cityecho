@@ -204,7 +204,7 @@ psFunc('ping')
 	//When we push to production, we shouldn't automatically reset the database because someone accidentally added some whitespace to patch 0.
 	if(1+process.argv.indexOf('no-rewind', 1) || 1+process.argv.indexOf('--no-rewind', 1)) {
 		if(rewindPastPatch <= currentPatchVersion) {
-			console.log(`Database would have to be rewound ${currentPatchVersion-rewindPastPatch+1} patche(s), past patch ${rewindPastPatch} ${patches.applied[rewindPastPatch].name}, but --no-rewind was specified. This is probably to prevent data loss as a rewound patch may drop tables or do other destructive actions. Think carefully before running patcher without the --no-rewind option.\nPatcher will now exit to prevent data loss.`);
+			console.log(`Database would have to be rewound ${currentPatchVersion-rewindPastPatch+1} version(s), past patch ${rewindPastPatch} ${patches.applied[rewindPastPatch].name}, but --no-rewind was specified. This is probably to prevent data loss as a rewound patch may drop tables or do other destructive actions. Think carefully before running patcher without the --no-rewind option.\nPatcher will now exit to prevent data loss.`);
 			process.exit(-4);
 		}
 	}
