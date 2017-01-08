@@ -2051,14 +2051,13 @@ function initialiseChat(socket, params, auth) {
 					#LIMIT 25;
 				`, chat),
 				psrExec(`
-					SELECT id, name, email 
-					FROM accounts 
-					WHERE 
-						id IN (
-							SELECT user_id AS id FROM chat_subscriptions
-							WHERE chat_id = :chat_id
-								AND accepted = TRUE )
-						AND email_verified = TRUE;
+					SELECT accounts.id, accounts.name, accounts.email
+					FROM accounts
+					INNER JOIN chat_subscriptions
+						ON chat_subscriptions.chat_id = :chat_id
+							AND chat_subscriptions.accepted = TRUE
+							AND accounts.id = chat_subscriptions.user_id
+					WHERE accounts.email_verified = TRUE;
 				`, chat),
 			])
 			.spread((chatMessages, speakers) => socket.emit('loadChatHistory', { 
