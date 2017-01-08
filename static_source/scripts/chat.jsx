@@ -32,6 +32,9 @@ class ChatOverlay extends React.Component {
 			},
 			chatDrafts: {
 				//chat_id: [str draft],
+			},
+			knownSpeakers: {
+				//user_id: { name }
 			}
 		};
 		
@@ -48,6 +51,9 @@ class ChatOverlay extends React.Component {
 					this.state.chatHistories[history.chat_id]||[],
 					history.messages,
 					'message_id' ) ),
+			knownSpeakers: ce.base.mergeMaps(
+				this.state.knownSpeakers, 
+				ce.base.arrayToMap(history.speakers, 'id') ),
 		}));
 		
 		ce.socket.on('newChatMessage', this.newChatMessage = message => this.setState({
@@ -99,6 +105,7 @@ class ChatOverlay extends React.Component {
 					key={chat_id}
 					history={this.state.chatHistories[chat_id]} 
 					chat={this.state.chats.find(chats => chats.chat_id === chat_id)}
+					knownSpeakers={this.state.knownSpeakers}
 					deactivateChat={this.deactivateChat.bind(0,chat_id)}
 					draft={this.state.chatDrafts[chat_id]||''}
 					setDraft={this.setDraft.bind(this, chat_id)}
@@ -240,6 +247,11 @@ class ChatWindow extends React.Component {
 	static propTypes = {
 		history: React.PropTypes.array,
 		chat: React.PropTypes.object.isRequired,
+		knownSpeakers: React.PropTypes.objectOf(
+			React.PropTypes.shape({
+				name: React.PropTypes.string.isRequired,
+			}).isRequired
+		).isRequired,
 		deactivateChat: React.PropTypes.func.isRequired,
 		draft: React.PropTypes.string.isRequired,
 		setDraft:  React.PropTypes.func.isRequired,
@@ -281,7 +293,8 @@ class ChatWindow extends React.Component {
 						.map(message =>
 							<ChatWindow.Message 
 								key={message.message_id}
-								message={message} /> )
+								message={message}
+								knownSpeakers={this.props.knownSpeakers} /> )
 					: <ChatWindow.Message message={{
 						type: 'temporary',
 						text: '',
@@ -310,6 +323,7 @@ class ChatWindow extends React.Component {
 				text: React.PropTypes.string.isRequired,
 				user_id: React.PropTypes.string, //null if system message
 			}).isRequired,
+			knownSpeakers: ChatWindow.propTypes.knownSpeakers,
 		}
 		
 		render = ()=>
@@ -317,7 +331,8 @@ class ChatWindow extends React.Component {
 			<div is 
 				msgType={this.props.message.type}
 				isOwnMessage={ce.auth.loggedInAs(this.props.message.user_id)?'':null} >
-				{this.props.message.text}
+				{(this.props.knownSpeakers[this.props.message.user_id]||{name:'Unknown'}).name}
+				: {this.props.message.text}
 			</div>
 	}
 }

@@ -2043,16 +2043,32 @@ function initialiseChat(socket, params, auth) {
 		
 		socket.emit('loadSubscribedChats', subscribedChats);
 		subscribedChats.forEach(chat => 
-			psrExec(`
-				SELECT * FROM chat_messages
-				WHERE chat_id = :chat_id
-				ORDER BY creation_date
-				#LIMIT 25;
-			`, chat)
-			.then(chat_message => socket.emit('loadChatHistory', { 
+			Promise.all([
+				psrExec(`
+					SELECT * FROM chat_messages
+					WHERE chat_id = :chat_id
+					ORDER BY creation_date
+					#LIMIT 25;
+				`, chat),
+				psrExec(`
+					SELECT id, name, email 
+					FROM accounts 
+					WHERE 
+						id IN (
+							SELECT user_id AS id FROM chat_subscriptions
+							WHERE chat_id = :chat_id
+								AND accepted = TRUE )
+						AND email_verified = TRUE;
+				`, chat),
+			])
+			.spread((chatMessages, speakers) => socket.emit('loadChatHistory', { 
 				//oldest: 25, 
 				chat_id: chat.chat_id, 
-				messages: chat_message, 
+				messages: chatMessages, 
+				speakers: speakers.map(s => ({ 
+					id: s.id, 
+					name: s.name || s.email.split('@')[0], 
+				})),
 			} ))
 		);
 	});

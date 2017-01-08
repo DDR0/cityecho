@@ -34,7 +34,9 @@ var ce = {
 		// modal
 		// formatAsCurrency
 		// mergeArrays(array 1, array 2[, property string]) => array with no duplicates of the property
-		// updateMap
+		// updateMap(map 1, key, value) => map 1. Adds the key/value pair to map 1, in place, and returns map 1.
+		// mergeMaps(map 1, map 2) => map 1. Adds all key/value pairs to map 1, in place, and returns map 1.
+		// arrayToMap([map], key) => map. Converts an array of objects to a map of objects. For example, ce.base.arrayToMap([{id:1}, {id:2}], 'id') → { 1:{id:1}, 2:{id:2} }.
 		// sortBy(property string) => sorting function for [].sort
 	},
 	store: {}, //This has some pretty henious lookup penalties, it seems - use a proper webStorage solution, probably with service workers.
@@ -666,6 +668,14 @@ function parseJsonOrElse(json, fallback) {
 		[]);
 		
 	ce.base.updateMap = (map, key, value) => (map[key] = value, map);
+	
+	ce.base.mergeMaps = (a,b) => (Object.keys(b).forEach(k => a[k] = b[k]), a);
+	
+	ce.base.arrayToMap = (array, key) => {
+		var r={};
+		array.forEach(a => r[a[key]] = a);
+		return r;
+	};
 		
 	ce.base.sortBy = key => (a,b)=>(a[key]<b[key])*2-1;
 	
