@@ -37,6 +37,13 @@ document.querySelector('#disable-notifications').addEventListener('click', ()=>{
 
 
 class RentopediaSearches extends React.Component {
+	static propTypes = {
+		apiEndpoint: React.PropTypes.string.isRequired,
+		wsEvent: React.PropTypes.string,
+		notificationTitle: React.PropTypes.string.isRequired,
+		notificationText: React.PropTypes.string.isRequired,
+	}
+	
 	constructor(props) {
 		super(props);
 		
@@ -121,34 +128,9 @@ class RentopediaSearches extends React.Component {
 	}
 }
 
-RentopediaSearches.propTypes = {
-	apiEndpoint:React.PropTypes.string.isRequired,
-	wsEvent:React.PropTypes.string,
-	notificationTitle:React.PropTypes.string.isRequired,
-	notificationText:React.PropTypes.string.isRequired,
-};
+
 
 class NewsletterEmailSignups extends React.Component {
-	render() {
-		if(this.state.netError) { return null; }
-		return <div id="rop-email-signups"> 
-			<table>
-				<thead>
-					<tr>
-						<th>Email</th>
-					</tr>
-				</thead>
-				<tbody>
-					{this.state.records.map(record=>
-						<tr key={record.email}>
-							<td>{record.email}</td>
-						</tr>
-					)}
-				</tbody>
-			</table>
-		</div>;
-	} 
-	
 	constructor(props) {
 		super(props);
 		this.state = { 
@@ -188,7 +170,83 @@ class NewsletterEmailSignups extends React.Component {
 			}))
 			.catch(err=>this.setState({ netError:err.message }));
 	}
+	
+	render() {
+		if(this.state.netError) { return null; }
+		return <div id="rop-email-signups"> 
+			<table>
+				<thead>
+					<tr>
+						<th>Email</th>
+					</tr>
+				</thead>
+				<tbody>
+					{this.state.records.map(record=>
+						<tr key={record.email}>
+							<td>{record.email}</td>
+						</tr>
+					)}
+				</tbody>
+			</table>
+		</div>;
+	} 
 }
+
+
+
+class ChatModeration extends React.Component {
+	constructor(props) {
+		super(props);
+		this.state = { 
+			messages: [],
+			chats: [],
+			filterPattern: '',
+			alertPattern: '',
+		};
+	}
+	
+	clearRecords = ()=>this.setState({ messages:[], chats:[] });
+	
+	recordNewMessage = data => {
+		this.recordExistingMessage(data);
+	};
+	
+	//TODO: Record new chat when we can create them.
+	
+	
+	//loadUserChat
+	//loadUserChatMessage
+	recordExistingMessage = data => this.setState({ 
+		messages: this.state.messages
+			.concat(data)
+			.sort( (a,b)=>(a.creation_date<b.creation_date)*2-1 )
+	});
+	
+	componentWillMount() {
+		document.addEventListener('ceGeneralUpdate', this.clearRecords);
+		
+		ce.socket.on('loadUserChatMessage', this.recordExistingMessage);
+		ce.socket.on('userChatMessage', this.recordNewMessage);
+	}
+	
+	componentWillUnmount() {
+		document.removeEventListener('ceGeneralUpdate', this.clearRecords);	
+		
+		ce.socket.off('loadUserChatMessage', this.recordExistingMessage);
+		ce.socket.off('userChatMessage', this.recordNewMessage);
+	}
+	
+	render() {
+		return <div> 
+			<input placeholder="filter" />
+			<input placeholder="alert" /> (use | to separate words) <br/>
+			{JSON.stringify(this.state.messages)}
+		</div>;
+	} 
+}
+
+
+
 
 
 ReactDOM.render(<RentopediaSearches 
@@ -205,3 +263,5 @@ ReactDOM.render(<RentopediaSearches
 />, document.querySelector('#search-sessions'));
 ReactDOM.render(<NewsletterEmailSignups 
 />, document.querySelector('#newsletter-email-signups'));
+ReactDOM.render(<ChatModeration 
+/>, document.querySelector('#chat-moderation'));

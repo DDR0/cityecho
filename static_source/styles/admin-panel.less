@@ -1,8 +1,8 @@
 @import "_base";
-@import "_header-2"; .header-bar(lightgrey);
+@import "_header-2"; .header-bar(@admin);
 
 html {
-	background-color: lightgrey;
+	background-color: @admin;
 }
 
 td, th { 
@@ -24,7 +24,7 @@ body > h2 {
 	padding: 0.25rem 1rem;
 }
 
-.data-table, #notifications-status {
+.data-table, #notifications-status, #chat-moderation {
 	padding: 0 1rem;
 }
 

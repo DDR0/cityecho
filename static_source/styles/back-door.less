@@ -1,13 +1,13 @@
 @import "_base";
-@import "_header-2"; .header-bar(lightgrey);
+@import "_header-2"; .header-bar(@admin);
 
 html {
-	background-color: lightgrey;
+	background-color: @admin;
 }
 
 [id^="test"] {
 	height: 50px;
-	color: lightgrey;
+	color: @admin;
 	background-color: darkred;
 }
 #test1 { width: 010px; }

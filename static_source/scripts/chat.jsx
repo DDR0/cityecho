@@ -161,7 +161,7 @@ class AllChats extends React.Component {
 		}
 		
 		return { //ranking, 0 = "doesn't match". Lower rankings are worse. Rankings are negative, usually in the neighbourhood of -1.5 to -10, though they can be arbitrarily large.
-			score: !needle ? -1 : ce.dump(matchRegions.length && -matchRegions[0][0].length - 1 - 1 / (matchRegions[0].index+2)),
+			score: !needle ? -1 : (matchRegions.length && -matchRegions[0][0].length - 1 - 1 / (matchRegions[0].index+2)),
 			chat: chat,
 			matchingMessage: this.lastChatMessage(chat.chat_id), //we don't search lines yet.
 			matchRegions: matchRegions
@@ -199,7 +199,7 @@ class AllChats extends React.Component {
 			<div className="search">
 				<input 
 					value={this.state.searchString} 
-					placeholder="search titles"
+					placeholder="search"
 					onChange={event => this.setState({searchString: event.target.value})} />
 			</div>
 		</div>;
@@ -270,7 +270,7 @@ class ChatWindow extends React.Component {
 		this.historyPane.scrollTop = this.historyPane.scrollHeight;
 	}
 	componentWillUpdate() {
-		this.shouldScrollBottom = Math.abs(this.historyPane.scrollTop + this.historyPane.offsetHeight - this.historyPane.scrollHeight) < 10;
+		this.shouldScrollBottom = Math.abs(this.historyPane.scrollTop + this.historyPane.offsetHeight - this.historyPane.scrollHeight) < 30;
 	}
 	componentDidUpdate() {
 		if (this.shouldScrollBottom) {

@@ -2013,7 +2013,7 @@ io.on('connection', function (socket) {
 		whenAdmin.then(auth=>{
 			log.debug('joining admin', params.group);
 			
-			if(params.group === 'admin-panel') { socket.join('/admin/rentopedia-events'); }
+			if(params.group === 'admin-panel') { initialiseAdmin(socket, params, auth); }
 		});
 	});
 });
@@ -2109,7 +2109,7 @@ function initialiseChat(socket, params, auth) {
 		}); //TODO error checking
 		
 		//Emit a synthetic message, as opposed to the results of a db query. Faster, and writing-then-reading seems a bit of a waste.
-		io.sockets.to(params.chat_id).emit('newChatMessage', {
+		const newMessage = {
 			chat_id: params.chat_id,
 			creation_date: new Date(),
 			message_id: newMessageId,
@@ -2118,6 +2118,33 @@ function initialiseChat(socket, params, auth) {
 			type: msgType,
 			user_id: auth.id,
 			viewed_by: [auth.id],
-		});
+		};
+		io.sockets.to(params.chat_id).emit('newChatMessage', newMessage);
+		io.sockets.to('/admin/rentopedia-events').emit('userChatMessage', newMessage);
 	});
+}
+
+
+
+function initialiseAdmin(socket, params, auth) {
+	socket.join('/admin/rentopedia-events');
+	
+	const recentChatMessages = psrExec(`
+		SELECT * FROM chat_messages
+		ORDER BY creation_date
+		LIMIT 5000;
+	`);
+	
+	recentChatMessages
+		.then(chatMessages => Object.keys(
+			chatMessages.reduce((accum,chatMessage)=>(accum[chatMessage.chat_id]=true, accum), {})
+		))
+		.each(chat_id => 
+			psrExec(`SELECT * FROM chats WHERE chat_id = :chat_id`, {chat_id})
+			.spread(chat => socket.emit('loadUserChat', chat))
+		);
+	
+	recentChatMessages.then(chatMessages => 
+		chatMessages.forEach(chatMessage =>
+			socket.emit('loadUserChatMessage', chatMessage) ) );
 }
