@@ -26,6 +26,22 @@ em {
 	font-weight: @font-weight-heavy;
 }
 
+h1{
+    font-size: @font-screen-relative-large;
+	font-weight: @font-weight-heavy;
+}
+
+h2{
+    font-size: @font-screen-relative-huge;
+	font-weight: @font-weight-heavy;
+}
+
+h3{
+    font-size: @font-screen-relative-medium;
+	font-weight: @font-weight-heavy;
+}
+
+
 .circle, #step-dot-display li {
 	border-radius: 50%;
 	display: inline-block;
@@ -39,11 +55,14 @@ input {
 	color: rgba(95,118,133, 0.6);
 	border: 0.2vmin solid white;
 	border-radius: 0.8vmin;
-	width: 31.2vm;
+	width: 31.2vmin;
 	max-width: 312px;
-	min-width: 200px; 
+	min-width: 312px;
+    height: 4.9vmin;
+    max-height: 49px;
 }
 .input-placeholder-color(rgba(95,118,133, 0.5));
+
 
 .step-pane {
 	display: flex;
@@ -230,7 +249,7 @@ input {
 #pitch {
 	@min-height: 30rem;
 	@max-height: 40rem;
-	
+	color: white;
 	width: 80%;
 	margin: auto;
 	
