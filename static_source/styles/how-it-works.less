@@ -1,0 +1,133 @@
+@import "_base";
+@import "_header-2"; .header-bar(white);
+
+html {
+	background-color: white;
+}
+
+
+
+#content {
+	
+	flex-direction: column;
+	display:flex;
+	align-items: center;
+	color: @echopay;
+	
+	
+	
+	h1 {
+		width: 100%;
+		font-size: 72px;
+		font-weight: 900;
+		letter-spacing: 3.2px;
+		text-align: center;
+		margin: 126px 0 159px 0;
+		
+		
+	}
+	
+	h2 {
+		font-size: 36px;
+		font-weight: 900;
+		letter-spacing: 1.6px;
+		padding-bottom: 20px;
+	}
+	
+	
+	p {
+		font-size: 18px;
+		letter-spacing: 0.8px;	
+	}
+	#schedule, #payment, #status {
+		
+		display:flex;
+		flex-direction: row;
+		align-items:center;
+		justify-content: center;
+		padding-bottom: 80px;
+		
+		#scheduletext, #paymenttext, #statustext {
+			
+			
+			display:flex;
+			flex-direction: column;
+			width: 570px;
+			justify-content: center;
+			
+			> * {
+				margin: 0;
+				flex: 0 0 0;
+			}
+			
+		p {
+			max-width: 450px;
+			}	
+			
+		}	
+	
+		#paymenttext {
+			margin-right: 0;
+			padding: 30px;
+			width: 550px;
+			text-align: right;
+			align-items:flex-end;
+		}	
+		
+		#statustext {
+			width: 519px;
+			
+		}
+	}
+	
+	#whyechopay {
+		
+		background-color: @property-listing;
+		color: white;
+		
+		h2 {
+			
+			text-align: center;
+		}
+		
+		
+		#tlswitch {
+			
+			display:flex;
+			height: 5vw;
+			justify-content:center;
+			
+			label span{
+				display: flex;
+				align-items:center;
+				justify-content: center;
+				color: white;
+				width: 15vw;
+				height: 5vw;
+				max-width: 150px;
+				max-height: 50px;
+				text-align:center;
+				font-size: 24px;
+				font-weight: 900;
+				letter-spacing: 1.1px;
+				box-shadow: 0 0 10px 0 rgba(0, 0, 0, 0.5);
+				background-color:#d8d8d8;
+			}
+			
+			input:checked ~span {
+				background-color: @roommate-search;
+			}
+
+			label:nth-child(1) span {
+			border-top-left-radius: 100px;
+			border-bottom-left-radius: 100px;
+			}
+			label:nth-child(2) span {
+			border-top-right-radius: 100px;
+			border-bottom-right-radius: 100px;
+			}
+		}
+			
+			
+		}
+	}
