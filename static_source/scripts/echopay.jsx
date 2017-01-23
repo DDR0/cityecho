@@ -447,9 +447,53 @@ class CreditCard extends React.Component {
 		};
 	}
 	
+	componentWillMount() {
+		window.addEventListener("message", this.monerisTokenCallback, false);
+	}
+	
+	componentWillUnmount() {
+		window.removeEventListener("message", this.monerisTokenCallback, false);
+	}
+	
+	submitMonerisData() {
+		var monFrameRef = document.getElementById('moneris-frame').contentWindow;
+		monFrameRef.postMessage('','https://esqa.moneris.com/HPPtoken/index.php');
+		//change link according to table above 
+		return false;
+	}
+	
+	//Handle the callback containing the moneris token, or the error message.
+	monerisTokenCallback(e) {
+		var origin = event.origin || event.originalEvent.origin;
+		if(origin !== 'https://esqa.moneris.com' && origin !== 'https://www3.moneris.com') {
+			return console.error('bad moneris token origin: ' + origin); 
+		}
+		
+		console.log(e);
+		var respData = JSON.parse(e.data);
+		document.getElementById("moneris-response").innerHTML = e.origin + " SENT " + " - " + respData.responseCode + "-" + respData.dataKey + "-" + respData.errorMessage;
+	}
+	
+	//background:"+encodeURIComponent(getComputedStyle(document.body).backgroundColor)+";
 	render() {
 		return <div id="credit-card" className="step-pane">
-			Credit card details
+			<h2>Payment Details</h2>
+			<p>Enter your credit or debit card. It will be charged a few days before your rent is due.</p>
+			<iframe id="moneris-frame" frameBorder="0" width="200px" height="30px" src={[
+				"https://esqa.moneris.com/HPPtoken/index.php?id=ht278EZMAFMS9M6",
+				"enable_exp=1",
+				"enable_cvd=1",
+				"display_labels=2",
+				"cvd_label=CCV",
+				"css_body=css_textbox=border-width:2px;",
+				"css_textbox_pan=width:140px;",
+				"css_textbox_exp=width:70px;",
+				"css_textbox_cvd=width:70px;",
+			].join('&')} />
+			<div id="moneris-response"></div>
+			
+			<input type="button" onClick={this.submitMonerisData} value="Confirm Credit Card" />
+			
 			<StepBarBottom/>
 		</div>;
 	}
