@@ -24,7 +24,6 @@ html {
 		text-align: center;
 		margin: 126px 0 159px 0;
 		
-		
 	}
 	
 	h2 {
@@ -80,11 +79,26 @@ html {
 		}
 	}
 	
+        #whyechopaybg {
+			
+			display: block;
+            align-items:center;
+            justify-content: center;
+			width: 100vw;
+			
+		}
+    
+    
 	#whyechopay {
 		
-		background-color: @property-listing;
+		display: flex;
+        flex-direction: column;
+        background-color: @property-listing;
 		color: white;
 		box-shadow: 0 0 10px 0 rgba(0, 0, 0, 0.5);
+        align-items:center;
+        justify-content: center;
+        
 		
 		h2 {
 			
@@ -131,29 +145,22 @@ html {
 			}
 		  }
 		
-		#tenentwhy {
-			
-			display: flex;
-			flex-direction: column;
-			width: 100vw;
-			
-			
-		}
-		
-        #tenentwhyl1 {
+        #tenentwhy {
             
             display:flex;
+            flex-wrap: wrap;
             flex-direction: row;
             justify-content: center;
             align-items: center;
-			padding-top: 30px;
-			padding-left: 100px;
+            width: 88vw;
+            max-width: 880px;
 
          
             h3 {
                 
-                width: 200px;
-                height: 25px;
+                width: 20vw;
+                max-width: 200px;
+                max-height: 25px;
                 font-size: 18px;
                 font-weight: 900;
                 letter-spacing: 0.8px;
@@ -163,8 +170,10 @@ html {
             
             p {
                 
-                width: 200px;
-                height: 118px;
+                width: 20vw;
+                max-width: 200px;
+                height: 11.8vw;
+                max-height: 118px;
                 font-size: 12px;
                 letter-spacing: 0.5px;
                 
@@ -174,78 +183,31 @@ html {
                 
                 display: flex;
                 align-items: center;
-                margin-left: 55px;
                 
             }
             
-            #setup, #reminder, #nocash {
+            #setup, #reminder, #nocash, #history, #secure, #points {
               
-                align-items:center;
-
-            }
-            
-            #setuptext, #remindertext, #nocashtext {
-                
                 display: flex;
                 flex-direction: column;
-                justify-content: center;
-                width: 20vw;
-                
-                
-            }
-            
-        }
-		
-		#tenentwhyl2 {
-            
-            display:flex;
-            flex-direction: row;
-            justify-content: center;
-            align-items: center;
-			padding: 30px 0 30px 100px;
-         
-            h3 {
-                
-                width: 200px;
-                height: 25px;
-                font-size: 18px;
-                font-weight: 900;
-                letter-spacing: 0.8px;
-                text-align: center;  
-                
-            }
-            
-            p {
-                
-                width: 200px;
-                height: 118px;
-                font-size: 12px;
-                letter-spacing: 0.5px;
-                
-            }
-            
-            img {
-                
-                display: flex;
+                justify-content: flex-start;
+                width: 27vw;
+                max-width: 270px;
                 align-items: center;
-                margin-left: 55px;
+                height: 30vw;
+                max-height: 300px;
                 
-            }
-            
-            #history, #secure, #points {
-              
-                align-items:center;
 
             }
             
-            #historytext, #securetext, #pointstext {
+            #setuptext, #remindertext, #nocashtext, #historytext, #securetext, #pointstext {
                 
                 display: flex;
                 flex-direction: column;
-                justify-content: center;
                 width: 20vw;
+                max-width: 200px;
                 
-                
+                            
             }
             
         }
@@ -256,7 +218,7 @@ html {
 		
 		display: flex;
 		flex-direction: row;
-		justify-content: center;
+		justify-content: flex-start;
 		align-items: center;
 		padding-right: 15px;
 		align-content: center;
