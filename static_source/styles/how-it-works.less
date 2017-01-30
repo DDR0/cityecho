@@ -38,6 +38,13 @@ html {
 		font-size: 18px;
 		letter-spacing: 0.8px;	
 	}
+	
+	[hidden] {
+		display: none !important; //Our displays are nested deep, and I don't forsee anything needing to override this since it's set in Javascript.
+	}
+	
+	
+	
 	#schedule, #payment, #status {
 		
 		display:flex;
