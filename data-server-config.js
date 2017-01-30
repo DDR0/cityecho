@@ -109,6 +109,28 @@ conf.qbo = {
 
 conf.scraperKey = 'kYquo Q1LV kGPttb_a1fCqal';
 
+conf.moneris = {};
+conf.moneris.credentials = developmentMode ? {
+	store_id: 'store2',
+	api_token: 'yesguy',
+	test: true,
+} : {
+	store_id: 'store2', //no real credentials yet
+	api_token: 'yesguy',
+	test: true,
+};
+
+conf.adminIds = developmentMode ? [
+	'9jkufp3q65di56uxzm0o', //info+dylanlin2008@cityecho.ca
+] : [
+	'5p7g0s278b4o2g8u7y', //david
+	'e3iok04qdr41ffw15c', //dylan
+	'mdccoee3sdwyp1mzcp', //katty
+	'bz1qkqo4qluqb88ogb', //michael
+];
+
+
+
 conf.individuallySettableFields = { //proto must be null or else built-in objects would be allowed to be looked up
 	__proto__: null,
 	'account': {
@@ -272,14 +294,165 @@ conf.individuallySettableFields = { //proto must be null or else built-in object
 
 
 
-conf.adminIds = developmentMode ? [
-	'9jkufp3q65di56uxzm0o', //info+dylanlin2008@cityecho.ca
-] : [
-	'5p7g0s278b4o2g8u7y', //david
-	'e3iok04qdr41ffw15c', //dylan
-	'mdccoee3sdwyp1mzcp', //katty
-	'bz1qkqo4qluqb88ogb', //michael
-];
+conf.moneris.financialResponseCodes = { //{royalBankCode: {"description", [isoCodes]}
+	"000": {description:"Approved, account balances included",               isoCodes:["00"]},
+	"001": {description:"Approved, account balances not included",           isoCodes:["00", "10"]},
+	"002": {description:"Approved, country club",                            isoCodes:["00"]},
+	"003": {description:"Approved, maybe more ID",                           isoCodes:["00"]},
+	"004": {description:"Approved, pending ID (sign paper draft)",           isoCodes:["00", "08"]},
+	"005": {description:"Approved, blind",                                   isoCodes:["00"]},
+	"006": {description:"Approved, VIP",                                     isoCodes:["00"]},
+	"007": {description:"Approved, administrative transaction",              isoCodes:["00"]},
+	"008": {description:"Approved, national NEG file hit",                   isoCodes:["00"]},
+	"009": {description:"Approved, commercial",                              isoCodes:["00"]},
+	"023": {description:"Amex - credit approval",                            isoCodes:["43"]},
+	"024": {description:"Amex 77 - credit approval",                         isoCodes:["77"]},
+	"025": {description:"Amex - credit approval",                            isoCodes:["00"]},
+	"026": {description:"Amex - credit approval",                            isoCodes:["03"]},
+	"027": {description:"Credit card approval",                              isoCodes:["00", "01", "85"]},
+	"028": {description:"VIP Credit Approved",                               isoCodes:["04", "11"]},
+	"029": {description:"Credit Response Acknowledgement",                   isoCodes:["21", "76", "77"]},
+	"050": {description:"Decline",                                           isoCodes:["06", "84", "96"]},
+	"051": {description:"Expired Card",                                      isoCodes:["54"]},
+	"052": {description:"PIN retries exceeded",                              isoCodes:["75"]},
+	"053": {description:"No sharing",                                        isoCodes:["58"]},
+	"054": {description:"No security module",                                isoCodes:["96"]},
+	"055": {description:"Invalid transaction",                               isoCodes:["40"]},
+	"056": {description:"No Support",                                        isoCodes:["40"]},
+	"057": {description:"Lost or stolen card",                               isoCodes:["62"]},
+	"058": {description:"Invalid status",                                    isoCodes:["62"]},
+	"059": {description:"Restricted Card",                                   isoCodes:["62"]},
+	"060": {description:"No Chequing/Savings account",                       isoCodes:["52", "53", "78"]},
+	"061": {description:"No PBF",                                            isoCodes:["56"]},
+	"062": {description:"PBF update error",                                  isoCodes:["96"]},
+	"063": {description:"Invalid authorization type",                        isoCodes:["96"]},
+	"064": {description:"Bad Track 2",                                       isoCodes:["14"]},
+	"065": {description:"Adjustment not allowed",                            isoCodes:["RA"]},
+	"066": {description:"Invalid credit card advance increment",             isoCodes:["96"]},
+	"067": {description:"Invalid transaction date",                          isoCodes:["77"]},
+	"068": {description:"PTLF error",                                        isoCodes:["96"]},
+	"069": {description:"Bad message error",                                 isoCodes:["06"]},
+	"070": {description:"No IDF",                                            isoCodes:["92"]},
+	"071": {description:"Invalid route authorization",                       isoCodes:["92"]},
+	"072": {description:"Card on National NEG file",                         isoCodes:["96"]},
+	"073": {description:"Invalid route service (destination)",               isoCodes:["92"]},
+	"074": {description:"Unable to authorize",                               isoCodes:["63", "83", "86", "91"]},
+	"075": {description:"Invalid PAN length",                                isoCodes:["14"]},
+	"076": {description:"Low funds",                                         isoCodes:["51"]},
+	"077": {description:"Pre-auth full",                                     isoCodes:["61"]},
+	"078": {description:"Duplicate transaction",                             isoCodes:["09", "94"]},
+	"079": {description:"Maximum online refund reached",                     isoCodes:["61"]},
+	"080": {description:"Maximum offline refund reached",                    isoCodes:["61"]},
+	"081": {description:"Maximum credit per refund reached",                 isoCodes:["61"]},
+	"082": {description:"Number of times used exceeded",                     isoCodes:["65"]},
+	"083": {description:"Maximum refund credit reached",                     isoCodes:["61"]},
+	"084": {description:"Duplicate transaction",                             isoCodes:["96"]},
+	"085": {description:"Inquiry not allowed",                               isoCodes:["40"]},
+	"086": {description:"Over floor limit",                                  isoCodes:["96"]},
+	"087": {description:"Maximum number of refund credit by retailer",       isoCodes:["Q7"]},
+	"088": {description:"Place call",                                        isoCodes:["96"]},
+	"089": {description:"CAF status inactive or closed",                     isoCodes:["62"]},
+	"090": {description:"Referral file full",                                isoCodes:["96"]},
+	"091": {description:"NEG file problem",                                  isoCodes:["96"]},
+	"092": {description:"Advance less than minimum",                         isoCodes:["Q7"]},
+	"093": {description:"Delinquent",                                        isoCodes:["96"]},
+	"094": {description:"Over table limit",                                  isoCodes:["96"]},
+	"095": {description:"Amount over maximum",                               isoCodes:["61"]},
+	"096": {description:"PIN required",                                      isoCodes:["82"]},
+	"097": {description:"Mod 10 check failure",                              isoCodes:["14"]},
+	"098": {description:"Force Post",                                        isoCodes:["96"]},
+	"099": {description:"Bad PBF",                                           isoCodes:["14"]},
+	"100": {description:"Unable to process transaction",                     isoCodes:["91"]},
+	"101": {description:"Place call",                                        isoCodes:["102", "96"]},
+	"103": {description:"NEG file problem",                                  isoCodes:["96"]},
+	"104": {description:"CAF problem",                                       isoCodes:["96"]},
+	"105": {description:"Card not supported",                                isoCodes:["57"]},
+	"106": {description:"Amount over maximum",                               isoCodes:["Q7"]},
+	"107": {description:"Over daily limit",                                  isoCodes:["65"]},
+	"108": {description:"CAF Problem",                                       isoCodes:["96"]},
+	"109": {description:"Advance less than minimum",                         isoCodes:["Q7"]},
+	"110": {description:"Number of times used exceeded",                     isoCodes:["65"]},
+	"111": {description:"Delinquent",                                        isoCodes:["96"]},
+	"112": {description:"Over table limit",                                  isoCodes:["96"]},
+	"113": {description:"Timeout",                                           isoCodes:["68", "96"]},
+	"115": {description:"PTLF error",                                        isoCodes:["96"]},
+	"121": {description:"Administration file problem",                       isoCodes:["96"]},
+	"122": {description:"Unable to validate PIN: security module down",      isoCodes:["81"]},
+	"150": {description:"Merchant not on file",                              isoCodes:["06"]},
+	"200": {description:"Invalid account",                                   isoCodes:["06", "52", "53"]},
+	"201": {description:"Incorrect",                                         isoCodes:["55"]},
+	"202": {description:"Advance less than minimum",                         isoCodes:["13"]},
+	"203": {description:"Administrative card needed",                        isoCodes:["96"]},
+	"204": {description:"Amount over maximum",                               isoCodes:["Q7"]},
+	"205": {description:"Invalid Advance amount",                            isoCodes:["13"]},
+	"206": {description:"CAF not found",                                     isoCodes:["56"]},
+	"207": {description:"Invalid transaction date",                          isoCodes:["77"]},
+	"208": {description:"Invalid expiration date",                           isoCodes:["06"]},
+	"209": {description:"Invalid transaction code",                          isoCodes:["12"]},
+	"210": {description:"PIN key sync error",                                isoCodes:["87"]},
+	"212": {description:"Destination not available",                         isoCodes:["91"]},
+	"251": {description:"Error on cash amount",                              isoCodes:["13"]},
+	"252": {description:"Debit not supported",                               isoCodes:["40"]},
+	"426": {description:"AMEX - Denial",                                     isoCodes:["02"]},
+	"427": {description:"AMEX - Invalid merchant",                           isoCodes:["07"]},
+	"429": {description:"AMEX - Account error",                              isoCodes:["09"]},
+	"430": {description:"AMEX - Expired card",                               isoCodes:["10"]},
+	"431": {description:"AMEX - Call Amex",                                  isoCodes:["11"]},
+	"434": {description:"AMEX - Call 03 (Note: Invalid CVD)",                isoCodes:["15"]},
+	"435": {description:"AMEX - System down",                                isoCodes:["16"]},
+	"436": {description:"AMEX - Call 05",                                    isoCodes:["19"]},
+	"437": {description:"AMEX - Declined",                                   isoCodes:["42"]},
+	"438": {description:"AMEX - Declined",                                   isoCodes:["50"]},
+	"439": {description:"AMEX - Service error",                              isoCodes:["51"]},
+	"440": {description:"AMEX - Call Amex",                                  isoCodes:["53"]},
+	"441": {description:"AMEX - Amount error",                               isoCodes:["0A"]},
+	"475": {description:"CREDIT CARD - Invalid expiration date",             isoCodes:["06"]},
+	"476": {description:"CREDIT CARD - Invalid transaction, rejected",       isoCodes:["03", "12", "13", "15", "19", "77", "91", "96"]},
+	"477": {description:"CREDIT CARD - Refer Call",                          isoCodes:["14"]},
+	"478": {description:"CREDIT CARD - Decline, Pick up card",               isoCodes:["41"]},
+	"479": {description:"CREDIT CARD - Decline, Pick up card",               isoCodes:["04", "42"]},
+	"480": {description:"CREDIT CARD - Decline, Pick up card",               isoCodes:["07", "43"]},
+	"481": {description:"CREDIT CARD - Decline",                             isoCodes:["05", "50", "51", "57", "58", "62", "65", "80", "93"]},
+	"482": {description:"CREDIT CARD - Expired Card",                        isoCodes:["54"]},
+	"483": {description:"CREDIT CARD - Refer",                               isoCodes:["01", "60", "61"]},
+	"484": {description:"CREDIT CARD - Expired card - refer",                isoCodes:["02", "69"]},
+	"485": {description:"CREDIT CARD - Not authorized",                      isoCodes:["78"]},
+	"486": {description:"CREDIT CARD - CVV Cryptographic error",             isoCodes:["81"]},
+	"487": {description:"CREDIT CARD - Invalid CVV",                         isoCodes:["82"]},
+	"489": {description:"CREDIT CARD - Invalid CVV",                         isoCodes:["84"]},
+	"490": {description:"CREDIT CARD - Invalid CVV",                         isoCodes:["85"]},
+	"800": {description:"Bad format",                                        isoCodes:["06"]},
+	"801": {description:"Bad data",                                          isoCodes:["06"]},
+	"802": {description:"Invalid Clerk ID",                                  isoCodes:["06"]},
+	"809": {description:"Bad close",                                         isoCodes:["57"]},
+	"810": {description:"System timeout",                                    isoCodes:["68"]},
+	"811": {description:"System error",                                      isoCodes:["96"]},
+	"821": {description:"Bad response length",                               isoCodes:["58"]},
+	"877": {description:"Invalid PIN block",                                 isoCodes:["81"]},
+	"878": {description:"PIN length error",                                  isoCodes:["82"]},
+	"880": {description:"Final packet of a multi-packet transaction",        isoCodes:[]},
+	"881": {description:"Intermediate packet of a multi-packet transaction", isoCodes:[]},
+	"889": {description:"MAC key sync error",                                isoCodes:["88"]},
+	"898": {description:"Bad MAC value",                                     isoCodes:["63"]},
+	"899": {description:"Bad sequence number - resend transaction",          isoCodes:["84"]},
+	"900": {description:"Capture - PIN Tries Exceeded",                      isoCodes:["75"]},
+	"901": {description:"Capture - Expired Card",                            isoCodes:["54"]},
+	"902": {description:"Capture - NEG Capture",                             isoCodes:["05"]},
+	"903": {description:"Capture - CAF Status 3",                            isoCodes:["05"]},
+	"904": {description:"Capture - Advance < Minimum",                       isoCodes:["05"]},
+	"905": {description:"Capture - Num Times Used",                          isoCodes:["05"]},
+	"906": {description:"Capture - Delinquent",                              isoCodes:["05"]},
+	"907": {description:"Capture - Over Limit Table",                        isoCodes:["05"]},
+	"908": {description:"Capture - Amount Over Maximum",                     isoCodes:["05"]},
+	"909": {description:"Capture - Capture",                                 isoCodes:["05"]},
+	"960": {description:"Initialization failure - merchant number mismatch", isoCodes:["00"]},
+	"961": {description:"Initialization failure -pinpad mismatch",           isoCodes:["00"]},
+	"963": {description:"No match on Poll code",                             isoCodes:["05"]},
+	"964": {description:"No match on Concentrator ID",                       isoCodes:["05"]},
+	"965": {description:"Invalid software version number",                   isoCodes:["05"]},
+	"966": {description:"Duplicate terminal name",                           isoCodes:[]},
+	"970": {description:"Terminal/Clerk table full",                         isoCodes:[]},
+};
 
 
 

@@ -3,6 +3,16 @@
 "use strict";
 ce.flags.pageHandlesLogout = true;
 
+var monerisCardProcessingResponseCodes = {
+	'001': "approved",
+	'940': "Invalid profile id (on tokenization request)",
+	'941': "Error generating token",
+	'942': "Invalid Profile ID, or source URL",
+	'943': "Card data is invalid",
+	'944': "Invalid expiration date (mmyy, must be current month or in the future)",
+	'945': "Invalid CCV/CVD data (not 3-4 digits)",
+};
+
 
 
 var StepBarTop = props =>
@@ -472,6 +482,9 @@ class CreditCard extends React.Component {
 		console.log(e);
 		var respData = JSON.parse(e.data);
 		document.getElementById("moneris-response").innerHTML = e.origin + " SENT " + " - " + respData.responseCode + "-" + respData.dataKey + "-" + respData.errorMessage;
+		ce.base.getJsonPromise('POST', '/api/0.1/savePaymentToken?temporaryToken='+respData.dataKey).then(function() {
+			document.getElementById("moneris-response").innerHTML = e.origin + " SENT " + " - " + respData.responseCode + "-" + respData.dataKey + "-" + respData.errorMessage + ' to the cityecho api successfully.';
+		});
 	}
 	
 	//background:"+encodeURIComponent(getComputedStyle(document.body).backgroundColor)+";
