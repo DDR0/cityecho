@@ -108,13 +108,23 @@ html {
 		
 		
 		#tlswitch {
+			@switch-height: 5vw;
+			@shadow-radius: 10px;
+			.no-select;
 			
 			display:flex;
-			height: 5vw;
+			height: @switch-height;
 			justify-content:center;
 			padding-bottom: 65px;
 			
-			label span{
+			label {
+				//The label contains the shadows of the buttons' labels so they don't overshadow each other. We can't apply the shadow to the label because it doesn't know which of it's children are checked.
+				height: calc(@switch-height + @shadow-radius);
+				overflow: hidden;
+				padding: @shadow-radius;
+			}
+			
+			label span {
 				display: flex;
 				align-items:center;
 				justify-content: center;
@@ -127,21 +137,40 @@ html {
 				font-size: 24px;
 				font-weight: 900;
 				letter-spacing: 1.1px;
-				box-shadow: 0 0 10px 0 rgba(0, 0, 0, 0.5);
 				background-color:#d8d8d8;
-			}
-			
-			input:checked ~span {
-				background-color: @roommate-search;
+				box-shadow: 0 0 @shadow-radius 0 rgba(0, 0, 0, 0.5);
+				transition: all 80ms cubic-bezier(0.55, 0.085, 0.68, 0.53); //ease-in-quad
 			}
 
-			label:nth-child(1) span {
-			border-top-left-radius: 100px;
-			border-bottom-left-radius: 100px;
+			label:nth-child(1) {
+				padding-right: 0;
+				
+				span {
+					border-top-left-radius: 100px;
+					border-bottom-left-radius: 100px;
+				}
+				
+				input:checked ~ span {
+					box-shadow: 0 0 (@shadow-radius / 2) 0 rgba(0, 0, 0, 0.25),
+					            inset (-@shadow-radius / 4) 0 (@shadow-radius / 2) 0 rgba(0, 0, 0, 0.25);
+				}
 			}
-			label:nth-child(2) span {
-			border-top-right-radius: 100px;
-			border-bottom-right-radius: 100px;
+			label:nth-child(2) {
+				padding-left: 0;
+				
+				span {
+					border-top-right-radius: 100px;
+					border-bottom-right-radius: 100px;
+				}
+				
+				input:checked ~ span {
+					box-shadow: 0 0 (@shadow-radius / 2) 0 rgba(0, 0, 0, 0.25),
+					            inset (@shadow-radius / 4) 0 (@shadow-radius / 2) 0 rgba(0, 0, 0, 0.25);
+				}
+			}
+			
+			input:checked ~ span {
+				background-color: @roommate-search;
 			}
 		  }
 		
