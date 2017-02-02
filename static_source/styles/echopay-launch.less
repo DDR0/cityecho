@@ -36,6 +36,17 @@ h2 {
     
 }
 
+#simply {
+	
+	color: @roommate-search;
+	
+}
+
+#cheque {
+    
+    color: #a4d0e7;
+    
+}
 
 #echopaypitch {
     
@@ -80,9 +91,11 @@ h2 {
 	justify-content: center;
 	align-items: center;
 	height: 100px;
+	background: linear-gradient(to bottom, #ffffff 0%,#ffffff 49%,#76cdc0 49%,#76cdc0 51%,#ffffff 51%,#ffffff 100%);
 	
 	h1 {
 	
+	background-color: white;
 	font-size: 36px;
 	font-weight: 900;
 	letter-spacing: 1.4px;
@@ -92,5 +105,109 @@ h2 {
 	}
 	
 }
+	
+#rentopedia {
+		
+	display: flex;
+	background-color: #76cdc0;
+	flex-direction: column;
+	height: 350px;
+    justify-content: center;
+    align-items: center;
+
+	h1 {
+		
+		font-size: 36px;
+		font-weight: 900;
+		letter-spacing: 1.4px;
+		color: white;
+		padding: 5px 0 0 17px;
+        position: relative;
+        left: -400px;
+		
+	}
+	
+	#mapandtext {
+		
+		display:flex;
+		flex-direction: row;
+		
+		#map {
+			
+			margin: 15px 0 0 -50px;
+            
+		}
+		
+		#introtext {
+			
+			display: flex;
+			flex-direction: column;
+			align-content: flex-start;
+			
+			#introtextl1 {	
+                
+                display: flex;
+                flex-direction: row;
+                align-content: flex-start;
+                align-items: center;
+                
+				
+				h2 {
+					
+                    width: auto;
+                    padding: 10px 5px 5px 20px;
+					font-size: 24px;
+					font-weight: 900;
+					
+				}
+				
+				#box {
+					
+					max-height: 35px;
+                    
+				}
+				
+				
+			}
+            
+            h2 {
+                
+                width: 536px;
+                padding-left: 20px;
+                font-size: 24px;
+				font-weight: 900;
+                text-align: left;
+                
+            }
+		
+            #checknow {
+	
+                display: flex;
+                width: 400px;
+                min-height: 40px;
+                border-radius: 8px;
+                background-color: @roommate-search;
+                text-align: center;
+                color: white;
+                font-size: 24px;
+                font-weight: 500;
+                letter-spacing: 1.1px;
+                box-shadow: 0 0 10px 0 rgba(0, 0, 0, 0.5);
+                justify-content:center;
+                margin: 75px 0 0 70px;
+
+	
+            }
+            
+            
+		}
+		
+	}
+	
+	
+}
+
+
+	
 
 
