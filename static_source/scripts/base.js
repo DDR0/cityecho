@@ -221,21 +221,16 @@ function getJsonPromise(verb, url, body) {
 	.then(function(response) {
 		if(response.status < 200 || response.status >= 300) {
 			return response.json()
-			.catch(function(err) {
-				console.error('json error parse error', err);
-				return 'json error parse error';
-			}).then(function(msg) {
-				var msgObj = {};
-				try { msgObj = JSON.parse(msg); } catch(e) {}
-				
-				var responseError = new Error(msgObj.reason || msg || response.status);
+			.then(function(msgObj) {
+				var responseError = new Error(msgObj.reason || response.status);
+				responseError.status = response.status;
 				responseError.stack += callerErrorChain.stack.slice(5);
 				responseError.obj = msgObj;
 				
 				console.warn('error:', responseError.message, 'for', url, 'with', config); //The response error has almost no traceback information included in it, so we'll grab an error from earlier which has useful information. Throwing an error is async in chrome, so we'll report both errors together.
 				throw responseError;
 			});
-		} 
+		}
 		return response.json();
 	});
 }
