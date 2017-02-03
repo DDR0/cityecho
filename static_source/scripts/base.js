@@ -19,6 +19,7 @@ var ce = {
 	base: {
 		eventPromise: eventPromise,
 		debounce: debounce,
+		wait: wait,
 		parseQueryUrl: parseQueryUrl,
 		getJsonPromise: getJsonPromise,
 		renderFromTemplate: renderFromTemplate,

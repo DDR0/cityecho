@@ -23,6 +23,7 @@ const mailGenerator = new (require('mailgen'))(conf.mailgen);
 const QuickBooks = require('node-quickbooks');
 const request = require('request');
 const moment = require('moment');
+const moneris = require('moneris').bind(0,conf.moneris.credentials);
 
 
 
@@ -320,13 +321,18 @@ function respondToHttpRequest(req, res) {
 		}
 		
 		const parsedUrl = parseQueryUrl(req.url);
+		if(req.method === 'OPTIONS') {
+			const options = Object.keys(actions[parsedUrl.action]||{});
+			options[0] && options.push('OPTIONS');
+			return res.writeHead(200, {'Allow':options.join(', ')}), res.end();
+		}
 		if(!(parsedUrl.action in actions)) { 
 			log.info({reqId, action:parsedUrl.action}, `unknown API action ${parsedUrl.action}`);
 			return shortResponse({status:500, msg:'{"reason": "unknown action"}'});
 		}
 		const actionData = actions[parsedUrl.action];
 		
-		if(0 > Object.keys(actionData).indexOf(req.method)) {
+		if(!actionData[req.method]) {
 			log.info({reqId, action:parsedUrl.action, method:req.method}, 'unsupported HTTP method for action');
 			return shortResponse({status:405, msg:'{"reason": "unsupported HTTP method"}'});
 		}
@@ -622,6 +628,7 @@ const actions = Object.freeze({
 		POST: {authed:false, action:recordCSPReport},
 	},
 	
+	
 	//Admin-centric functions, list out data we've collected.
 	rentopediaEmailSignups: {
 		GET: {authed:true, action:recentRentopediaSignups},
@@ -632,6 +639,13 @@ const actions = Object.freeze({
 	rentopediaPastSearches: {
 		GET: {authed:true, action:getRentopediaPastSearches},
 	},
+	
+	
+	//Payment-related functions. Mostly Moneris.
+	savePaymentToken: {
+		POST: {authed:true, action:savePaymentToken},
+	},
+	
 	
 	shouldReload: conf.developmentMode ? {
 		POST: {authed:false, action:()=>(io.sockets.emit('dev-reload'),true)},
@@ -1950,11 +1964,57 @@ function recentNewsletterSignups(_, auth) {
 
 
 
+//Test: Use 4761739012345603 1234 123 or another card from https://developer.moneris.com/en/More/Testing/E-Fraud%20Simulator
+function savePaymentToken(params, auth) {
+	log.info('temporary token', params.temporaryToken);
+	log.info('moneris credentials', conf.moneris.credentials);
+	
+	if(!/^ot-.{25}$/.test(params.temporaryToken)) { throw new Error('invalid moneris payment temporary token'); }
+	
+	// res_add_token documentation: https://developer.moneris.com/Documentation/NA/E-Commerce%20Solutions/API/Vault?lang=php#vualtaddtoken
+	// This request conforms to section 4 of https://github.com/Moneris/eCommerce-Canada-DTDforXML/blob/master/Vault/eSELECTplus_RES_XML_DTD_Field_Definition.pdf
+	return moneris({
+		type: 'res_add_token',
+		data_key: params.temporaryToken,
+		cust_id: 'customer1',
+		phone: '5555551234',
+		email: 'bob@smith.com',
+		note: 'this is my note',
+		crypt_type: '7',
+		avs_info: {
+			avs_street_number: '123',
+			avs_street_name: 'lakeshore blvd',
+			avs_zipcode: 'v7a1x5',
+		},
+	}).then(r => {
+		log.info('moneris response', r);
+		
+		const responseMessages = r.ResponseCode.map(code=>`${code}: ${(conf.moneris.financialResponseCodes[code]||{}).description||''}`);
+		log.info('bank response codes', responseMessages);
+		
+		log.info('resolve data', r.ResolveData);
+		
+		if(1+r.ResSuccess.indexOf('true')) { 
+			if(1+r.PaymentType.indexOf('cc')) {
+				return {}; 
+			} else {
+				return { _http_status:400, messages:["Can't register as credit card."], additionalMessages:[] };
+			}
+		} else {
+			return { _http_status:400, messages:r.Message, additionalMessages:responseMessages };
+		}
+	});
+}
+
+
+
+
 
 
 
 function recordCSPReport(params) {
 	log.warn(params, 'csp report');
+	//do the https://developer.moneris.com/Documentation/NA/E-Commerce%20Solutions/API/Vault?lang=php here, 'vault add token'
 	return Promise.resolve({});
 }
 

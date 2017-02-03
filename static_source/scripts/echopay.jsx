@@ -3,6 +3,16 @@
 "use strict";
 ce.flags.pageHandlesLogout = true;
 
+var monerisCardProcessingResponseCodes = {
+	'001': "approved",
+	'940': "Invalid profile id (on tokenization request)",
+	'941': "Error generating token",
+	'942': "Invalid Profile ID, or source URL",
+	'943': "Card data is invalid",
+	'944': "Invalid expiration date (mmyy, must be current month or in the future)",
+	'945': "Invalid CCV/CVD data (not 3-4 digits)",
+};
+
 
 
 var StepBarTop = props =>
@@ -472,6 +482,9 @@ class CreditCard extends React.Component {
 		console.log(e);
 		var respData = JSON.parse(e.data);
 		document.getElementById("moneris-response").innerHTML = e.origin + " SENT " + " - " + respData.responseCode + "-" + respData.dataKey + "-" + respData.errorMessage;
+		ce.base.getJsonPromise('POST', '/api/0.1/savePaymentToken?temporaryToken='+respData.dataKey).then(function() {
+			document.getElementById("moneris-response").innerHTML = e.origin + " SENT " + " - " + respData.responseCode + "-" + respData.dataKey + "-" + respData.errorMessage + ' to the cityecho api successfully.';
+		});
 	}
 	
 	//background:"+encodeURIComponent(getComputedStyle(document.body).backgroundColor)+";
@@ -480,7 +493,7 @@ class CreditCard extends React.Component {
 			<h2>Payment Details</h2>
 			<p>Enter your credit or debit card. It will be charged a few days before your rent is due.</p>
 			<iframe id="moneris-frame" frameBorder="0" width="200px" height="30px" src={[
-				"https://esqa.moneris.com/HPPtoken/index.php?id=ht278EZMAFMS9M6",
+				"https://esqa.moneris.com/HPPtoken/index.php?id=htH8O594N6IE8HL", //This contains the store ID, and is generated in the store admin panel → hosted tokenization. See the second paragraph of https://developer.moneris.com/Documentation/NA/E-Commerce%20Solutions/Hosted%20Solutions/Hosted%20Tokenization
 				"enable_exp=1",
 				"enable_cvd=1",
 				"display_labels=2",
