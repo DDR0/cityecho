@@ -1964,7 +1964,7 @@ function recentNewsletterSignups(_, auth) {
 
 
 
-//Test: Use 4761739012345603 1234 123 or another card from 
+//Test: Use 4761739012345603 1234 123 or another card from https://developer.moneris.com/en/More/Testing/E-Fraud%20Simulator
 function savePaymentToken(params, auth) {
 	log.info('temporary token', params.temporaryToken);
 	log.info('moneris credentials', conf.moneris.credentials);
