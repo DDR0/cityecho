@@ -1986,10 +1986,24 @@ function savePaymentToken(params, auth) {
 			avs_street_name: 'lakeshore blvd',
 			avs_zipcode: 'v7a1x5',
 		},
-	}).then(result => {
-		log.info('moneris response', result);
-		log.info('bank response code', result.ResponseCode.map(code=>`${code}: ${conf.moneris.financialResponseCodes[code]}`));
-	}).then(()=>({}));
+	}).then(r => {
+		log.info('moneris response', r);
+		
+		const responseMessages = r.ResponseCode.map(code=>`${code}: ${(conf.moneris.financialResponseCodes[code]||{}).description||''}`);
+		log.info('bank response codes', responseMessages);
+		
+		log.info('resolve data', r.ResolveData);
+		
+		if(1+r.ResSuccess.indexOf('true')) { 
+			if(1+r.PaymentType.indexOf('cc')) {
+				return {}; 
+			} else {
+				return { _http_status:400, messages:["Can't register as credit card."], additionalMessages:[] };
+			}
+		} else {
+			return { _http_status:400, messages:r.Message, additionalMessages:responseMessages };
+		}
+	});
 }
 
 
