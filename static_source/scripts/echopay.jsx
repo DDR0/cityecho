@@ -454,56 +454,126 @@ class CreditCard extends React.Component {
 	constructor(props) {
 		super(props);
 		this.state = {
+			tokenizationErrors: null,
+			tokenSaveErrorMessages: {
+				cityecho: null,
+				moneris: null,
+				bank: null,
+			},
 		};
 	}
 	
-	componentWillMount() {
-		window.addEventListener("message", this.monerisTokenCallback, false);
-	}
+	_monerisWindow = null
 	
-	componentWillUnmount() {
-		window.removeEventListener("message", this.monerisTokenCallback, false);
-	}
+	componentWillMount = () =>
+		window.addEventListener("message", this.monerisTokenCallback, false)
 	
-	submitMonerisData() {
-		var monFrameRef = document.getElementById('moneris-frame').contentWindow;
-		monFrameRef.postMessage('','https://esqa.moneris.com/HPPtoken/index.php');
-		//change link according to table above 
-		return false;
+	componentWillUnmount = () =>
+		window.removeEventListener("message", this.monerisTokenCallback, false)
+	
+	submitMonerisData = e => {
+		e.preventDefault();
+		this._monerisWindow.postMessage('','https://esqa.moneris.com/HPPtoken/index.php'); //dev/prod: Change link according to table in https://developer.moneris.com/Documentation/NA/E-Commerce%20Solutions/Hosted%20Solutions/Hosted%20Tokenization#temptoken
 	}
 	
 	//Handle the callback containing the moneris token, or the error message.
-	monerisTokenCallback(e) {
+	monerisTokenCallback = e => {
 		var origin = event.origin || event.originalEvent.origin;
 		if(origin !== 'https://esqa.moneris.com' && origin !== 'https://www3.moneris.com') {
-			return console.error('bad moneris token origin: ' + origin); 
+			return console.info('monerisTokenCallback: ignoring message from ' + origin); //may be triggered by react dev tools
 		}
 		
 		console.log(e);
-		var respData = JSON.parse(e.data);
-		document.getElementById("moneris-response").innerHTML = e.origin + " SENT " + " - " + respData.responseCode + "-" + respData.dataKey + "-" + respData.errorMessage;
-		ce.base.getJsonPromise('POST', '/api/0.1/savePaymentToken?temporaryToken='+respData.dataKey).then(function() {
-			document.getElementById("moneris-response").innerHTML = e.origin + " SENT " + " - " + respData.responseCode + "-" + respData.dataKey + "-" + respData.errorMessage + ' to the cityecho api successfully.';
+		var responseData = JSON.parse(e.data);
+		
+		this.setState({
+			tokenizationErrors: responseData.responseCode.filter(c=>c!=='001').sort(),
 		});
+		
+		//document.getElementById("moneris-response").innerHTML = e.origin + " SENT " + " - " + responseData.responseCode + "-" + responseData.dataKey + "-" + responseData.errorMessage;
+		if(this.state.tokenizationErrors && this.state.tokenizationErrors.length === 0) {
+			const _this = this;
+			ce.base.getJsonPromise('POST', '/api/0.1/savePaymentToken?temporaryToken='+responseData.dataKey)
+			.catch(function(err) {
+				if(err.status === 400) {
+					_this.setState({ tokenSaveErrorMessages: {
+						cityecho: [],
+						moneris: err.obj.messages,
+						bank: err.obj.additionalMessages,
+					}});
+				} else {
+					_this.setState({ tokenSaveErrorMessages: {
+						cityecho: [err.message],
+						moneris: [],
+						bank: [],
+					}});
+				}
+				throw err;
+			})
+			.then(function(resp) {
+				//document.getElementById("moneris-response").innerHTML = e.origin + " SENT " + " - " + responseData.responseCode + "-" + responseData.dataKey + "-" + responseData.errorMessage + ' to the cityecho api successfully.';
+				_this.setState({ tokenSaveErrorMessages: {
+					cityecho: [],
+					moneris: [],
+					bank: [],
+				}});
+				
+				console.log('registered CC');
+			});
+		}
 	}
 	
 	//background:"+encodeURIComponent(getComputedStyle(document.body).backgroundColor)+";
+	//test cc: 4761739012345603 / 1324 / 123
 	render() {
 		return <div id="credit-card" className="step-pane">
 			<h2>Payment Details</h2>
 			<p>Enter your credit or debit card. It will be charged a few days before your rent is due.</p>
-			<iframe id="moneris-frame" frameBorder="0" width="200px" height="30px" src={[
-				"https://esqa.moneris.com/HPPtoken/index.php?id=htH8O594N6IE8HL", //This contains the store ID, and is generated in the store admin panel → hosted tokenization. See the second paragraph of https://developer.moneris.com/Documentation/NA/E-Commerce%20Solutions/Hosted%20Solutions/Hosted%20Tokenization
-				"enable_exp=1",
-				"enable_cvd=1",
-				"display_labels=2",
-				"cvd_label=CCV",
-				"css_body=css_textbox=border-width:2px;",
-				"css_textbox_pan=width:140px;",
-				"css_textbox_exp=width:70px;",
-				"css_textbox_cvd=width:70px;",
-			].join('&')} />
-			<div id="moneris-response"></div>
+			<iframe 
+				ref={r => r && (this._monerisWindow = r.contentWindow)} 
+				id="moneris-frame" 
+				frameBorder="0" 
+				width="200px" 
+				height="30px" 
+				src={[
+					"https://esqa.moneris.com/HPPtoken/index.php?id=htH8O594N6IE8HL", //This contains the store ID, and is generated in the store admin panel → hosted tokenization. See the second paragraph of https://developer.moneris.com/Documentation/NA/E-Commerce%20Solutions/Hosted%20Solutions/Hosted%20Tokenization
+					"enable_exp=1",
+					"enable_cvd=1",
+					"display_labels=2",
+					"cvd_label=CCV",
+					"css_body=css_textbox=border-width:2px;",
+					"css_textbox_pan=width:140px;", //We can't set the background colour on error, because it would refresh the whole iframe and clear all the fields.
+					"css_textbox_exp=width:70px;",
+					"css_textbox_cvd=width:70px;",
+				].join('&')} />
+			{this.state.tokenizationErrors && this.state.tokenizationErrors.length ?
+				<div id="moneris-response">
+					<h3>{this.state.tokenizationErrors.length === 1 
+							? "There is an error with your credit card."
+							: "There are some errors with your credit card."
+					}</h3>
+					<ul>{this.state.tokenizationErrors
+						.map(num => <li key={num}>{monerisCardProcessingResponseCodes[num]}</li>)
+					}</ul>
+				</div>
+			: this.state.tokenSaveErrorMessages.cityecho && this.state.tokenSaveErrorMessages.cityecho.length || this.state.tokenSaveErrorMessages.moneris && this.state.tokenSaveErrorMessages.moneris.length || this.state.tokenSaveErrorMessages.bank && this.state.tokenSaveErrorMessages.bank.length ?
+				<div id="moneris-response">
+					<h3>There was an error processing your credit card."</h3>
+					<span>Your credit card appears valid, but something went wrong when we tried to process it. As follows:</span>
+					<ul>
+						{this.state.tokenSaveErrorMessages.cityecho.length 
+							? <li>Cityecho reported: {this.state.tokenSaveErrorMessages.cityecho.join(', ')}</li> 
+							: <li>There were no issues with Cityecho.</li>}
+						{this.state.tokenSaveErrorMessages.moneris.length 
+							? <li>The credit card people reported: {this.state.tokenSaveErrorMessages.moneris.join(', ')}</li> 
+							: <li className="no-issue">There were no issues with the credit card people.</li>}
+						{this.state.tokenSaveErrorMessages.bank.length 
+							? <li>The bank reported: {this.state.tokenSaveErrorMessages.bank.join(', ')}</li> 
+							: <li className="no-issue">There were no issues with the bank.</li>}
+					</ul>
+				</div>
+			: null
+			}
 			
 			<input type="button" onClick={this.submitMonerisData} value="Confirm Credit Card" />
 			

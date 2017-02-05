@@ -114,10 +114,12 @@ conf.moneris.credentials = developmentMode ? {
 	store_id: 'store2',
 	api_token: 'yesguy',
 	test: true,
+	debug_xml: true,
 } : {
 	store_id: 'store2', //no real credentials yet
 	api_token: 'yesguy',
 	test: true,
+	debug_xml: true,
 };
 
 conf.adminIds = developmentMode ? [

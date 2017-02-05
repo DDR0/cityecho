@@ -1989,7 +1989,7 @@ function savePaymentToken(params, auth) {
 	}).then(r => {
 		log.info('moneris response', r);
 		
-		const responseMessages = r.ResponseCode.map(code=>`${code}: ${(conf.moneris.financialResponseCodes[code]||{}).description||''}`);
+		const responseMessages = r.ResponseCode.map(code=>(conf.moneris.financialResponseCodes[code]||{}).description||'');
 		log.info('bank response codes', responseMessages);
 		
 		log.info('resolve data', r.ResolveData);
@@ -1998,7 +1998,7 @@ function savePaymentToken(params, auth) {
 			if(1+r.PaymentType.indexOf('cc')) {
 				return {}; 
 			} else {
-				return { _http_status:400, messages:["Can't register as credit card."], additionalMessages:[] };
+				throw new Error('payment type not credit card');
 			}
 		} else {
 			return { _http_status:400, messages:r.Message, additionalMessages:responseMessages };
