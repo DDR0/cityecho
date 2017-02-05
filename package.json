@@ -10,7 +10,7 @@
     "jsonwebtoken": "~5.5.4",
     "mailgen": "^1.0.20",
     "moment": "^2.14.1",
-    "moneris": "git+https://github.com/DDR0/moneris-for-node-4.x.git",
+    "moneris": "git+https://github.com/DDR0/moneris-js.git",
     "mysql2": "~0.15.8",
     "node-quickbooks": "^2.0.8",
     "request": "^2.72.0",
