@@ -15,11 +15,21 @@ var monerisCardProcessingResponseCodes = {
 
 
 
+var capitalizePostalCode = (updateSpecificField, event) => {
+	event.target.value = event.target.value.toUpperCase(); //Canadian postal codes are not a locale-aware system, so don't use String.toLocaleUpperCase().
+	updateSpecificField(event);
+};
+
+
+
 var StepBarTop = props =>
 	<div id="step-display" className="desktop-only">
-		<label step="2"><span className="circle"></span>Your Rent</label>
-		<label step="5"><span className="circle"></span>Review &amp; Confirm</label>
-		<label step="6"><span className="circle"></span>Done</label>
+		<label step="rent-destination"><a href="#rent-destination">
+			<span className="circle"></span>Your Rent</a></label>
+		<label step="confirmation"><a href="#confirmation">
+			<span className="circle"></span>Review & Confirm</a></label>
+		<label step="thank-you"><a href="#thank-you">
+			<span className="circle"></span>Done</a></label>
 	</div>;
 	
 var StepBarBottom = props =>
@@ -32,7 +42,7 @@ var StepBarBottom = props =>
 //This input tends to be sketchy, try deleting the decimal point or typing some characters and backspacing.
 class MonetaryInput extends React.Component {
 	static propTypes = {
-		rent: React.PropTypes.string.isRequired,
+		rent: React.PropTypes.number.isRequired,
 		update: React.PropTypes.func.isRequired,
 		placeholder: React.PropTypes.string,
 		ok: React.PropTypes.func,
@@ -163,38 +173,57 @@ class Steps extends React.Component {
 			loggedIn: ce.auth.loggedIn(),
 			displayPage: getDisplayPage(),
 			newPayment: this.makeNewPaymentObject(),
-			paymentHistory: [{
-				id: 'd7a4932',
-				dueOn: moment('2016/12/26', 'YYYY/MM/DD'),
-				confirmedOn: null,
-				withdrawnOn: null,
-				collectedOn: null,
-				rent: '1233.48',
-				card: { brand:'Visa', sum:'0500' },
-				status: 'queued', //queued, processing, in the mail, awaiting confirmation, rejected, paid, incomplete, on hold, cancelled, unpaid, etc.
-				error: null, //card error, undeliverable, insufficient funds, etc.
-			},{
-				id: 'e7a4932',
-				dueOn: moment('2016/11/26', 'YYYY/MM/DD'),
-				confirmedOn: moment('2016/11/22', 'YYYY/MM/DD'),
-				withdrawnOn: moment('2016/11/26', 'YYYY/MM/DD'),
-				collectedOn: moment('2016/11/26', 'YYYY/MM/DD'),
-				rent: '1233.48',
-				card: { brand:'Visa', sum:'0500' },
-				status: 'paid',
-				error: null,
-			},{
-				id: 'f7a4932',
-				dueOn: moment('2015/11/25', 'YYYY/MM/DD'),
-				confirmedOn: moment('2015/11/24', 'YYYY/MM/DD'),
-				withdrawnOn: moment('2015/11/24', 'YYYY/MM/DD'),
-				collectedOn: moment('2015/11/28', 'YYYY/MM/DD'),
-				rent: '1190.00',
-				card: { brand:'Visa', sum:'1191' },
-				status: 'paid',
-				error: null,
-			}].sort((a,b) => a.dueOn - b.dueOn),
+			paymentHistory: [],
+			//paymentHistory: [{
+			//	id: 'd7a4932',
+			//	dueOn: moment('2016/12/26', 'YYYY/MM/DD'),
+			//	confirmedOn: null,
+			//	withdrawnOn: null,
+			//	collectedOn: null,
+			//	rent: '1233.48',
+			//	card: { brand:'Visa', sum:'0500' },
+			//	status: 'queued', //queued, processing, in the mail, awaiting confirmation, rejected, paid, incomplete, on hold, cancelled, unpaid, etc.
+			//	error: null, //card error, undeliverable, insufficient funds, etc.
+			//},{
+			//	id: 'e7a4932',
+			//	dueOn: moment('2016/11/26', 'YYYY/MM/DD'),
+			//	confirmedOn: moment('2016/11/22', 'YYYY/MM/DD'),
+			//	withdrawnOn: moment('2016/11/26', 'YYYY/MM/DD'),
+			//	collectedOn: moment('2016/11/26', 'YYYY/MM/DD'),
+			//	rent: '1233.48',
+			//	card: { brand:'Visa', sum:'0500' },
+			//	status: 'paid',
+			//	error: null,
+			//},{
+			//	id: 'f7a4932',
+			//	dueOn: moment('2015/11/25', 'YYYY/MM/DD'),
+			//	confirmedOn: moment('2015/11/24', 'YYYY/MM/DD'),
+			//	withdrawnOn: moment('2015/11/24', 'YYYY/MM/DD'),
+			//	collectedOn: moment('2015/11/28', 'YYYY/MM/DD'),
+			//	rent: '1190.00',
+			//	card: { brand:'Visa', sum:'1191' },
+			//	status: 'paid',
+			//	error: null,
+			//}].sort((a,b) => a.dueOn - b.dueOn),
 		};
+		
+		this.state.newPayment.rent = 1200;
+		//dueOn left at default, last day of month
+		this.state.newPayment.frequency = "monthly";
+		this.state.newPayment.email = "info+test1r@cityecho.ca";
+		this.state.newPayment.name = "Real McCoy";
+		this.state.newPayment.landlordName = "Honest John";
+		this.state.newPayment.landlordEmail = "info+test1l@cityecho.ca";
+		this.state.newPayment.chequeDestAddress = "96 Truthy Way";
+		this.state.newPayment.chequeDestSuite = "3207";
+		this.state.newPayment.chequeDestCity = "Vancouverish";
+		this.state.newPayment.chequeDestProvince = "BCR";
+		this.state.newPayment.chequeDestPostalCode = "V7A 1D6";
+		this.state.newPayment.chequeSrcAddress = "97 Truthy Way";
+		this.state.newPayment.chequeSrcSuite = "12";
+		this.state.newPayment.chequeSrcCity = "Vancouver";
+		this.state.newPayment.chequeSrcProvince = "BCL";
+		this.state.newPayment.chequeSrcPostalCode = "g1k1x5";
 		
 		document.addEventListener('ceGeneralUpdate', ()=>this.setState({ loggedIn:ce.auth.loggedIn() }) );
 		document.body.setAttribute('step', getDisplayPage());
@@ -219,6 +248,20 @@ class Steps extends React.Component {
 		dueOn: moment().add(4, 'days').endOf('month'),
 		frequency: null,
 		email: null,
+		paymentMethod: null,
+		name: null, //TODO: Pull this from the account legal name.
+		landlordName: null,
+		landlordEmail: null,
+		chequeDestAddress: null,
+		chequeDestSuite: null,
+		chequeDestCity: null,
+		chequeDestProvince: null,
+		chequeDestPostalCode: null,
+		chequeSrcAddress: null,
+		chequeSrcSuite: null,
+		chequeSrcCity: null,
+		chequeSrcProvince: null,
+		chequeSrcPostalCode: null,
 	})
 	
 	createNewPayment = () => {
@@ -237,6 +280,7 @@ class Steps extends React.Component {
 	}
 	
 	render = () => { 
+		//TODO: Make everything always render, hide stuff that shouldn't show.
 		switch (this.state.displayPage) {
 			case 'overview': //payment history or 1-1 in https://app.zeplin.io/project.html#pid=56c9fb7239ca260872def9cd&dashboard&tags=echopay
 				if (this.state.loggedIn && this.state.paymentHistory.length) { //No reason to display the overview screen if the only action we could take would be to create a new payment.
@@ -260,12 +304,20 @@ class Steps extends React.Component {
 			case 'rent-source': //2-2
 			case 'credit-card': //2-3
 				return <div> {/*These panes are toggled with CSS, since which one is displayed depends on the width of the window. We could make the decision here, but it seems more suited to CSS.*/}
-					<RentDestination/>
-					<RentSource/>
-					<CreditCard/>
+					<RentDestination
+						paymentDetails={this.state.newPayment} 
+						updateField={this.updateField} />
+					<RentSource
+						paymentDetails={this.state.newPayment} 
+						updateField={this.updateField} />
+					<CreditCard
+						paymentDetails={this.state.newPayment} 
+						updateField={this.updateField} />
 				</div>;
-			case 'confirmation ': //3-1
-				return <Confirmation/>;
+			case 'confirmation': //3-1
+				return <Confirmation 
+						paymentDetails={this.state.newPayment} 
+						updateField={this.updateField} />;
 			case 'thank-you': //4-1
 				return <ThankYou/>;
 			default:
@@ -422,10 +474,56 @@ class RentDestination extends React.Component {
 		};
 	}
 	
+	static propTypes = {
+		paymentDetails: React.PropTypes.object.isRequired,
+		updateField: React.PropTypes.func.isRequired,
+	}
+	
 	render() {
 		return <div id="rent-destination" className="step-pane">
 			<StepBarTop/>
-			Rent destination
+			<h2>your landlord</h2>
+			<hr/>
+			<div>
+				<div>
+					<div>who do you pay your rent to?</div>
+					<input 
+						placeholder="landlord's name"
+						value={this.props.paymentDetails.landlordName||''} 
+						onChange={this.props.updateField.bind(0,'landlordName')} />
+					<input 
+						placeholder="landlord's email"
+						value={this.props.paymentDetails.landlordEmail||''} 
+						onChange={this.props.updateField.bind(0,'landlordEmail')} />
+				</div>
+				<div>
+					<div>where should we mail your rent to?</div>
+					<span>
+						<input 
+							placeholder="address"
+							value={this.props.paymentDetails.chequeDestAddress||''} 
+							onChange={this.props.updateField.bind(0,'chequeDestAddress')} />
+						<input 
+							placeholder="suite #"
+							value={this.props.paymentDetails.chequeDestSuite||''} 
+							onChange={this.props.updateField.bind(0,'chequeDestSuite')} />
+					</span>
+					<input 
+						placeholder="city"
+						value={this.props.paymentDetails.chequeDestCity||''} 
+						onChange={this.props.updateField.bind(0,'chequeDestCity')} />
+					<span>
+						<input 
+							placeholder="province"
+							value={this.props.paymentDetails.chequeDestProvince||''} 
+							onChange={this.props.updateField.bind(0,'chequeDestProvince')} />
+						<input 
+							placeholder="postal code"
+							value={this.props.paymentDetails.chequeDestPostalCode||''} 
+							onChange={capitalizePostalCode.bind(0,this.props.updateField.bind(0,'chequeDestPostalCode'))} />{/*This always sets the cursor to the end, because React is glitchy.*/}
+					</span>
+				</div>
+			</div>
 			<StepBarBottom/>
 		</div>;
 	}
@@ -440,9 +538,50 @@ class RentSource extends React.Component {
 		};
 	}
 	
+	static propTypes = {
+		paymentDetails: React.PropTypes.object.isRequired,
+		updateField: React.PropTypes.func.isRequired,
+	}
+	
 	render() {
 		return <div id="rent-source" className="step-pane">
-			Rent source
+			<h2>your address</h2>
+			<hr/>
+			<div>
+				<div>
+					<div>what's your name?</div>
+					<input
+						value={this.props.paymentDetails.name||''} 
+						onChange={this.props.updateField.bind(0,'name')} />
+				</div>
+				<div>
+					<div>where are you renting?</div>
+					<span>
+						<input 
+							placeholder="address" 
+							value={this.props.paymentDetails.chequeSrcAddress||''} 
+							onChange={this.props.updateField.bind(0,'chequeSrcAddress')} />
+						<input 
+							placeholder="suite #" 
+							value={this.props.paymentDetails.chequeSrcSuite||''} 
+							onChange={this.props.updateField.bind(0,'chequeSrcSuite')} />
+					</span>
+					<input 
+						placeholder="city" 
+						value={this.props.paymentDetails.chequeSrcCity||''} 
+							onChange={this.props.updateField.bind(0,'chequeSrcCity')} />
+					<span>
+						<input 
+							placeholder="province" 
+							value={this.props.paymentDetails.chequeSrcProvince||''} 
+							onChange={this.props.updateField.bind(0,'chequeSrcProvince')} />
+						<input 
+							placeholder="postal code" 
+							value={this.props.paymentDetails.chequeSrcPostalCode||''} 
+							onChange={capitalizePostalCode.bind(0,this.props.updateField.bind(0,'chequeSrcPostalCode'))} />
+					</span>
+				</div>
+			</div>
 			<StepBarBottom/>
 		</div>;
 	}
@@ -455,7 +594,7 @@ class CreditCard extends React.Component {
 		super(props);
 		this.state = {
 			tokenizationErrors: null,
-			tokenSaveErrorMessages: {
+			tokenSaveErrorMessages: { //TODO: This disappears when we reload the page. :(
 				cityecho: null,
 				moneris: null,
 				bank: null,
@@ -463,13 +602,18 @@ class CreditCard extends React.Component {
 		};
 	}
 	
+	static propTypes = {
+		paymentDetails: React.PropTypes.object.isRequired,
+		updateField: React.PropTypes.func.isRequired,
+	}
+	
 	_monerisWindow = null
 	
 	componentWillMount = () =>
-		window.addEventListener("message", this.monerisTokenCallback, false)
+		window.addEventListener('message', this.monerisTokenCallback, false)
 	
 	componentWillUnmount = () =>
-		window.removeEventListener("message", this.monerisTokenCallback, false)
+		window.removeEventListener('message', this.monerisTokenCallback, false)
 	
 	submitMonerisData = e => {
 		e.preventDefault();
@@ -528,6 +672,7 @@ class CreditCard extends React.Component {
 	render() {
 		return <div id="credit-card" className="step-pane">
 			<h2>Payment Details</h2>
+			<hr/>
 			<p>Enter your credit or debit card. It will be charged a few days before your rent is due.</p>
 			<iframe 
 				ref={r => r && (this._monerisWindow = r.contentWindow)} 
@@ -575,7 +720,7 @@ class CreditCard extends React.Component {
 			: null
 			}
 			
-			<input type="button" onClick={this.submitMonerisData} value="Confirm Credit Card" />
+			<input type="button" onClick={this.submitMonerisData} value="next" />
 			
 			<StepBarBottom/>
 		</div>;
@@ -591,10 +736,35 @@ class Confirmation extends React.Component {
 		};
 	}
 	
+	static propTypes = {
+		paymentDetails: React.PropTypes.object.isRequired,
+		updateField: React.PropTypes.func.isRequired,
+	}
+	
 	render() {
 		return <div className="step-pane">
 			<StepBarTop/>
-			Confirmation
+			<ul>
+				<li>Rent is: {this.props.paymentDetails.rent}</li>
+				<li>Due On is: {this.props.paymentDetails.dueOn.toString()}</li>
+				<li>Frequency is: {this.props.paymentDetails.frequency}</li>
+				<li>Email is: {this.props.paymentDetails.email}</li>
+				<li>Payment Method is: {this.props.paymentDetails.paymentMethod}</li>
+				<li>Name is: {this.props.paymentDetails.name}</li>
+				<li>Landlord Name is: {this.props.paymentDetails.landlordName}</li>
+				<li>Landlord Email is: {this.props.paymentDetails.landlordEmail}</li>
+				<li>Cheque Dest Address is: {this.props.paymentDetails.chequeDestAddress}</li>
+				<li>Cheque Dest Suite is: {this.props.paymentDetails.chequeDestSuite}</li>
+				<li>Cheque Dest City is: {this.props.paymentDetails.chequeDestCity}</li>
+				<li>Cheque Dest Province is: {this.props.paymentDetails.chequeDestProvince}</li>
+				<li>Cheque Dest Postal_code is: {this.props.paymentDetails.chequeDestPostalCode}</li>
+				<li>Cheque Src Address is: {this.props.paymentDetails.chequeSrcAddress}</li>
+				<li>Cheque Src Suite is: {this.props.paymentDetails.chequeSrcSuite}</li>
+				<li>Cheque Src City is: {this.props.paymentDetails.chequeSrcCity}</li>
+				<li>Cheque Src Province is: {this.props.paymentDetails.chequeSrcProvince}</li>
+				<li>Cheque Src Postal Code is: {this.props.paymentDetails.chequeSrcPostalCode}</li>
+			</ul>
+			<button>confirm</button>
 			<StepBarBottom/>
 		</div>;
 	}

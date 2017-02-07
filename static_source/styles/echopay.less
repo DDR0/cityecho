@@ -13,91 +13,6 @@ body {
 	display: flex;
 	flex-direction: column;
 }
-a, label, button {
-	color: inherit;
-}
-
-strong {
-	font-weight: @font-weight-heavy;
-}
-
-em {
-	font-size: 3vmin;
-	font-weight: @font-weight-heavy;
-}
-
-h1{
-    font-size: @font-screen-relative-large;
-	font-weight: @font-weight-heavy;
-}
-
-h2{
-    font-size: @font-screen-relative-huge;
-	font-weight: @font-weight-heavy;
-}
-
-h3{
-    font-size: @font-screen-relative-medium;
-	font-weight: @font-weight-heavy;
-}
-
-
-.circle, #step-dot-display li {
-	border-radius: 50%;
-	display: inline-block;
-	border: 1px solid white;
-	background-color: @echopay;
-	transition: background-color 100ms linear;
-}
-
-input {
-	background-color: white;
-	color: rgba(95,118,133, 0.6);
-	border: 0.2vmin solid white;
-	border-radius: 0.8vmin;
-	width: 31.2vmin;
-	max-width: 312px;
-	min-width: 312px;
-    height: 5.9vmin;
-    max-height: 59px;
-}
-.input-placeholder-color(rgba(95,118,133, 0.5));
-
-
-.step-pane {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	justify-content: space-between;
-	
-	.greeting {
-		color: white;
-		.lock(width, 320px, 320px, 820px, 1000px);
-		max-width: 100%;
-	}
-}
-.about-copy {
-	padding-top: 33px;
-}
-.blurb {
-	width: 737px;
-	padding-top: 24px;
-	padding-bottom: 24px;
-	letter-spacing: 0.9px;
-}
-
-.bullet-point {
-	font-size: @font-screen-relative-small;
-	font-weight: @font-weight-bold;
-	color: white;
-	padding-bottom: 20px;
-	letter-spacing: 0.8px;
-	
-	img {
-		padding-right: 2px;
-		vertical-align: middle;
-	}
-}
 
 #status-banner {
 	position: fixed;
@@ -114,54 +29,160 @@ input {
 	pointer-events: none;
 }
 
-#step-display {
-	@circle-diameter: 22px;
-	display: flex;
-	background-image: @white-pixel;
-	background-repeat: no-repeat;
-	background-size: (2/3*100%) 1px;
-	background-position: 50% (@circle-diameter/2);
-	margin: 1rem 0 1rem 0;
-	font-weight: @font-weight-heavy;
-	width: 100%;
+#step-container {
+	font-size: @font-medium;
+	flex: 1 0 auto;
 	
-	> label {
-		flex: 1;
+	
+	a, label, button {
+		color: inherit;
+	}
+
+	strong {
+		font-weight: @font-weight-heavy;
+	}
+
+	em {
+		font-size: 3vmin;
+		font-weight: @font-weight-heavy;
+	}
+
+	h1{
+	    font-size: @font-screen-relative-large;
+		font-weight: @font-weight-heavy;
+	}
+
+	h2{
+	    font-size: @font-screen-relative-huge;
+		font-weight: @font-weight-heavy;
+	}
+
+	h3{
+	    font-size: @font-screen-relative-medium;
+		font-weight: @font-weight-heavy;
+	}
+
+	hr {
+		width: 100%;
+	}
+
+	.circle, #step-dot-display li {
+		border-radius: 50%;
+		display: inline-block;
+		border: 1px solid white;
+		background-color: @echopay;
+		transition: background-color 100ms linear;
+	}
+
+	input {
+		background-color: white;
+		color: rgba(95,118,133, 0.6);
+		border: 0.2vmin solid white;
+		border-radius: 0.8vmin;
+		width: 31.2vmin;
+		max-width: 312px;
+		min-width: 312px;
+	    height: 5.9vmin;
+	    max-height: 59px;
+	}
+	.input-placeholder-color(rgba(95,118,133, 0.5));
+
+
+	.step-pane {
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		justify-content: center;
-		white-space: pre;
+		justify-content: space-between;
+		
+		.greeting {
+			color: white;
+			.lock(width, 320px, 320px, 820px, 1000px);
+			max-width: 100%;
+		}
+	}
+	.about-copy {
+		padding-top: 33px;
+	}
+	.blurb {
+		width: 737px;
+		padding-top: 24px;
+		padding-bottom: 24px;
+		letter-spacing: 0.9px;
+	}
+
+	.bullet-point {
+		font-size: @font-screen-relative-small;
+		font-weight: @font-weight-bold;
 		color: white;
-		cursor: default;
-		pointer-events: none;
-		&:hover {
-			.circle {
+		padding-bottom: 20px;
+		letter-spacing: 0.8px;
+		
+		img {
+			padding-right: 2px;
+			vertical-align: middle;
+		}
+	}
+
+	#step-display {
+		@circle-diameter: 22px;
+		display: flex;
+		background-image: @white-pixel;
+		background-repeat: no-repeat;
+		background-size: (2/3*100%) 1px;
+		background-position: 50% (@circle-diameter/2);
+		margin: 1rem 0 1rem 0;
+		font-weight: @font-weight-heavy;
+		width: 100%;
+		
+		> label, a {
+			flex: 1;
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			justify-content: center;
+			white-space: pre;
+			color: white;
+			cursor: pointer;
+			&:hover .circle {
+				background-color: mix(@echopay, white, 25%);
+			}
+		}
+		
+		.circle {
+			width: @circle-diameter; 
+			height: @circle-diameter;
+		}
+	}
+
+	#step-dot-display {
+		ul {
+			display: flex;
+			justify-content: space-between;
+			padding: 5px 20vw;
+		}
+		li {
+			font-size: 0;
+			width: 12px;
+			height: 12px;
+			&:hover {
 				background-color: mix(@echopay, white, 25%);
 			}
 		}
 	}
-	
-	.circle {
-		width: @circle-diameter; 
-		height: @circle-diameter;
-	}
 }
 
-#step-dot-display {
-	ul {
-		display: flex;
-		justify-content: space-between;
-		padding: 5px 20vw;
-	}
-	li {
-		font-size: 0;
-		width: 12px;
-		height: 12px;
-		&:hover {
-			background-color: mix(@echopay, white, 25%);
-		}
-	}
+//Set colour of step dots on desktop, depending on which step we're on.
+body[step="rent-destination"],
+body[step="confirmation"],
+body[step="thank-you"] {
+	#step-display label[step="rent-destination"] .circle { background-color: white; }
+}
+body[step="confirmation"],
+body[step="thank-you"] {
+	#step-display label[step="confirmation"] .circle { background-color: white; }
+}
+body[step="thank-you"] {
+	#step-display label[step="thank-you"] .circle { background-color: white; }
 }
 
 
@@ -180,8 +201,10 @@ input {
 		display: none !important;
 	}
 	
-	#rent-destination, #rent-source, #credit-card {
-		.lock(width, 300px, 300px, 400px, 500px);
+	#step-container {
+		#rent-destination, #rent-source, #credit-card {
+			.lock(width, 300px, 300px, 400px, 500px);
+		}
 	}
 }
 
@@ -189,148 +212,147 @@ input {
 	//desktop view
 	.mobile-only { display: none !important; }
 	
-	#rent-destination, #rent-source, #credit-card {
-		.lock(width, 600px, 600px, 800px, 1000px);
-	}
-}
-
-
-
-.radio-select {
-	display: flex;
-	
-	label {
-		flex: 1 1 50%;
-	}
-	
-	input { //make inputs tab-selectable
-		display: initial;
-		position: absolute;
-		top: -9999px;
-	}
-	
-	input ~ span {
-		.no-select;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		text-align: center;
-		border-radius: 0.4rem;
-		padding-top: 0.125rem;
-	}
-}
-
-
-
-.cell-table {
-	display: table;
-	> * {
-		display: table-row;
-		> * {
-			display: table-cell;
-			vertical-align: middle;
+	#step-container {
+		#rent-destination, #rent-source, #credit-card {
+			.lock(width, 600px, 600px, 800px, 1000px);
 		}
 	}
-}
-
-.hr {
-	width: 100%;
-	height: 1px;
-	background-color: rgba(255, 255, 255, 1.0);
 }
 
 
 #step-container {
-	font-size: @font-medium;
-	flex: 1 0 auto;
-}
-
-
-#pitch {
-	@min-height: 30rem;
-	@max-height: 40rem;
-	color: white;
-	width: 80%;
-	margin: auto;
 	
-	//We can fudge the heights of the internal stuff between 30 and 50 rem, but any more or less and it looks weird so we'll just scroll.
-	.lock(min-height, (@min-height - 4.25), @min-height, (@max-height - 4.25), @max-height, vertical); //4.25 is the height of the header, roughly, in rem.
-	
-	.cell-table {
-		.lock(height, 8rem, @min-height, 12rem, @max-height, vertical); //can't set min-height here on firefox for some reason
-	}
-	
-	.bank-icons {
-		float: right;
-		background-color: transparent;
-	}
-	
-	.about-copy {
-		.lock(max-width, 4rem, 6rem, 40rem, 60rem);
-	}
-}
-
-.tiles {
-	.lock(width, 320px, 320px, 820px, 1000px);
-	max-width: 100%;
-	padding: 0;
-}
-
-
-.header-card, .payment-card {
-	display: flex;
-	.lock(height, 96px, 320px, 174px, 1000px);
-	.lock(margin-bottom, 10px, 320px, 39px, 1000px);
-	background-color: white;
-	> * {
-		flex: 1 1 100%;
+	.radio-select {
 		display: flex;
-		flex-direction: column;
-		justify-content: space-around;
-		align-items: center;
-	}
-}
-
-.header-card > * {
-		flex-direction: row;
-		justify-content: center;
-		background-color: transparent;
-		border: 0px solid black;
-}
-
-.payment-card {
-	.date {
 		
-	}
-	
-	.rent-amount {
-		
-	}
-	
-	.card {
-		> div {
-			display: flex;
+		label {
+			flex: 1 1 50%;
 		}
-		.type {
+		
+		input { //make inputs tab-selectable
+			display: initial;
+			position: absolute;
+			top: -9999px;
+		}
+		
+		input ~ span {
+			.no-select;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			text-align: center;
+			border-radius: 0.4rem;
+			padding-top: 0.125rem;
+		}
+	}
+
+
+
+	.cell-table {
+		display: table;
+		> * {
+			display: table-row;
+			> * {
+				display: table-cell;
+				vertical-align: middle;
+			}
+		}
+	}
+
+	.hr {
+		width: 100%;
+		height: 1px;
+		background-color: rgba(255, 255, 255, 1.0);
+	}
+
+
+	#pitch {
+		@min-height: 30rem;
+		@max-height: 40rem;
+		color: white;
+		width: 80%;
+		margin: auto;
+		
+		//We can fudge the heights of the internal stuff between 30 and 50 rem, but any more or less and it looks weird so we'll just scroll.
+		.lock(min-height, (@min-height - 4.25), @min-height, (@max-height - 4.25), @max-height, vertical); //4.25 is the height of the header, roughly, in rem.
+		
+		.cell-table {
+			.lock(height, 8rem, @min-height, 12rem, @max-height, vertical); //can't set min-height here on firefox for some reason
+		}
+		
+		.bank-icons {
+			float: right;
+			background-color: transparent;
+		}
+		
+		.about-copy {
+			.lock(max-width, 4rem, 6rem, 40rem, 60rem);
+		}
+	}
+
+	.tiles {
+		.lock(width, 320px, 320px, 820px, 1000px);
+		max-width: 100%;
+		padding: 0;
+	}
+
+
+	.header-card, .payment-card {
+		display: flex;
+		.lock(height, 96px, 320px, 174px, 1000px);
+		.lock(margin-bottom, 10px, 320px, 39px, 1000px);
+		background-color: white;
+		> * {
+			flex: 1 1 100%;
 			display: flex;
 			flex-direction: column;
-			align-items: flex-end;
+			justify-content: space-around;
+			align-items: center;
 		}
-		.sum {
+	}
+
+	.header-card > * {
+			flex-direction: row;
+			justify-content: center;
+			background-color: transparent;
+			border: 0px solid black;
+	}
+
+	.payment-card {
+		.date {
 			
 		}
+		
+		.rent-amount {
+			
+		}
+		
+		.card {
+			> div {
+				display: flex;
+			}
+			.type {
+				display: flex;
+				flex-direction: column;
+				align-items: flex-end;
+			}
+			.sum {
+				
+			}
+		}
+		
+		.actions {
+			justify-content: center;
+		}
 	}
-	
-	.actions {
-		justify-content: center;
+
+	#rent-destination, #rent-source, #credit-card {
+		margin: 0 auto;
 	}
-}
 
-#rent-destination, #rent-source, #credit-card {
-	margin: 0 auto;
-}
+	#moneris-frame {
+		width: 300px;
+		height: 100px;
+	}
 
-#moneris-frame {
-	width: 300px;
-	height: 100px;
 }
