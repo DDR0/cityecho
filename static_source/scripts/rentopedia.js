@@ -550,6 +550,7 @@ function getWeightedAverage(weightedValues) {
 
 function formatAsDollar(val) {
 	val = ''+val;
+	val = val.split('.')[0]; //remove cents
 	if(val.length > 3) {
 		val = val.slice(0,-3) + ',' + val.slice(-3);
 	}
