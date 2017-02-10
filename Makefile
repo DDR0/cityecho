@@ -7,9 +7,9 @@ RELEASE?=no
 
 #IE11 doesn't support arrow functions, hence transform-es2015-arrow-functions.
 #Later --plugins override earlier --plugins.
-BABEL_OPTS = --source-maps             --plugins transform-es2015-arrow-functions,transform-class-properties,transform-es2015-classes,tcomb
+BABEL_OPTS = --source-maps             --plugins transform-es2015-arrow-functions,transform-class-properties,transform-es2015-classes,transform-object-rest-spread,transform-es2015-spread,transform-es2015-parameters,tcomb
 ifneq ($(RELEASE), no)
-BABEL_OPTS += --minified --no-comments --plugins transform-es2015-arrow-functions,transform-class-properties,transform-es2015-classes,tcomb,minify-mangle-names,transform-merge-sibling-variables
+BABEL_OPTS += --minified --no-comments --plugins transform-es2015-arrow-functions,transform-class-properties,transform-es2015-classes,transform-object-rest-spread,transform-es2015-spread,transform-es2015-parameters,tcomb,minify-mangle-names,transform-merge-sibling-variables
 #DDR 2016-12-02: Removed the transform-react-constant-elements plugin as it broke on echopay.jsx.
 endif
 
@@ -24,8 +24,9 @@ LESS_SRC = $(filter-out $(INTERNAL_LESS),$(ALL_LESS))
 CSS_DEST = $(patsubst static_source/%.less,static/%.css,$(LESS_SRC))
 #Can't get --clean-css="--advanced--rounding-precision -1" working, less can't find the plugin.
 static/styles/%.css: static_source/styles/%.less static_source/styles/_*.less
-	@rm -f $@
+	@rm -f $@ #Work around Nginx not seeing file modifications on VirtualBox.
 	lessc ${LESSC_OPTS} $< $@
+	chmod o=+r $@ #2017-02-09 DDR: Fix yui-reset.less always compiling to be non-world-readable.
 	@-curl --max-time 1 -X POST 127.000.000.001:8003/api/0.1/shouldReload >>/dev/null 2>&1 || true #trigger local watcher
 	@-curl --max-time 1 -X POST 192.168.056.101:8003/api/0.1/shouldReload >>/dev/null 2>&1 || true #trigger vm watcher, if it's on :101.
 css: $(CSS_DEST)
@@ -56,7 +57,6 @@ else
 endif
 	@-curl --max-time 1 -X POST 127.000.000.001:8003/api/0.1/shouldReload >>/dev/null 2>&1 || true
 	@-curl --max-time 1 -X POST 192.168.056.101:8003/api/0.1/shouldReload >>/dev/null 2>&1 || true
-js: $(JS_DEST)
 
 #Compile jsx for React.
 ALL_JSX = $(shell find static_source/scripts/*.jsx)
@@ -68,16 +68,15 @@ static/scripts/%.js: static_source/scripts/%.jsx
 	perl -pi.bak -e 's|\Q../../\E|file://$(PWD)/|g' $@.map && rm $@.map.bak
 	@-curl --max-time 1 -X POST 127.000.000.001:8003/api/0.1/shouldReload >>/dev/null 2>&1 || true
 	@-curl --max-time 1 -X POST 192.168.056.101:8003/api/0.1/shouldReload >>/dev/null 2>&1 || true
-jsx: $(JSX_DEST)
-
+js: $(JS_DEST) $(JSX_DEST)
 
 #$(info ${CSS_DEST} ${HTML_DEST} ${JS_DEST})	
-all: css jsx js html
+all: css js html
 
-release_version: clean
+release-version: clean
 	+make -j RELEASE=yes
 
-dev_version: clean
+dev-version: clean
 	+make -j RELEASE=no
 
 clean:
@@ -87,6 +86,19 @@ clean:
 	rm -f $(patsubst %,%.map,$(JSX_DEST))
 	rm -f $(JS_DEST)
 	rm -f $(patsubst %,%.map,$(JS_DEST))
+	rm -f $(HTML_DEST)
+
+clean-css:
+	rm -f $(CSS_DEST)
+	rm -f $(patsubst %,%.map,$(CSS_DEST))
+
+clean-js:
+	rm -f $(JSX_DEST)
+	rm -f $(patsubst %,%.map,$(JSX_DEST))
+	rm -f $(JS_DEST)
+	rm -f $(patsubst %,%.map,$(JS_DEST))
+
+clean-html:
 	rm -f $(HTML_DEST)
 
 
@@ -105,7 +117,7 @@ watch:
 
 
 #Watch existing files, running make when needed.
-watch-server:
+dev:
 	node patcher.node.js || true;
 	+ls $(ALL_LESS) | entr make -j css &
 	+ls $(ALL_HTML) | entr make -j html &

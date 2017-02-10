@@ -18,7 +18,8 @@
     "socket.io": "^1.7.1"
   },
   "scripts": {
-    "test": "make"
+    "test": "make",
+    "dev": "make watch-server"
   },
   "author": "CityEcho",
   "license": "commercial",
@@ -89,7 +90,10 @@
     "babel-plugin-transform-class-properties": "^6.19.0",
     "babel-plugin-transform-es2015-arrow-functions": "^6.8.0",
     "babel-plugin-transform-es2015-classes": "^6.18.0",
+    "babel-plugin-transform-es2015-parameters": "^6.22.0",
+    "babel-plugin-transform-es2015-spread": "^6.22.0",
     "babel-plugin-transform-merge-sibling-variables": "0.0.2",
+    "babel-plugin-transform-object-rest-spread": "^6.22.0",
     "babel-plugin-transform-react-constant-elements": "^6.9.1",
     "babel-preset-react": "^6.16.0",
     "eslint": "^3.10.2",

@@ -82,3 +82,8 @@ MySQL Workbench:
 - SET NAMES 'utf8mb4'; #to allow astral plane unicode characters such as emojis. (This is done automatically by the nodejs server, but must be performed manually when using Workbench.)
 	- insert into chats (chat_id, created_by, topic) values ('foo6', '9jkufp3q65di56uxzm0o', "topic 0 🍬"); #🍬, mb4 unicode!
 - SET SQL_SAFE_UPDATES = 0; #Fixes "Error Code: 1175. You are using safe update mode and you tried to update a table without a WHERE that uses a KEY column To disable safe mode, toggle the option in Preferences -> SQL Editor and reconnect."
+
+Operational Restrictions:
+- We can't have more than one server.
+	- Chat will break, because it relies on websocket events which can't be propagated between servers. eg, 2 servers, half the people can chat with each other.
+- Make sure none of the servers are doing any batch processing when you shut them down.
