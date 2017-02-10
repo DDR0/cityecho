@@ -5,8 +5,15 @@ server {
 	root /var/www/ce_static;
 	index index.html;
 	server_name cityecho;
+	
+	ssl on;
 	ssl_certificate /home/ubuntu/cityecho/ssl/signed.ca.chained.crt;
 	ssl_certificate_key /home/ubuntu/cityecho/ssl/domain.ca.key;
+	# disable unsupported ciphers
+	ssl_ciphers AESGCM:HIGH:!aNULL:!MD5;
+	ssl_session_cache shared:SSL:30m;
+	ssl_session_timeout 30m;
+	add_header Strict-Transport-Security "max-age=31536000";
 	
 	gzip on;
 	gzip_proxied any;
