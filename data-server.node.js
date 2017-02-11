@@ -228,6 +228,11 @@ const pswEndTransaction = val=>pswFunc('commit').then(()=>val);
 const pswRollbackTransaction = pswFunc.bind(0,'rollback');
 */
 
+const ensureRowsCreated = r=>{
+	if(!r.affectedRows) { throw new Error('database error'); }
+	return {}; //Return, successfully. An empty object is our API's 'all ok' response, because we can extend the object later if we need to.
+};
+
 
 //Default parameters for JWT. Get a cryptographically signed authentication token for CE. TODO: Unit tests.
 //Using this over the standard 'send a random token', since this is functionally a database row for the login state stored by the user's session.
@@ -495,14 +500,14 @@ function checkRequiredParamsExist(paramsObj, typedef) {
 		case typeOfCheck === 'defined': 
 			if(!paramsObj[key] === undefined) { throw new Error(`param ${key} is required.`); }
 			break;
-		case typeOfCheck: 
-			if(!paramsObj[key]) { throw new Error(`param ${key} is required to be non-empty. (eg, …&${key}=foo&…)`); }
-			break;
 		case typeOfCheck === 'str': 
 			if(typeof paramsObj[key] !== 'string') { throw new Error(`param ${key} is required, but may be empty. (eg, …&${key}=&…)`); }
 			break;
 		case typeof(typeOfCheck) === 'function':
 			typeOfCheck(paramsObj[key]);
+			break;
+		case typeOfCheck: 
+			if(!paramsObj[key]) { throw new Error(`param ${key} is required to be non-empty. (eg, …&${key}=foo&…)`); }
 			break;
 		default: 
 			throw new Error(`unknown type value in typedef: ${key}:${typedef[key]}`);
@@ -922,6 +927,7 @@ function create3rdPartyListing(params) {
 		params.full_bathrooms = params.full_bathrooms || null;
 		params.half_bathrooms = params.half_bathrooms || null;
 		params.shared_bathroom = params.shared_bathroom || null;
+		//call .format('YYYY-MM-DD HH:mm:ss')?
 		params.available_on = params.available_on ? moment(params.available_on) : null;
 		params.available_until = params.available_until ? moment(params.available_until) : params.available_on ? moment(params.available_on).add(1, 'week') : null;
 		params.pictures = params.pictures ? JSON.stringify(params.pictures) : '[]';
@@ -1966,6 +1972,10 @@ function recentNewsletterSignups(_, auth) {
 
 //Test: Use 4761739012345603 1234 123 or another card from https://developer.moneris.com/en/More/Testing/E-Fraud%20Simulator
 function savePaymentToken(params, auth) {
+	checkRequiredParamsExist(params, {
+		temporaryToken: 'str', email: 'str',
+	});
+	
 	log.info('temporary token', params.temporaryToken);
 	log.info('moneris credentials', conf.moneris.credentials);
 	
@@ -1976,16 +1986,9 @@ function savePaymentToken(params, auth) {
 	return moneris({
 		type: 'res_add_token',
 		data_key: params.temporaryToken,
-		cust_id: 'customer1',
-		phone: '5555551234',
-		email: 'bob@smith.com',
-		note: 'this is my note',
+		cust_id: auth.id,
+		email: params.email,
 		crypt_type: '7',
-		avs_info: {
-			avs_street_number: '123',
-			avs_street_name: 'lakeshore blvd',
-			avs_zipcode: 'v7a1x5',
-		},
 	}).then(r => {
 		log.info('moneris response', r);
 		
@@ -1995,18 +1998,39 @@ function savePaymentToken(params, auth) {
 		log.info('resolve data', r.ResolveData);
 		
 		if(1+r.ResSuccess.indexOf('true')) { 
-			if(1+r.PaymentType.indexOf('cc')) {
-				return {}; 
-			} else {
+			if(!(1+r.PaymentType.indexOf('cc'))) {
 				throw new Error('payment type not credit card');
 			}
 		} else {
 			return { _http_status:400, messages:r.Message, additionalMessages:responseMessages };
 		}
+		
+		const paymentMethodId = newDatabaseId();
+		return pswExec(`
+			INSERT INTO payment_methods 
+				(payment_method_id, user_id, moneris_vault_token, email,  masked_pan,  expdate)
+			VALUES 
+				(:newId,            :userId, :token,              :email, :masked_pan, :expdate)
+		`, {
+			newId: paymentMethodId,
+			userId: auth.id,
+			token: r.DataKey[0],
+			email: params.email,
+			masked_pan: r.ResolveData[0].masked_pan[0],
+			expdate: moment(r.ResolveData[0].expdate[0], 'YYMM').format('YYYY-MM-DD'), //Or .format("YYYY-MM-DD HH:mm:ss") for full DATETIME.
+		} )
+		.then(ensureRowsCreated)
+		.then(()=>pswExec(`
+			UPDATE accounts 
+			SET preferred_payment_method_id = :paymentMethodId
+			WHERE id = :userId;
+		`, {
+			userId: auth.id,
+			paymentMethodId,
+		} ))
+		.then(()=>({ preferred_payment_method_id:paymentMethodId }));
 	});
 }
-
-
 
 
 
@@ -2017,6 +2041,8 @@ function recordCSPReport(params) {
 	//do the https://developer.moneris.com/Documentation/NA/E-Commerce%20Solutions/API/Vault?lang=php here, 'vault add token'
 	return Promise.resolve({});
 }
+
+
 
 
 

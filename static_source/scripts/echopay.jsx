@@ -224,6 +224,7 @@ class Steps extends React.Component {
 		this.state.newPayment.chequeSrcCity = "Vancouver";
 		this.state.newPayment.chequeSrcProvince = "BCL";
 		this.state.newPayment.chequeSrcPostalCode = "g1k1x5";
+		this.state.newPayment.perferredCreditCard = "in2rrcrghqdhw1abhr";
 		
 		document.addEventListener('ceGeneralUpdate', ()=>this.setState({ loggedIn:ce.auth.loggedIn() }) );
 		document.body.setAttribute('step', getDisplayPage());
@@ -262,6 +263,7 @@ class Steps extends React.Component {
 		chequeSrcCity: null,
 		chequeSrcProvince: null,
 		chequeSrcPostalCode: null,
+		perferredCreditCard: null,
 	})
 	
 	createNewPayment = () => {
@@ -622,7 +624,7 @@ class CreditCard extends React.Component {
 	
 	//Handle the callback containing the moneris token, or the error message.
 	monerisTokenCallback = e => {
-		var origin = event.origin || event.originalEvent.origin;
+		var origin = e.origin || e.originalEvent.origin;
 		if(origin !== 'https://esqa.moneris.com' && origin !== 'https://www3.moneris.com') {
 			return console.info('monerisTokenCallback: ignoring message from ' + origin); //may be triggered by react dev tools
 		}
@@ -634,10 +636,11 @@ class CreditCard extends React.Component {
 			tokenizationErrors: responseData.responseCode.filter(c=>c!=='001').sort(),
 		});
 		
+		var _this = this;
 		//document.getElementById("moneris-response").innerHTML = e.origin + " SENT " + " - " + responseData.responseCode + "-" + responseData.dataKey + "-" + responseData.errorMessage;
 		if(this.state.tokenizationErrors && this.state.tokenizationErrors.length === 0) {
 			const _this = this;
-			ce.base.getJsonPromise('POST', '/api/0.1/savePaymentToken?temporaryToken='+responseData.dataKey)
+			ce.base.getJsonPromise('POST', '/api/0.1/savePaymentToken?temporaryToken='+responseData.dataKey+'&email='+encodeURIComponent(this.props.paymentDetails.email||''))
 			.catch(function(err) {
 				if(err.status === 400) {
 					_this.setState({ tokenSaveErrorMessages: {
@@ -655,20 +658,20 @@ class CreditCard extends React.Component {
 				throw err;
 			})
 			.then(function(resp) {
-				//document.getElementById("moneris-response").innerHTML = e.origin + " SENT " + " - " + responseData.responseCode + "-" + responseData.dataKey + "-" + responseData.errorMessage + ' to the cityecho api successfully.';
 				_this.setState({ tokenSaveErrorMessages: {
 					cityecho: [],
 					moneris: [],
 					bank: [],
 				}});
 				
-				console.log('registered CC');
+				console.log('registered CC', resp.preferred_payment_method_id);
+				_this.props.updateField('perferredCreditCard', resp.preferred_payment_method_id);
 			});
 		}
 	}
 	
 	//background:"+encodeURIComponent(getComputedStyle(document.body).backgroundColor)+";
-	//test cc: 4761739012345603 / 1324 / 123
+	//test cc: 4761739012345603 / 1234 / 123
 	render() {
 		return <div id="credit-card" className="step-pane">
 			<h2>Payment Details</h2>
@@ -763,8 +766,9 @@ class Confirmation extends React.Component {
 				<li>Cheque Src City is: {this.props.paymentDetails.chequeSrcCity}</li>
 				<li>Cheque Src Province is: {this.props.paymentDetails.chequeSrcProvince}</li>
 				<li>Cheque Src Postal Code is: {this.props.paymentDetails.chequeSrcPostalCode}</li>
+				<li>Perfered Credit Card ID is: {this.props.paymentDetails.perferredCreditCard}</li>
 			</ul>
-			<button>confirm</button>
+			<button onClick="alert('Ze buttons, zey do nothink!')">confirm</button>
 			<StepBarBottom/>
 		</div>;
 	}

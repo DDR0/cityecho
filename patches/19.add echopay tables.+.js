@@ -95,19 +95,18 @@ action = ()=>(Promise.resolve(`
 	CREATE TABLE payment_methods (
 		payment_method_id CHAR(20) NOT NULL,
 		user_id CHAR(20) NOT NULL,
-		name VARCHAR(255),
 		moneris_vault_token CHAR(25),
 		creation_date DATETIME NOT NULL DEFAULT current_timestamp,
-		phone VARCHAR(255),
 		email VARCHAR(255) COMMENT 'email associated with credit card',
-		avs_street_number VARCHAR(255),
-		avs_zipcode VARCHAR(255),
-		avs_street_name VARCHAR(255),
 		masked_pan VARCHAR(255) NOT NULL,
 		expdate DATE NOT NULL COMMENT 'credit card expiration date from Moneris',
 		PRIMARY KEY (payment_method_id),
 		CONSTRAINT fk_payment_methods_1 FOREIGN KEY (user_id) REFERENCES accounts (id)
 	);
+`)).then(()=>psExec(`
+	ALTER TABLE accounts
+		ADD preferred_payment_method_id CHAR(20),
+		ADD CONSTRAINT fk_preferred_payment_method_id_1 FOREIGN KEY (preferred_payment_method_id) REFERENCES payment_methods (payment_method_id);
 `)).then(()=>psExec(`
 	CREATE TABLE payment_parts (
 		payment_part_id CHAR(20) NOT NULL,
@@ -129,3 +128,4 @@ action = ()=>(Promise.resolve(`
 		CONSTRAINT fk_payment_parts_2 FOREIGN KEY (payment_id) REFERENCES payments (payment_id)
 	);
 `));
+
