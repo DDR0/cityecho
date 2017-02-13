@@ -174,6 +174,13 @@ class Steps extends React.Component {
 			displayPage: getDisplayPage(),
 			newPayment: this.makeNewPaymentObject(),
 			paymentHistory: [],
+			ccTokenizationErrors: null,
+			ccTokenSaveErrorMessages: {
+				cityecho: null,
+				moneris: null,
+				bank: null,
+			},
+			
 			//paymentHistory: [{
 			//	id: 'd7a4932',
 			//	dueOn: moment('2016/12/26', 'YYYY/MM/DD'),
@@ -281,50 +288,71 @@ class Steps extends React.Component {
 		this.setPage('pitch');
 	}
 	
-	render = () => { 
-		//TODO: Make everything always render, hide stuff that shouldn't show.
+	getCurrentPagesToDisplay = () => {
 		switch (this.state.displayPage) {
 			case 'overview': //payment history or 1-1 in https://app.zeplin.io/project.html#pid=56c9fb7239ca260872def9cd&dashboard&tags=echopay
 				if (this.state.loggedIn && this.state.paymentHistory.length) { //No reason to display the overview screen if the only action we could take would be to create a new payment.
-					return <Overview //payment history
-						paymentHistory={this.state.paymentHistory}
-						createNewPayment={this.createNewPayment}
-						duplicateLastPayment={this.duplicateLastPayment} 
-						openPayment={console.log.bind(console, 'editing payment')} />; }
+					return { overview:true }; }
 				else { 
-					return <Pitch 
-						paymentDetails={this.state.newPayment} 
-						updateField={this.updateField} 
-						nextPage={this.setPage.bind(0,'rent-destination')} />; 
-				} 
+					return { pitch:true }; } 
 			case 'pitch': //1-1
-				return <Pitch 
-					paymentDetails={this.state.newPayment} 
-					updateField={this.updateField} 
-					nextPage={this.setPage.bind(0,'rent-destination')} />; 
+				return { pitch:true };
 			case 'rent-destination': //2-1
 			case 'rent-source': //2-2
 			case 'credit-card': //2-3
-				return <div> {/*These panes are toggled with CSS, since which one is displayed depends on the width of the window. We could make the decision here, but it seems more suited to CSS.*/}
-					<RentDestination
-						paymentDetails={this.state.newPayment} 
-						updateField={this.updateField} />
-					<RentSource
-						paymentDetails={this.state.newPayment} 
-						updateField={this.updateField} />
-					<CreditCard
-						paymentDetails={this.state.newPayment} 
-						updateField={this.updateField} />
-				</div>;
+				return { rentDestination:true, rentSource:true, creditCard:true };
 			case 'confirmation': //3-1
-				return <Confirmation 
-						paymentDetails={this.state.newPayment} 
-						updateField={this.updateField} />;
+				return { confirmation:true };
 			case 'thank-you': //4-1
-				return <ThankYou/>;
+				return { thankYou:true };
 			default:
-				return <ErrorPane goToEdit={this.setPage.bind(0,'pitch')} goToStart={this.setPage.bind(0,'overview')} />;
-		} 
+				return { error:true };
+		}
+	}
+	
+	render = () => { 
+		const pages = this.getCurrentPagesToDisplay();
+		return <div>
+			<Overview //payment history
+				active={pages.overview}
+				paymentHistory={this.state.paymentHistory}
+				createNewPayment={this.createNewPayment}
+				duplicateLastPayment={this.duplicateLastPayment} 
+				openPayment={console.log.bind(console, 'editing payment')} />
+			<Pitch
+				active={pages.pitch}
+				paymentDetails={this.state.newPayment} 
+				updateField={this.updateField} 
+				nextPage={this.setPage.bind(0,'rent-destination')} />
+			<RentDestination
+				active={pages.rentDestination}
+				paymentDetails={this.state.newPayment} 
+				updateField={this.updateField} />
+			<RentSource
+				active={pages.rentSource}
+				paymentDetails={this.state.newPayment} 
+				updateField={this.updateField} />
+			<CreditCard
+				active={pages.creditCard}
+				paymentDetails={this.state.newPayment} 
+				updateField={this.updateField} 
+				ccTokenizationErrors={this.state.ccTokenizationErrors}
+				setCCTokenizationErrors={e => this.setState({ccTokenizationErrors: e})}
+				ccTokenSaveErrorMessages={this.state.ccTokenSaveErrorMessages}
+				setCCTokenSaveErrorMessages={e => this.setState({ccTokenSaveErrorMessages: e})}
+				nextPage={this.setPage.bind(0,'confirmation')} />
+			<Confirmation
+				active={pages.confirmation}
+				paymentDetails={this.state.newPayment} 
+				updateField={this.updateField} />
+			<ThankYou
+				active={pages.thankYou}
+				/>
+			<ErrorPane
+				active={pages.errorPane}
+				goToEdit={this.setPage.bind(0,'pitch')} 
+				goToStart={this.setPage.bind(0,'overview')} />
+		</div>;
 	}
 }
 
@@ -342,6 +370,7 @@ class Overview extends React.Component {
 	}
 	
 	static propTypes = {
+		active: React.PropTypes.bool,
 		paymentHistory: React.PropTypes.arrayOf(React.PropTypes.object).isRequired,
 		createNewPayment: React.PropTypes.func.isRequired,
 		duplicateLastPayment: React.PropTypes.func.isRequired,
@@ -350,7 +379,7 @@ class Overview extends React.Component {
 	
 	render() {
 		var isActive = true;
-		return <div className="step-pane">
+		return <div className={'step-pane'+(this.props.active?' active':'')}>
 			<p className="greeting">good to see you again!</p>
 			<div className="tiles">
 				<div className="header-card">
@@ -376,13 +405,14 @@ class Pitch extends React.Component {
 	}
 	
 	static propTypes = {
+		active: React.PropTypes.bool,
 		paymentDetails: React.PropTypes.object.isRequired,
 		updateField: React.PropTypes.func.isRequired,
 		nextPage: React.PropTypes.func.isRequired,
 	}
 	
 	dueOnPikaday = null;
-	binddueOnPikaday = input => {
+	bindDueOnPikaday = input => {
 		this.dueOnPikaday = new Pikaday({ 
 			field: input, 
 			minDate: moment().add(4, 'days'),
@@ -392,7 +422,7 @@ class Pitch extends React.Component {
 	}
 	
 	render() {
-		return <div id="pitch" className="step-pane">
+		return <div id="pitch" className={'step-pane'+(this.props.active?' active':'')}>
 			<h1>pay your rent online</h1>
 			<div className="cell-table">
 				<div>
@@ -411,7 +441,7 @@ class Pitch extends React.Component {
 						placeholder={moment().add(4, 'days').endOf('month').format('YYYY/MM/DD') /*We require four days of lead time to get the cheques in the mail, so prompt ahead.*/}
 						value={this.props.paymentDetails.dueOn ? this.props.paymentDetails.dueOn.format('YYYY/MM/DD') : ''} 
 						onChange={event => this.props.updateField('dueOn', event.target.value ? new Date(event.target.value) : null)}
-						ref={this.binddueOnPikaday}
+						ref={this.bindDueOnPikaday}
 					/></span>
 					<span></span>
 				</div>
@@ -477,12 +507,13 @@ class RentDestination extends React.Component {
 	}
 	
 	static propTypes = {
+		active: React.PropTypes.bool,
 		paymentDetails: React.PropTypes.object.isRequired,
 		updateField: React.PropTypes.func.isRequired,
 	}
 	
 	render() {
-		return <div id="rent-destination" className="step-pane">
+		return <div id="rent-destination" className={'step-pane'+(this.props.active?' active':'')}>
 			<StepBarTop/>
 			<h2>your landlord</h2>
 			<hr/>
@@ -541,12 +572,13 @@ class RentSource extends React.Component {
 	}
 	
 	static propTypes = {
+		active: React.PropTypes.bool,
 		paymentDetails: React.PropTypes.object.isRequired,
 		updateField: React.PropTypes.func.isRequired,
 	}
 	
 	render() {
-		return <div id="rent-source" className="step-pane">
+		return <div id="rent-source" className={'step-pane'+(this.props.active?' active':'')}>
 			<h2>your address</h2>
 			<hr/>
 			<div>
@@ -594,19 +626,25 @@ class RentSource extends React.Component {
 class CreditCard extends React.Component {
 	constructor(props) {
 		super(props);
-		this.state = {
-			tokenizationErrors: null,
-			tokenSaveErrorMessages: { //TODO: This disappears when we reload the page. :(
-				cityecho: null,
-				moneris: null,
-				bank: null,
-			},
-		};
+		//this.state = {
+		//	tokenizationErrors: null,
+		//	tokenSaveErrorMessages: { //TODO: This disappears when we reload the page. :(
+		//		cityecho: null,
+		//		moneris: null,
+		//		bank: null,
+		//	},
+		//};
 	}
 	
 	static propTypes = {
+		active: React.PropTypes.bool,
 		paymentDetails: React.PropTypes.object.isRequired,
 		updateField: React.PropTypes.func.isRequired,
+		nextPage: React.PropTypes.func.isRequired,
+		ccTokenizationErrors: React.PropTypes.arrayOf(React.PropTypes.string),
+		setCCTokenizationErrors: React.PropTypes.func.isRequired,
+		ccTokenSaveErrorMessages: React.PropTypes.object,
+		setCCTokenSaveErrorMessages: React.PropTypes.func.isRequired,
 	}
 	
 	_monerisWindow = null
@@ -617,8 +655,8 @@ class CreditCard extends React.Component {
 	componentWillUnmount = () =>
 		window.removeEventListener('message', this.monerisTokenCallback, false)
 	
-	submitMonerisData = e => {
-		e.preventDefault();
+	onNextPage = () => {
+		this.props.nextPage();
 		this._monerisWindow.postMessage('','https://esqa.moneris.com/HPPtoken/index.php'); //dev/prod: Change link according to table in https://developer.moneris.com/Documentation/NA/E-Commerce%20Solutions/Hosted%20Solutions/Hosted%20Tokenization#temptoken
 	}
 	
@@ -626,43 +664,41 @@ class CreditCard extends React.Component {
 	monerisTokenCallback = e => {
 		var origin = e.origin || e.originalEvent.origin;
 		if(origin !== 'https://esqa.moneris.com' && origin !== 'https://www3.moneris.com') {
-			return console.info('monerisTokenCallback: ignoring message from ' + origin); //may be triggered by react dev tools
+			return;
 		}
 		
 		console.log(e);
 		var responseData = JSON.parse(e.data);
 		
-		this.setState({
-			tokenizationErrors: responseData.responseCode.filter(c=>c!=='001').sort(),
-		});
+		this.props.setCCTokenizationErrors(
+			responseData.responseCode.filter(c=>c!=='001').sort() );
 		
-		var _this = this;
+		const _this = this;
 		//document.getElementById("moneris-response").innerHTML = e.origin + " SENT " + " - " + responseData.responseCode + "-" + responseData.dataKey + "-" + responseData.errorMessage;
-		if(this.state.tokenizationErrors && this.state.tokenizationErrors.length === 0) {
-			const _this = this;
+		if(this.props.ccTokenizationErrors && this.props.ccTokenizationErrors.length === 0) {
 			ce.base.getJsonPromise('POST', '/api/0.1/savePaymentToken?temporaryToken='+responseData.dataKey+'&email='+encodeURIComponent(this.props.paymentDetails.email||''))
 			.catch(function(err) {
 				if(err.status === 400) {
-					_this.setState({ tokenSaveErrorMessages: {
+					_this.props.setCCTokenSaveErrorMessages({
 						cityecho: [],
 						moneris: err.obj.messages,
 						bank: err.obj.additionalMessages,
-					}});
+					});
 				} else {
-					_this.setState({ tokenSaveErrorMessages: {
+					_this.props.setCCTokenSaveErrorMessages({
 						cityecho: [err.message],
 						moneris: [],
 						bank: [],
-					}});
+					});
 				}
 				throw err;
 			})
 			.then(function(resp) {
-				_this.setState({ tokenSaveErrorMessages: {
+				_this.props.setCCTokenSaveErrorMessages({
 					cityecho: [],
 					moneris: [],
 					bank: [],
-				}});
+				});
 				
 				console.log('registered CC', resp.preferred_payment_method_id);
 				_this.props.updateField('perferredCreditCard', resp.preferred_payment_method_id);
@@ -673,7 +709,7 @@ class CreditCard extends React.Component {
 	//background:"+encodeURIComponent(getComputedStyle(document.body).backgroundColor)+";
 	//test cc: 4761739012345603 / 1234 / 123
 	render() {
-		return <div id="credit-card" className="step-pane">
+		return <div id="credit-card" className={'step-pane'+(this.props.active?' active':'')}>
 			<h2>Payment Details</h2>
 			<hr/>
 			<p>Enter your credit or debit card. It will be charged a few days before your rent is due.</p>
@@ -694,36 +730,33 @@ class CreditCard extends React.Component {
 					"css_textbox_exp=width:70px;",
 					"css_textbox_cvd=width:70px;",
 				].join('&')} />
-			{this.state.tokenizationErrors && this.state.tokenizationErrors.length ?
+			{this.props.ccTokenizationErrors && this.props.ccTokenizationErrors.length ?
 				<div id="moneris-response">
-					<h3>{this.state.tokenizationErrors.length === 1 
+					<h3>{this.props.ccTokenizationErrors.length === 1 
 							? "There is an error with your credit card."
 							: "There are some errors with your credit card."
 					}</h3>
-					<ul>{this.state.tokenizationErrors
+					<ul>{this.props.ccTokenizationErrors
 						.map(num => <li key={num}>{monerisCardProcessingResponseCodes[num]}</li>)
 					}</ul>
 				</div>
-			: this.state.tokenSaveErrorMessages.cityecho && this.state.tokenSaveErrorMessages.cityecho.length || this.state.tokenSaveErrorMessages.moneris && this.state.tokenSaveErrorMessages.moneris.length || this.state.tokenSaveErrorMessages.bank && this.state.tokenSaveErrorMessages.bank.length ?
+			: this.props.ccTokenSaveErrorMessages.cityecho && this.props.ccTokenSaveErrorMessages.cityecho.length || this.props.ccTokenSaveErrorMessages.moneris && this.props.ccTokenSaveErrorMessages.moneris.length || this.props.ccTokenSaveErrorMessages.bank && this.props.ccTokenSaveErrorMessages.bank.length ?
 				<div id="moneris-response">
 					<h3>There was an error processing your credit card."</h3>
 					<span>Your credit card appears valid, but something went wrong when we tried to process it. As follows:</span>
 					<ul>
-						{this.state.tokenSaveErrorMessages.cityecho.length 
-							? <li>Cityecho reported: {this.state.tokenSaveErrorMessages.cityecho.join(', ')}</li> 
-							: <li>There were no issues with Cityecho.</li>}
-						{this.state.tokenSaveErrorMessages.moneris.length 
-							? <li>The credit card people reported: {this.state.tokenSaveErrorMessages.moneris.join(', ')}</li> 
-							: <li className="no-issue">There were no issues with the credit card people.</li>}
-						{this.state.tokenSaveErrorMessages.bank.length 
-							? <li>The bank reported: {this.state.tokenSaveErrorMessages.bank.join(', ')}</li> 
-							: <li className="no-issue">There were no issues with the bank.</li>}
+						{this.props.ccTokenSaveErrorMessages.cityecho.length 
+							&& <li>Cityecho reported: {this.props.ccTokenSaveErrorMessages.cityecho.join(', ')}</li>}
+						{this.props.ccTokenSaveErrorMessages.moneris.length 
+							&& <li>The credit card people reported: {this.props.ccTokenSaveErrorMessages.moneris.join(', ')}</li>}
+						{this.props.ccTokenSaveErrorMessages.bank.length 
+							&& <li>The bank reported: {this.state.tokenSaveErrorMessages.bank.join(', ')}</li>}
 					</ul>
 				</div>
 			: null
 			}
 			
-			<input type="button" onClick={this.submitMonerisData} value="next" />
+			<input type="button" onClick={this.onNextPage} value="next" />
 			
 			<StepBarBottom/>
 		</div>;
@@ -740,12 +773,13 @@ class Confirmation extends React.Component {
 	}
 	
 	static propTypes = {
+		active: React.PropTypes.bool,
 		paymentDetails: React.PropTypes.object.isRequired,
 		updateField: React.PropTypes.func.isRequired,
 	}
 	
 	render() {
-		return <div className="step-pane">
+		return <div className={'step-pane'+(this.props.active?' active':'')}>
 			<StepBarTop/>
 			<ul>
 				<li>Rent is: {this.props.paymentDetails.rent}</li>
@@ -768,7 +802,7 @@ class Confirmation extends React.Component {
 				<li>Cheque Src Postal Code is: {this.props.paymentDetails.chequeSrcPostalCode}</li>
 				<li>Perfered Credit Card ID is: {this.props.paymentDetails.perferredCreditCard}</li>
 			</ul>
-			<button onClick="alert('Ze buttons, zey do nothink!')">confirm</button>
+			<button onClick={()=>console.log('Ze buttons, zey do nothink!')}>confirm</button>
 			<StepBarBottom/>
 		</div>;
 	}
@@ -777,14 +811,12 @@ class Confirmation extends React.Component {
 
 
 class ThankYou extends React.Component {
-	constructor(props) {
-		super(props);
-		this.state = {
-		};
+	static propTypes = {
+		active: React.PropTypes.bool,
 	}
 	
 	render() {
-		return <div className="step-pane">
+		return <div className={'step-pane'+(this.props.active?' active':'')}>
 			<StepBarTop/>
 			Thank You
 			<StepBarBottom/>
@@ -796,12 +828,13 @@ class ThankYou extends React.Component {
 
 class ErrorPane extends React.Component {
 	static propTypes = {
+		active: React.PropTypes.bool,
 		goToEdit: React.PropTypes.func.isRequired,
 		goToStart: React.PropTypes.func.isRequired,
 	}
 	
 	render() {
-		return <div className="step-pane">
+		return <div className={'step-pane'+(this.props.active?' active':'')}>
 			<p>An error has occured. Your work has been saved as a draft, and is accessible by going back to the previous page. If an action may have occured, check your email. We will always email you when we change a rent payment, so if we haven't emailed you then nothing has changed.</p>
 			<button onClick={this.props.goToEdit}>edit draft</button> <button onClick={this.props.goToStart}>return to start</button>
 		</div>;
