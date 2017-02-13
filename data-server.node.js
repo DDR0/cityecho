@@ -38,6 +38,7 @@ const newDatabaseId = ()=>Array.from(
 	s=>('00000'+s.toString(36)).slice(-6)
 ).join('');
 
+const regexTest = Function.prototype.bind.bind(RegExp.prototype.test);
 
 
 
@@ -228,7 +229,7 @@ const pswEndTransaction = val=>pswFunc('commit').then(()=>val);
 const pswRollbackTransaction = pswFunc.bind(0,'rollback');
 */
 
-const ensureRowsCreated = r=>{
+const ensureRowsAffected = r=>{
 	if(!r.affectedRows) { throw new Error('database error'); }
 	return {}; //Return, successfully. An empty object is our API's 'all ok' response, because we can extend the object later if we need to.
 };
@@ -283,6 +284,31 @@ function assert(statement, internalError, errorMessage) {
 		throw err;
 	}
 	return statement;
+}
+
+
+
+function getQbo() {
+	return psrExec(`SELECT * FROM quickbooks_authentication`)
+	.then(_auth=>new Promise((resolve, reject) => {
+		const auth = _auth[0];
+		if(!auth) { 
+			log.fatal('No quickbooks_authentication db record found. Create on by authenticating on ~/qbo. See README.txt for details.');
+			return reject('QuickBooks is not set up.');
+		}
+		
+		auth.sandbox = true;
+		auth.debugging = true;
+		
+		return resolve(Promise.promisifyAll(new QuickBooks(
+			auth.consumer_key,
+			auth.consumer_secret,
+			auth.oauth_token,
+			auth.oauth_token_secret,
+			auth.realm,
+			auth.sandbox,
+			auth.debugging )));
+	}) );
 }
 
 
@@ -504,7 +530,7 @@ function checkRequiredParamsExist(paramsObj, typedef) {
 			if(typeof paramsObj[key] !== 'string') { throw new Error(`param ${key} is required, but may be empty. (eg, …&${key}=&…)`); }
 			break;
 		case typeof(typeOfCheck) === 'function':
-			typeOfCheck(paramsObj[key]);
+			if(!typedef[key](paramsObj[key])) { throw new Error(`param ${key} is invalid`); }
 			break;
 		case typeOfCheck: 
 			if(!paramsObj[key]) { throw new Error(`param ${key} is required to be non-empty. (eg, …&${key}=foo&…)`); }
@@ -627,6 +653,10 @@ const actions = Object.freeze({
 	
 	verifyNewsletterSubscriptionAndCreateAccount: {
 		POST: {authed:false, action:verifyNewsletterSubscriptionAndCreateAccount},
+	},
+	
+	inviteTenantToPayForProperty: {
+		POST: {authed:true, action:inviteTenantToPayForProperty},
 	},
 	
 	cspReport: {
@@ -1480,22 +1510,11 @@ function qboTokenCallback(params) {
 				oauth_token_secret: accessToken.oauth_token_secret,
 				realm: params.realmId,
 			}))
-			.then(()=>log.info('updated qbo credentials'))
-			.catch((e)=>log.fatal(new Error(e), 'Failed to update qbo credentials, may have deleted existing credentials. Rent payments will stop happening now!'))
-			.then(()=>{
-				
-				const qbo = new QuickBooks(
-					conf.qbo.consumerKey,
-					conf.qbo.consumerSecret,
-					accessToken.oauth_token,
-					accessToken.oauth_token_secret,
-					params.realmId,
-					true, //use the Sandbox
-					true //turn debugging on
-				);
-				
+			.then(() => log.info('updated qbo credentials'))
+			.catch(e => log.fatal(new Error(e), 'Failed to update qbo credentials, may have deleted existing credentials. Rent payments will stop happening now!'))
+			.then(() => {
 				//test out account access
-				qbo.findAccounts(function(err, accounts) {
+				return getQbo().then(qbo => qbo.findAccounts(function(err, accounts) {
 					if(accounts.QueryResponse) {
 						accounts.QueryResponse.Account.forEach(function(account) {
 							log.info(account.Name);
@@ -1504,7 +1523,7 @@ function qboTokenCallback(params) {
 					} else {
 						resolve({err, accounts});
 					}
-				});
+				}));
 			});
 		});
 	}) );
@@ -1513,26 +1532,8 @@ function qboTokenCallback(params) {
 function qboTest() {
 	return psrExec(`SELECT * FROM quickbooks_authentication`)
 	.then(auth_=>new Promise((resolve, reject) => {
-		const auth = auth_[0];
-		if(!auth) { 
-			log.fatal('No quickbooks_authentication db record found. Create on by authenticating on ~/qbo.'); 
-			return reject('QBO not integrated; please set up QBO.');
-		}
-		
-		auth.sandbox = true;
-		auth.debugging = true;
-		
-		const qbo = new QuickBooks(
-			auth.consumer_key,
-			auth.consumer_secret,
-			auth.oauth_token,
-			auth.oauth_token_secret,
-			auth.realm,
-			auth.sandbox,
-			auth.debugging);
-			
 		//test out account access
-		qbo.findAccounts(function(err, accounts) {
+		return getQbo().then(qbo => qbo.findAccounts(function(err, accounts) {
 			if(accounts.QueryResponse) {
 				accounts.QueryResponse.Account.forEach(function(account) {
 					log.info(account.Name);
@@ -1541,7 +1542,7 @@ function qboTest() {
 			} else {
 				resolve({err, accounts});
 			}
-		});
+		}));
 	}));
 }
 
@@ -1969,6 +1970,102 @@ function recentNewsletterSignups(_, auth) {
 
 
 
+function inviteTenantToPayForProperty(params, auth) {
+	checkRequiredParamsExist(params, {
+		propertyId:'str', tenantEmail:regexTest(/^[^@]+@[^\.]+\..+$/),
+	});
+	
+	return Promise.all([
+		psrExec(`
+			SELECT id, email, email_verified, name, legal_name, qbo_vendor_id
+			FROM accounts
+			WHERE id = :id
+		`, auth),
+		psrExec(`
+			SELECT id, listing_title, qbo_customer_id
+			FROM listing_primary_info
+			WHERE id = :propertyId AND owner_account_id = :ownerId
+		`, {
+			propertyId: params.propertyId,
+			ownerId: auth.id,
+		})
+	]).spread((userRow, propRow) => {
+		assert(userRow[0], 'invalid user', 'invalid user');
+		assert(userRow[0].email, 'no email', "Sorry, we don't have an email on file for you. We need yours so we know where to send the receipts.");
+		assert(userRow[0].email_verified, 'email unverified', `You have not verified your email yet. We've sent a message with a button on it to your email address, ${userRow[0].email}.`);
+		assert(propRow[0], 'invalid property'); //No results if user doesn't own property, since we looked it up by property id and user id.
+		
+		const qboVendorId = userRow[0].qbo_vendor_id;
+		const qboPropertyId = propRow[0].qbo_customer_id;
+		
+		return Promise.resolve()
+		.then(qboVendorId ? ()=>{} : registerVendorWithQBO.bind(0,userRow[0]))
+		.then(qboPropertyId ? ()=>{} : registerPropertyWithQBO.bind(0,propRow[0]))
+		.then(()=>{
+			console.log('todo: email peeps here');
+			return {};
+		});
+	});
+}
+
+
+function registerVendorWithQBO(account) {
+	return getQbo().then(qbo=>qbo.createVendorAsync({
+		AcctNum: account.id,
+		PrimaryEmailAddr: { Address:account.email.slice(0,100) },
+		WebAddr: { URI: `https://cityecho.ca/profile?id=${account.id}` },
+		PrintOnCheckName: (account.legal_name||account.name||'').slice(0,100)||undefined,
+		DisplayName: `(${account.id}) ${account.name}`.slice(0,100),
+		CompanyName: `${account.legal_name||account.name||account.email}`.slice(0,50),
+	}))
+	.then(r=>{
+		log.info('created account', r);
+		return pswExec(`
+			UPDATE accounts 
+			SET qbo_vendor_id = :qboId
+			WHERE id = :id;
+		`, {
+			id: account.id,
+			qboId: r.Id,
+		})
+		.then(ensureRowsAffected)
+		.then(r=>{
+			log.info('accounts updated', r);
+			return {};
+		});
+	})
+	.catch(e=>{
+		log.info('errored creating account', e);
+		throw e;
+	});
+}
+
+
+function registerPropertyWithQBO(property) {
+	return getQbo().then(qbo=>qbo.createCustomerAsync({
+		DisplayName: `(${property.id}) ${property.listing_title}`.slice(0,100), 
+		//.replace('"', '“').replace(':', '꞉'), //"Account.Name attribute must not contain double quotes (") or colon (:)." -https://developer.intuit.com/docs/api/accounting/account
+		Notes: `Link: https://cityecho.ca/property?id=${property.id}\n`,
+	}))
+	.then(r=>{
+		log.info('created property', r);
+		return pswExec(`
+			UPDATE listing_primary_info 
+			SET qbo_customer_id = :qboId
+			WHERE id = :id;
+		`, {
+			id: property.id,
+			qboId: r.Id,
+		})
+		.then(ensureRowsAffected)
+		.then(()=>{});
+	})
+	.catch(e=>{
+		log.info('errored creating property', e);
+		throw e;
+	});
+}
+
 
 //Test: Use 4761739012345603 1234 123 or another card from https://developer.moneris.com/en/More/Testing/E-Fraud%20Simulator
 function savePaymentToken(params, auth) {
@@ -2019,7 +2116,7 @@ function savePaymentToken(params, auth) {
 			masked_pan: r.ResolveData[0].masked_pan[0],
 			expdate: moment(r.ResolveData[0].expdate[0], 'YYMM').format('YYYY-MM-DD'), //Or .format("YYYY-MM-DD HH:mm:ss") for full DATETIME.
 		} )
-		.then(ensureRowsCreated)
+		.then(ensureRowsAffected)
 		.then(()=>pswExec(`
 			UPDATE accounts 
 			SET preferred_payment_method_id = :paymentMethodId

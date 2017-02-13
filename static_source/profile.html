@@ -73,6 +73,19 @@ ${file('_header.html')}
 									category: 'listing', 
 									field: 'status_description',
 								}],
+							},{
+								type: 'div',
+								attrs: { class:'add-tenant' },
+								children: [
+									"Invite tenants to pay with Echopay: ",
+								{
+									type: 'input',
+									attrs: { type:'email', placeholder:'tenant@example.com', 'add-tenant':'' },
+								},{
+									type: 'button',
+									attrs: { 'add-tenant':'', 'for-property':{field:'id'} },
+									children: [ "send invitation" ],
+								}],
 							}],
 						}],
 					}]</script>

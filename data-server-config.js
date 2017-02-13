@@ -100,6 +100,7 @@ conf.mailgen = {
 	}
 };
 
+//Note: qbo is currently running in SANDBOX MODE, set in the main app in getQbo().
 conf.qbo = {
 	accessKey: 'zp{hKQ)R8_pfD}X`l(Y|_>A4n', //This goes in the key field on /qbo, where it says "QuickBooks Key".
 	callbackKey: `D/KEWaLeAD{'=c*%dQ9}K' '~`, //This is for internal use, for the callback.

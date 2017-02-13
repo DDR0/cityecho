@@ -21,7 +21,7 @@
     "test": "make",
     "dev": "make watch-server"
   },
-  "author": "CityEcho",
+  "author": "Cityecho",
   "license": "commercial",
   "private": true,
   "eslintConfig": {

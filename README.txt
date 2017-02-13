@@ -87,3 +87,11 @@ Operational Restrictions:
 - We can't have more than one server.
 	- Chat will break, because it relies on websocket events which can't be propagated between servers. eg, 2 servers, half the people can chat with each other.
 - Make sure none of the servers are doing any batch processing when you shut them down.
+
+QuickBooks/QBO:
+- To get a new QuickBooks Key, visit /qbo and paste in qbo.accessKey from ~/data-server-config.js.
+- To run the example in node-quickbooks: (See the readme.md for more details.)
+	- In ~/node_modules/node-quickbooks/example, run npm install.
+	- While that's going, fill in the consumerKey and consumerSecret in app.js from ~/data-server-config.js.
+	> nodejs app.js 2>&1 | tee log.txt #The output is very long and we want the very top.
+	- Visit :3000 and go through the steps. All done!

@@ -1,17 +1,15 @@
 /* eslint-env browser */
-/* global Promise, google, eventPromise, getJsonPromise, DOMContentLoadedPromise, loggedInAs, store, parseQueryUrl, renderFromTemplate, Pikaday, getImageUrl*/
+/* global Promise, google, eventPromise, getJsonPromise, loggedInAs, store, parseQueryUrl, renderFromTemplate, Pikaday, getImageUrl*/
 "use strict";
 
 
-DOMContentLoadedPromise.then(function() {
-	var updateHeaderTitle = function() {
-		var myProfile = loggedInAs(parseQueryUrl(location.href).id);
-		document.querySelector('#main-header-bar > .header-title')
-			.innerHTML = '<input type="text" placeholder="Where do you want to live?" style="width:100%;">';
-	};
-	updateHeaderTitle();
-	document.addEventListener('ceGeneralUpdate', updateHeaderTitle);
-});
+var updateHeaderTitle = function() {
+	var myProfile = loggedInAs(parseQueryUrl(location.href).id);
+	document.querySelector('#main-header-bar > .header-title')
+		.innerHTML = '<input type="text" placeholder="Where do you want to live?" style="width:100%;">';
+};
+updateHeaderTitle();
+document.addEventListener('ceGeneralUpdate', updateHeaderTitle);
 
 
 function initializeTextareaHeightEvents(target) {
@@ -31,21 +29,27 @@ function initializeTextareaHeightEvents(target) {
 function initializeSaveEvents(target) {
 	[].forEach.call(target.querySelectorAll('input, textarea'), function(input) {
 		//TODO: Buffer this so it doesn't fire every character changed.
-		//Is '?nocache='+Math.random().toString().slice(8)+ needed?
-		input.addEventListener('input', function() {
-			var value = input.value;
-			getJsonPromise('post', '/api/0.1/setSingleValue'+
-				'?category='+input.getAttribute('category')+
-				'&field='+input.getAttribute('field')+
-				'&value='+encodeURIComponent(value)+
-				'&id='+encodeURIComponent(input.getAttribute('id'))
-			).then(function() {
-				var listingPath = 'listings/id/'+input.getAttribute('id');
-				var listing = store.get(listingPath);
-				listing[input.getAttribute('field')] = value;
-				store.set(listingPath, listing);
-			});
-		});
+		input.addEventListener('input', 
+			input.hasAttribute('add-tenant')
+				? function() {}
+				: saveSimpleField
+		);
+	});
+}
+
+
+function saveSimpleField(event) {
+	var input = event.target;
+	getJsonPromise('post', '/api/0.1/setSingleValue'+
+		'?category='+input.getAttribute('ce-category')+
+		'&field='+input.getAttribute('ce-field')+
+		'&value='+encodeURIComponent(input.value)+
+		'&id='+encodeURIComponent(input.getAttribute('ce-id'))
+	).then(function() {
+		var listingPath = 'listings/id/'+input.getAttribute('ce-id');
+		var listing = store.get(listingPath);
+		listing[input.getAttribute('ce-field')] = input.value;
+		store.set(listingPath, listing);
 	});
 }
 
@@ -53,6 +57,10 @@ function initializeSaveEvents(target) {
 function initializeRentalStatusButtons(target) {
 	[].forEach.call(target.getElementsByTagName('button'), function(statusButton) {
 		statusButton.addEventListener('click', function() {
+			if(statusButton.hasAttribute('add-tenant')) {
+				return sendRentopediaInvitationEmail(statusButton);
+			}
+			
 			var dpRoot = document.createElement('div');
 			dpRoot.setAttribute('class', 'status-calendar');
 			
@@ -103,13 +111,25 @@ function initializeRentalStatusButtons(target) {
 
 
 
+function sendRentopediaInvitationEmail(input) {
+	input.disabled = true;
+	getJsonPromise('post', '/api/0.1/inviteTenantToPayForProperty', {
+		tenantEmail: input.parentElement.querySelector('input[add-tenant]').value,
+		propertyId: input.getAttribute('for-property'),
+	})
+	.then(function() {
+		input.disabled = false;
+	})
+	.catch(function() {
+		input.disabled = false;
+	});
+}
+
+
+
 var accountId = parseQueryUrl().id;
-Promise.all([
-	DOMContentLoadedPromise,
-	getJsonPromise('get', '/api/0.1/getListingsByAccount?id=' + accountId)
-])
-.then(function(promised) {
-	var listings = promised[1];
+getJsonPromise('get', '/api/0.1/getListingsByAccount?id=' + accountId)
+.then(function(listings) {
 	store.set('listings/by-owner/'+accountId, listings.map(function(l) { return l.id; }));
 	listings.forEach(function(listing) { 
 		store.set('listings/id/'+listing.id, listing); 
@@ -119,7 +139,7 @@ Promise.all([
 
 
 
-DOMContentLoadedPromise.then(function() {
+(function() {
 	var mainTabs = document.querySelectorAll('.main-tab');
 	[].forEach.call(mainTabs, function(tab) {
 		tab.addEventListener('click', function() {
@@ -128,7 +148,7 @@ DOMContentLoadedPromise.then(function() {
 			tab.setAttribute('selected', '');
 		});
 	});
-});
+})();
 
 
 
@@ -165,10 +185,8 @@ function updatePropertyDisplay() {
 	initializeRentalStatusButtons(rentalPane);
 }
 
-DOMContentLoadedPromise.then(function() {
-	[].forEach.call(document.querySelectorAll('[name="property-filter"]'), function(filter) {
-		filter.addEventListener('change', updatePropertyDisplay);
-	});
+[].forEach.call(document.querySelectorAll('[name="property-filter"]'), function(filter) {
+	filter.addEventListener('change', updatePropertyDisplay);
 });
 
 

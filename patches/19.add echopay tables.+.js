@@ -129,4 +129,3 @@ action = ()=>(Promise.resolve(`
 		CONSTRAINT fk_payment_parts_2 FOREIGN KEY (payment_id) REFERENCES payments (payment_id)
 	);
 `));
-
