@@ -80,6 +80,7 @@ action = ()=>(Promise.resolve(`
 		listing_id CHAR(20) NOT NULL,
 		amount DECIMAL(7,2) NOT NULL,
 		amount_currency CHAR(5) NOT NULL DEFAULT 'CAD',
+		recurring BOOL NOT NULL,
 		due_on VARCHAR(255) NOT NULL,
 		deposit_cheque_id CHAR(20),
 		deposit_direct_id CHAR(20),

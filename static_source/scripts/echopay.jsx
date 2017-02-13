@@ -174,6 +174,7 @@ class Steps extends React.Component {
 			displayPage: getDisplayPage(),
 			newPayment: this.makeNewPaymentObject(),
 			paymentHistory: [],
+			ccInFlight: 'no',
 			ccTokenizationErrors: null,
 			ccTokenSaveErrorMessages: {
 				cityecho: null,
@@ -231,7 +232,7 @@ class Steps extends React.Component {
 		this.state.newPayment.chequeSrcCity = "Vancouver";
 		this.state.newPayment.chequeSrcProvince = "BCL";
 		this.state.newPayment.chequeSrcPostalCode = "g1k1x5";
-		this.state.newPayment.perferredCreditCard = "in2rrcrghqdhw1abhr";
+		this.state.newPayment.perferredCreditCard = "yfvyunkox6ot1x9w9e";
 		
 		document.addEventListener('ceGeneralUpdate', ()=>this.setState({ loggedIn:ce.auth.loggedIn() }) );
 		document.body.setAttribute('step', getDisplayPage());
@@ -256,7 +257,6 @@ class Steps extends React.Component {
 		dueOn: moment().add(4, 'days').endOf('month'),
 		frequency: null,
 		email: null,
-		paymentMethod: null,
 		name: null, //TODO: Pull this from the account legal name.
 		landlordName: null,
 		landlordEmail: null,
@@ -336,6 +336,8 @@ class Steps extends React.Component {
 				active={pages.creditCard}
 				paymentDetails={this.state.newPayment} 
 				updateField={this.updateField} 
+				ccInFlight={this.state.ccInFlight}
+				setCCInFlight={e => this.setState({ccInFlight: e})}
 				ccTokenizationErrors={this.state.ccTokenizationErrors}
 				setCCTokenizationErrors={e => this.setState({ccTokenizationErrors: e})}
 				ccTokenSaveErrorMessages={this.state.ccTokenSaveErrorMessages}
@@ -624,23 +626,13 @@ class RentSource extends React.Component {
 
 
 class CreditCard extends React.Component {
-	constructor(props) {
-		super(props);
-		//this.state = {
-		//	tokenizationErrors: null,
-		//	tokenSaveErrorMessages: { //TODO: This disappears when we reload the page. :(
-		//		cityecho: null,
-		//		moneris: null,
-		//		bank: null,
-		//	},
-		//};
-	}
-	
 	static propTypes = {
 		active: React.PropTypes.bool,
 		paymentDetails: React.PropTypes.object.isRequired,
 		updateField: React.PropTypes.func.isRequired,
 		nextPage: React.PropTypes.func.isRequired,
+		ccInFlight: React.PropTypes.string.isRequired,
+		setCCInFlight: React.PropTypes.func.isRequired,
 		ccTokenizationErrors: React.PropTypes.arrayOf(React.PropTypes.string),
 		setCCTokenizationErrors: React.PropTypes.func.isRequired,
 		ccTokenSaveErrorMessages: React.PropTypes.object,
@@ -658,6 +650,7 @@ class CreditCard extends React.Component {
 	onNextPage = () => {
 		this.props.nextPage();
 		this._monerisWindow.postMessage('','https://esqa.moneris.com/HPPtoken/index.php'); //dev/prod: Change link according to table in https://developer.moneris.com/Documentation/NA/E-Commerce%20Solutions/Hosted%20Solutions/Hosted%20Tokenization#temptoken
+		this.props.setCCInFlight('moneris');
 	}
 	
 	//Handle the callback containing the moneris token, or the error message.
@@ -667,7 +660,7 @@ class CreditCard extends React.Component {
 			return;
 		}
 		
-		console.log(e);
+		this.props.setCCInFlight('no');
 		var responseData = JSON.parse(e.data);
 		
 		this.props.setCCTokenizationErrors(
@@ -676,8 +669,11 @@ class CreditCard extends React.Component {
 		const _this = this;
 		//document.getElementById("moneris-response").innerHTML = e.origin + " SENT " + " - " + responseData.responseCode + "-" + responseData.dataKey + "-" + responseData.errorMessage;
 		if(this.props.ccTokenizationErrors && this.props.ccTokenizationErrors.length === 0) {
+			_this.props.setCCInFlight('cityecho');
 			ce.base.getJsonPromise('POST', '/api/0.1/savePaymentToken?temporaryToken='+responseData.dataKey+'&email='+encodeURIComponent(this.props.paymentDetails.email||''))
 			.catch(function(err) {
+				_this.props.setCCInFlight('no');
+				
 				if(err.status === 400) {
 					_this.props.setCCTokenSaveErrorMessages({
 						cityecho: [],
@@ -691,16 +687,19 @@ class CreditCard extends React.Component {
 						bank: [],
 					});
 				}
+				
 				throw err;
 			})
 			.then(function(resp) {
+				_this.props.setCCInFlight('no');
+				
 				_this.props.setCCTokenSaveErrorMessages({
 					cityecho: [],
 					moneris: [],
 					bank: [],
 				});
 				
-				console.log('registered CC', resp.preferred_payment_method_id);
+				console.log('registered credit card', resp.preferred_payment_method_id);
 				_this.props.updateField('perferredCreditCard', resp.preferred_payment_method_id);
 			});
 		}
@@ -778,31 +777,34 @@ class Confirmation extends React.Component {
 		updateField: React.PropTypes.func.isRequired,
 	}
 	
+	submitPayment = () => {
+		ce.base.getJsonPromise('POST', '/api/0.1/addEchopayPayment');
+	}
+	
 	render() {
 		return <div className={'step-pane'+(this.props.active?' active':'')}>
 			<StepBarTop/>
 			<ul>
-				<li>Rent is: {this.props.paymentDetails.rent}</li>
-				<li>Due On is: {this.props.paymentDetails.dueOn.toString()}</li>
-				<li>Frequency is: {this.props.paymentDetails.frequency}</li>
-				<li>Email is: {this.props.paymentDetails.email}</li>
-				<li>Payment Method is: {this.props.paymentDetails.paymentMethod}</li>
-				<li>Name is: {this.props.paymentDetails.name}</li>
-				<li>Landlord Name is: {this.props.paymentDetails.landlordName}</li>
-				<li>Landlord Email is: {this.props.paymentDetails.landlordEmail}</li>
-				<li>Cheque Dest Address is: {this.props.paymentDetails.chequeDestAddress}</li>
-				<li>Cheque Dest Suite is: {this.props.paymentDetails.chequeDestSuite}</li>
-				<li>Cheque Dest City is: {this.props.paymentDetails.chequeDestCity}</li>
-				<li>Cheque Dest Province is: {this.props.paymentDetails.chequeDestProvince}</li>
-				<li>Cheque Dest Postal_code is: {this.props.paymentDetails.chequeDestPostalCode}</li>
-				<li>Cheque Src Address is: {this.props.paymentDetails.chequeSrcAddress}</li>
-				<li>Cheque Src Suite is: {this.props.paymentDetails.chequeSrcSuite}</li>
-				<li>Cheque Src City is: {this.props.paymentDetails.chequeSrcCity}</li>
-				<li>Cheque Src Province is: {this.props.paymentDetails.chequeSrcProvince}</li>
-				<li>Cheque Src Postal Code is: {this.props.paymentDetails.chequeSrcPostalCode}</li>
-				<li>Perfered Credit Card ID is: {this.props.paymentDetails.perferredCreditCard}</li>
+				<li style={{ color:this.props.paymentDetails.rent?null:'maroon' }}>Rent is: {this.props.paymentDetails.rent}</li>
+				<li style={{ color:this.props.paymentDetails.dueOn?null:'maroon' }}>Due On is: {this.props.paymentDetails.dueOn.toString()}</li>
+				<li style={{ color:this.props.paymentDetails.frequency?null:'maroon' }}>Frequency is: {this.props.paymentDetails.frequency}</li>
+				<li style={{ color:this.props.paymentDetails.email?null:'maroon' }}>Email is: {this.props.paymentDetails.email}</li>
+				<li style={{ color:this.props.paymentDetails.name?null:'maroon' }}>Name is: {this.props.paymentDetails.name}</li>
+				<li style={{ color:this.props.paymentDetails.landlordName?null:'maroon' }}>Landlord Name is: {this.props.paymentDetails.landlordName}</li>
+				<li style={{ color:this.props.paymentDetails.landlordEmail?null:'maroon' }}>Landlord Email is: {this.props.paymentDetails.landlordEmail}</li>
+				<li style={{ color:this.props.paymentDetails.chequeDestAddress?null:'maroon' }}>Cheque Dest Address is: {this.props.paymentDetails.chequeDestAddress}</li>
+				<li style={{ color:this.props.paymentDetails.chequeDestSuite?null:'maroon' }}>Cheque Dest Suite is: {this.props.paymentDetails.chequeDestSuite}</li>
+				<li style={{ color:this.props.paymentDetails.chequeDestCity?null:'maroon' }}>Cheque Dest City is: {this.props.paymentDetails.chequeDestCity}</li>
+				<li style={{ color:this.props.paymentDetails.chequeDestProvince?null:'maroon' }}>Cheque Dest Province is: {this.props.paymentDetails.chequeDestProvince}</li>
+				<li style={{ color:this.props.paymentDetails.chequeDestPostalCode?null:'maroon' }}>Cheque Dest Postal Code is: {this.props.paymentDetails.chequeDestPostalCode}</li>
+				<li style={{ color:this.props.paymentDetails.chequeSrcAddress?null:'maroon' }}>Cheque Src Address is: {this.props.paymentDetails.chequeSrcAddress}</li>
+				<li style={{ color:this.props.paymentDetails.chequeSrcSuite?null:'maroon' }}>Cheque Src Suite is: {this.props.paymentDetails.chequeSrcSuite}</li>
+				<li style={{ color:this.props.paymentDetails.chequeSrcCity?null:'maroon' }}>Cheque Src City is: {this.props.paymentDetails.chequeSrcCity}</li>
+				<li style={{ color:this.props.paymentDetails.chequeSrcProvince?null:'maroon' }}>Cheque Src Province is: {this.props.paymentDetails.chequeSrcProvince}</li>
+				<li style={{ color:this.props.paymentDetails.chequeSrcPostalCode?null:'maroon' }}>Cheque Src Postal Code is: {this.props.paymentDetails.chequeSrcPostalCode}</li>
+				<li style={{ color:this.props.paymentDetails.perferredCreditCard?null:'maroon' }}>Perfered Credit Card ID is: {this.props.paymentDetails.perferredCreditCard}</li>
 			</ul>
-			<button onClick={()=>console.log('Ze buttons, zey do nothink!')}>confirm</button>
+			<button onClick={this.submitPayment}>confirm</button>
 			<StepBarBottom/>
 		</div>;
 	}
