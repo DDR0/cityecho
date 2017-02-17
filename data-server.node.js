@@ -926,17 +926,12 @@ let _scraperKey; scrypt.kdf(conf.scraperKey, conf.scrypt.paramsObj).then(k=>_scr
 function create3rdPartyListing(params) {
 	return scrypt.verifyKdf(_scraperKey, params.key)
 	.then(matches=>{
-		if(!matches) { //Vulnerable to timing attacks; but given createListing is public no big deal.
-			log.info({params}, 'unauthed 3rd party listing');
-			throw new Error('unauthorised');
-		}
-		
-		log.info({params}, '3rd party listing raw params');
-		
-		//required parameters
+		if(!matches) { throw new Error('unauthed 3rd party listing'); }
 		checkRequiredParamsExist(params, { '3rd_party_source':true, 'monthly_rent':true });
+		
+		log.info('adding 3rd party listing');
+		
 		params.third_party_source = params['3rd_party_source']; //can't sub in starting with a numeral
-		//checkRequiredParamsExist(params.location, {x:true, y:true});
 		
 		//optional parameters
 		params.address = params.address || null;
