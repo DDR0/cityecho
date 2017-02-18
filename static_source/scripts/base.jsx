@@ -39,6 +39,7 @@ var ce = {
 		// mergeMaps(map 1, map 2) => map 1. Adds all key/value pairs to map 1, in place, and returns map 1.
 		// arrayToMap([map], key) => map. Converts an array of objects to a map of objects. For example, ce.base.arrayToMap([{id:1}, {id:2}], 'id') → { 1:{id:1}, 2:{id:2} }.
 		// sortBy(property string) => sorting function for [].sort
+		// reactifySubstate(reactObj) => obj. //Returns a React state object that "just works", ie, you don't have to have a reference to this.setState. Child objects, but not grandchild objects, "just work" as well.
 	},
 	store: {}, //This has some pretty henious lookup penalties, it seems - use a proper webStorage solution, probably with service workers.
 	socket: window.io?window.io():null,
@@ -48,7 +49,6 @@ var ce = {
 	//Debugging functions should be easily accessible.
 	dump: dump,
 	pdump: pdump,
-	// debugger(x) => x Triggers debugger and returns x.
 };
 
 
@@ -675,5 +675,41 @@ function parseJsonOrElse(json, fallback) {
 		
 	ce.base.sortBy = key => (a,b)=>(a[key]<b[key])*2-1;
 	
-	ce.debugger = x => {debugger; return x;};
+	//Define some getters and setters so we can just use a react state object like a normal object. Works *one* child deep.
+	ce.base.reactifyState = (reactObj) => {
+		var isMap = val => val && typeof val === 'object' && !Array.isArray(val) && !val._isAMomentObject;
+		var writableState = Object.create(null);
+		
+		Object.keys(reactObj.state).forEach(key => {
+			var substateObj = !isMap(reactObj.state[key]) ? null : _reactifySubstate(reactObj, key, reactObj.state[key]);
+			Object.defineProperty(writableState, key, {
+				get: substateObj ? ()=>substateObj : ()=>reactObj.state[key],
+				set: val => {
+					if(substateObj) { 
+						if(!isMap(val)) { throw new TypeError("reactified state subobjects can't be set to non-objects"); }
+						substateObj = _reactifySubstate(reactObj, key, val); 
+					}
+					var newState = {};
+					newState[key] = val;
+					reactObj.setState(newState);
+				},
+			});
+		});
+		return Object.freeze(writableState);
+	};
+	var _reactifySubstate = (reactObj, stateName, substateObj) => {
+		var writableSubstate = {}; //include prototype this time
+		Object.keys(substateObj).forEach(key => {
+			Object.defineProperty(writableSubstate, key, {
+				get: ()=>substateObj[key],
+				set: val => {
+					substateObj[key] = val;
+					var newState = {};
+					newState[stateName] = reactObj.state[stateName];
+					reactObj.setState(newState);
+				},
+			});
+		});
+		return writableSubstate;
+	};
 })();

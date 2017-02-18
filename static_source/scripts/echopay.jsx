@@ -214,9 +214,9 @@ class Steps extends React.Component {
 			//	error: null,
 			//}].sort((a,b) => a.dueOn - b.dueOn),
 		};
+		this.vals = ce.base.reactifyState(this);
 		
 		this.state.newPayment.rent = 1200;
-		//dueOn left at default, last day of month
 		this.state.newPayment.frequency = "monthly";
 		this.state.newPayment.email = "info+test1r@cityecho.ca";
 		this.state.newPayment.name = "Real McCoy";
@@ -232,7 +232,7 @@ class Steps extends React.Component {
 		this.state.newPayment.chequeSrcCity = "Vancouver";
 		this.state.newPayment.chequeSrcProvince = "BCL";
 		this.state.newPayment.chequeSrcPostalCode = "g1k1x5";
-		this.state.newPayment.perferredCreditCard = "yfvyunkox6ot1x9w9e";
+		this.state.newPayment.perferredCreditCard = "tumbpekuuhsze3nxxg";
 		
 		document.addEventListener('ceGeneralUpdate', ()=>this.setState({ loggedIn:ce.auth.loggedIn() }) );
 		document.body.setAttribute('step', getDisplayPage());
@@ -274,17 +274,17 @@ class Steps extends React.Component {
 	})
 	
 	createNewPayment = () => {
-		this.setState({ newPayment:this.makeNewPaymentObject() }); //TODO: Does running setState now overwrite the most recent history here?
+		this.vals.newPayment = this.makeNewPaymentObject(); //TODO: Does running setState now overwrite the most recent history here?
 		this.setPage('pitch');
 	}
 	
 	duplicateLastPayment = () => {
 		var old = this.state.paymentHistory.slice(-1)[0];
-		this.setState({ newPayment:{
+		this.vals.newPayment = {
 			dueOn: old.dueOn,
 			rent: old.rent,
 			card: old.card,
-		} }); //TODO: Does running setState now overwrite the most recent history here?
+		}; //TODO: Does running setState now overwrite the most recent history here?
 		this.setPage('pitch');
 	}
 	
@@ -315,38 +315,30 @@ class Steps extends React.Component {
 		return <div>
 			<Overview //payment history
 				active={pages.overview}
-				paymentHistory={this.state.paymentHistory}
+				paymentHistory={this.vals.paymentHistory}
 				createNewPayment={this.createNewPayment}
 				duplicateLastPayment={this.duplicateLastPayment} 
-				openPayment={console.log.bind(console, 'editing payment')} />
+				openPayment={()=>ce.dump('todo: editing payment')} />
 			<Pitch
 				active={pages.pitch}
-				paymentDetails={this.state.newPayment} 
-				updateField={this.updateField} 
+				paymentDetails={this.vals.newPayment}
 				nextPage={this.setPage.bind(0,'rent-destination')} />
 			<RentDestination
 				active={pages.rentDestination}
-				paymentDetails={this.state.newPayment} 
-				updateField={this.updateField} />
+				paymentDetails={this.vals.newPayment}
+				nextPage={this.setPage.bind(0,'rent-source')} />
 			<RentSource
 				active={pages.rentSource}
-				paymentDetails={this.state.newPayment} 
-				updateField={this.updateField} />
+				paymentDetails={this.vals.newPayment}
+				nextPage={this.setPage.bind(0,'credit-card')} />
 			<CreditCard
 				active={pages.creditCard}
-				paymentDetails={this.state.newPayment} 
-				updateField={this.updateField} 
-				ccInFlight={this.state.ccInFlight}
-				setCCInFlight={e => this.setState({ccInFlight: e})}
-				ccTokenizationErrors={this.state.ccTokenizationErrors}
-				setCCTokenizationErrors={e => this.setState({ccTokenizationErrors: e})}
-				ccTokenSaveErrorMessages={this.state.ccTokenSaveErrorMessages}
-				setCCTokenSaveErrorMessages={e => this.setState({ccTokenSaveErrorMessages: e})}
+				paymentState={this.vals}
 				nextPage={this.setPage.bind(0,'confirmation')} />
 			<Confirmation
 				active={pages.confirmation}
-				paymentDetails={this.state.newPayment} 
-				updateField={this.updateField} />
+				paymentState={this.vals.newPayment}
+				nextPage={this.setPage.bind(0,'thank-you')} />
 			<ThankYou
 				active={pages.thankYou}
 				/>
@@ -409,7 +401,6 @@ class Pitch extends React.Component {
 	static propTypes = {
 		active: React.PropTypes.bool,
 		paymentDetails: React.PropTypes.object.isRequired,
-		updateField: React.PropTypes.func.isRequired,
 		nextPage: React.PropTypes.func.isRequired,
 	}
 	
@@ -418,7 +409,7 @@ class Pitch extends React.Component {
 		this.dueOnPikaday = new Pikaday({ 
 			field: input, 
 			minDate: moment().add(4, 'days'),
-			onSelect: date => this.props.updateField('dueOn', moment(date)),
+			onSelect: date => this.props.paymentDetails.dueOn = moment(date),
 			format: 'YYYY/MM/DD',
 		});
 	}
@@ -431,7 +422,7 @@ class Pitch extends React.Component {
 					<label><h3>rent</h3></label>
 					<span><MonetaryInput 
 						rent={this.props.paymentDetails.rent||''} 
-						update={this.props.updateField.bind(0,'rent')} 
+						update={event => this.props.paymentDetails.rent = +event.target.value} 
 						placeholder="enter your monthly rent here"
 					/></span>{/*Gotta have spans here, because they're the table cell which the content is vertically centered in. No span, no center.*/}
 					<span><h3>/month</h3></span>
@@ -442,7 +433,7 @@ class Pitch extends React.Component {
 						name="due-date" 
 						placeholder={moment().add(4, 'days').endOf('month').format('YYYY/MM/DD') /*We require four days of lead time to get the cheques in the mail, so prompt ahead.*/}
 						value={this.props.paymentDetails.dueOn ? this.props.paymentDetails.dueOn.format('YYYY/MM/DD') : ''} 
-						onChange={event => this.props.updateField('dueOn', event.target.value ? new Date(event.target.value) : null)}
+						onChange={event => this.props.paymentDetails.dueOn = event.target.value ? new Date(event.target.value) : null}
 						ref={this.bindDueOnPikaday}
 					/></span>
 					<span></span>
@@ -457,7 +448,7 @@ class Pitch extends React.Component {
 									name="frequency" 
 									value="monthly"
 									checked={this.props.paymentDetails.frequency === 'monthly'} 
-									onChange={this.props.updateField.bind(0,'frequency')} />
+									onChange={event => this.props.paymentDetails.frequency = event.target.value} />
 								<span>monthly</span>
 							</label>
 							<label className="button">
@@ -466,7 +457,7 @@ class Pitch extends React.Component {
 									name="frequency" 
 									value="once"
 									checked={this.props.paymentDetails.frequency === 'once'} 
-									onChange={this.props.updateField.bind(0,'frequency')} />
+									onChange={event => this.props.paymentDetails.frequency = event.target.value} />
 								<span>just once</span>
 							</label>
 						</div>
@@ -479,7 +470,7 @@ class Pitch extends React.Component {
 						name="tenant-email" 
 						placeholder="enter your email address" 
 						value={this.props.paymentDetails.email||''} 
-						onChange={this.props.updateField.bind(0,'email')}
+						onChange={event => this.props.paymentDetails.email = event.target.value}
 					/></span>
 					<span></span>
 				</div>
@@ -511,7 +502,6 @@ class RentDestination extends React.Component {
 	static propTypes = {
 		active: React.PropTypes.bool,
 		paymentDetails: React.PropTypes.object.isRequired,
-		updateField: React.PropTypes.func.isRequired,
 	}
 	
 	render() {
@@ -524,38 +514,37 @@ class RentDestination extends React.Component {
 					<div>who do you pay your rent to?</div>
 					<input 
 						placeholder="landlord's name"
-						value={this.props.paymentDetails.landlordName||''} 
-						onChange={this.props.updateField.bind(0,'landlordName')} />
-					<input 
+						value={this.props.paymentDetails.landlordName||''}
+						onChange={event => this.props.paymentDetails.landlordName = event.target.value} />					<input 
 						placeholder="landlord's email"
-						value={this.props.paymentDetails.landlordEmail||''} 
-						onChange={this.props.updateField.bind(0,'landlordEmail')} />
+						value={this.props.paymentDetails.landlordEmail||''}
+						onChange={event => this.props.paymentDetails.landlordEmail = event.target.value} />
 				</div>
 				<div>
 					<div>where should we mail your rent to?</div>
 					<span>
 						<input 
 							placeholder="address"
-							value={this.props.paymentDetails.chequeDestAddress||''} 
-							onChange={this.props.updateField.bind(0,'chequeDestAddress')} />
+							value={this.props.paymentDetails.chequeDestAddress||''}
+						onChange={event => this.props.paymentDetails.chequeDestAddress = event.target.value} />
 						<input 
 							placeholder="suite #"
-							value={this.props.paymentDetails.chequeDestSuite||''} 
-							onChange={this.props.updateField.bind(0,'chequeDestSuite')} />
+							value={this.props.paymentDetails.chequeDestSuite||''}
+						onChange={event => this.props.paymentDetails.chequeDestSuite = event.target.value} />
 					</span>
 					<input 
 						placeholder="city"
-						value={this.props.paymentDetails.chequeDestCity||''} 
-						onChange={this.props.updateField.bind(0,'chequeDestCity')} />
+						value={this.props.paymentDetails.chequeDestCity||''}
+						onChange={event => this.props.paymentDetails.chequeDestCity = event.target.value} />
 					<span>
 						<input 
 							placeholder="province"
-							value={this.props.paymentDetails.chequeDestProvince||''} 
-							onChange={this.props.updateField.bind(0,'chequeDestProvince')} />
+							value={this.props.paymentDetails.chequeDestProvince||''}
+						onChange={event => this.props.paymentDetails.chequeDestProvince = event.target.value} />
 						<input 
 							placeholder="postal code"
-							value={this.props.paymentDetails.chequeDestPostalCode||''} 
-							onChange={capitalizePostalCode.bind(0,this.props.updateField.bind(0,'chequeDestPostalCode'))} />{/*This always sets the cursor to the end, because React is glitchy.*/}
+							value={this.props.paymentDetails.chequeDestPostalCode||''}
+						onChange={event => this.props.paymentDetails.chequeDestPostalCode = event.target.value} />
 					</span>
 				</div>
 			</div>
@@ -576,7 +565,6 @@ class RentSource extends React.Component {
 	static propTypes = {
 		active: React.PropTypes.bool,
 		paymentDetails: React.PropTypes.object.isRequired,
-		updateField: React.PropTypes.func.isRequired,
 	}
 	
 	render() {
@@ -588,7 +576,7 @@ class RentSource extends React.Component {
 					<div>what's your name?</div>
 					<input
 						value={this.props.paymentDetails.name||''} 
-						onChange={this.props.updateField.bind(0,'name')} />
+						onChange={event => this.props.paymentDetails.name = event.target.value} />
 				</div>
 				<div>
 					<div>where are you renting?</div>
@@ -596,25 +584,25 @@ class RentSource extends React.Component {
 						<input 
 							placeholder="address" 
 							value={this.props.paymentDetails.chequeSrcAddress||''} 
-							onChange={this.props.updateField.bind(0,'chequeSrcAddress')} />
+						onChange={event => this.props.paymentDetails.chequeSrcAddress = event.target.value} />
 						<input 
 							placeholder="suite #" 
 							value={this.props.paymentDetails.chequeSrcSuite||''} 
-							onChange={this.props.updateField.bind(0,'chequeSrcSuite')} />
+						onChange={event => this.props.paymentDetails.chequeSrcSuite = event.target.value} />
 					</span>
 					<input 
 						placeholder="city" 
 						value={this.props.paymentDetails.chequeSrcCity||''} 
-							onChange={this.props.updateField.bind(0,'chequeSrcCity')} />
+						onChange={event => this.props.paymentDetails.chequeSrcCity = event.target.value} />
 					<span>
 						<input 
 							placeholder="province" 
 							value={this.props.paymentDetails.chequeSrcProvince||''} 
-							onChange={this.props.updateField.bind(0,'chequeSrcProvince')} />
+							onChange={event => this.props.paymentDetails.chequeSrcProvince = event.target.value} />
 						<input 
 							placeholder="postal code" 
 							value={this.props.paymentDetails.chequeSrcPostalCode||''} 
-							onChange={capitalizePostalCode.bind(0,this.props.updateField.bind(0,'chequeSrcPostalCode'))} />
+							onChange={event => this.props.paymentDetails.chequeSrcPostalCode = event.target.value} />
 					</span>
 				</div>
 			</div>
@@ -628,15 +616,13 @@ class RentSource extends React.Component {
 class CreditCard extends React.Component {
 	static propTypes = {
 		active: React.PropTypes.bool,
-		paymentDetails: React.PropTypes.object.isRequired,
-		updateField: React.PropTypes.func.isRequired,
+		paymentState: React.PropTypes.shape({
+			newPayment: React.PropTypes.object.isRequired,
+			ccInFlight: React.PropTypes.string.isRequired,
+			ccTokenizationErrors: React.PropTypes.arrayOf(React.PropTypes.string),
+			ccTokenSaveErrorMessages: React.PropTypes.object,
+		}).isRequired,
 		nextPage: React.PropTypes.func.isRequired,
-		ccInFlight: React.PropTypes.string.isRequired,
-		setCCInFlight: React.PropTypes.func.isRequired,
-		ccTokenizationErrors: React.PropTypes.arrayOf(React.PropTypes.string),
-		setCCTokenizationErrors: React.PropTypes.func.isRequired,
-		ccTokenSaveErrorMessages: React.PropTypes.object,
-		setCCTokenSaveErrorMessages: React.PropTypes.func.isRequired,
 	}
 	
 	_monerisWindow = null
@@ -650,7 +636,7 @@ class CreditCard extends React.Component {
 	onNextPage = () => {
 		this.props.nextPage();
 		this._monerisWindow.postMessage('','https://esqa.moneris.com/HPPtoken/index.php'); //dev/prod: Change link according to table in https://developer.moneris.com/Documentation/NA/E-Commerce%20Solutions/Hosted%20Solutions/Hosted%20Tokenization#temptoken
-		this.props.setCCInFlight('moneris');
+		this.props.paymentState.ccInFlight = 'moneris';
 	}
 	
 	//Handle the callback containing the moneris token, or the error message.
@@ -660,44 +646,43 @@ class CreditCard extends React.Component {
 			return;
 		}
 		
-		this.props.setCCInFlight('no');
+		this.props.paymentState.ccInFlight = 'no';
 		var responseData = JSON.parse(e.data);
 		
-		this.props.setCCTokenizationErrors(
-			responseData.responseCode.filter(c=>c!=='001').sort() );
+		this.props.paymentState.ccTokenizationErrors = 
+			responseData.responseCode.filter(c=>c!=='001').sort();
 		
 		const _this = this;
-		//document.getElementById("moneris-response").innerHTML = e.origin + " SENT " + " - " + responseData.responseCode + "-" + responseData.dataKey + "-" + responseData.errorMessage;
-		if(this.props.ccTokenizationErrors && this.props.ccTokenizationErrors.length === 0) {
-			_this.props.setCCInFlight('cityecho');
+		if(this.props.paymentState.ccTokenizationErrors && this.props.paymentState.ccTokenizationErrors.length === 0) {
+			_this.props.paymentState.ccInFlight = 'cityecho';
 			ce.base.getJsonPromise('POST', '/api/0.1/savePaymentToken?temporaryToken='+responseData.dataKey+'&email='+encodeURIComponent(this.props.paymentDetails.email||''))
 			.catch(function(err) {
-				_this.props.setCCInFlight('no');
+				_this.props.paymentState.ccInFlight = 'no';
 				
 				if(err.status === 400) {
-					_this.props.setCCTokenSaveErrorMessages({
+					_this.props.paymentState.ccTokenSaveErrorMessages = {
 						cityecho: [],
 						moneris: err.obj.messages,
 						bank: err.obj.additionalMessages,
-					});
+					};
 				} else {
-					_this.props.setCCTokenSaveErrorMessages({
+					_this.props.paymentState.ccTokenSaveErrorMessages = {
 						cityecho: [err.message],
 						moneris: [],
 						bank: [],
-					});
+					};
 				}
 				
 				throw err;
 			})
 			.then(function(resp) {
-				_this.props.setCCInFlight('no');
+				_this.props.paymentState.ccInFlight = 'no';
 				
-				_this.props.setCCTokenSaveErrorMessages({
+				_this.props.paymentState.ccTokenSaveErrorMessages = {
 					cityecho: [],
 					moneris: [],
 					bank: [],
-				});
+				};
 				
 				console.log('registered credit card', resp.preferred_payment_method_id);
 				_this.props.updateField('perferredCreditCard', resp.preferred_payment_method_id);
@@ -729,26 +714,26 @@ class CreditCard extends React.Component {
 					"css_textbox_exp=width:70px;",
 					"css_textbox_cvd=width:70px;",
 				].join('&')} />
-			{this.props.ccTokenizationErrors && this.props.ccTokenizationErrors.length ?
+			{this.props.paymentState.ccTokenizationErrors && this.props.paymentState.ccTokenizationErrors.length ?
 				<div id="moneris-response">
-					<h3>{this.props.ccTokenizationErrors.length === 1 
+					<h3>{this.props.paymentState.ccTokenizationErrors.length === 1 
 							? "There is an error with your credit card."
 							: "There are some errors with your credit card."
 					}</h3>
-					<ul>{this.props.ccTokenizationErrors
+					<ul>{this.props.paymentState.ccTokenizationErrors
 						.map(num => <li key={num}>{monerisCardProcessingResponseCodes[num]}</li>)
 					}</ul>
 				</div>
-			: this.props.ccTokenSaveErrorMessages.cityecho && this.props.ccTokenSaveErrorMessages.cityecho.length || this.props.ccTokenSaveErrorMessages.moneris && this.props.ccTokenSaveErrorMessages.moneris.length || this.props.ccTokenSaveErrorMessages.bank && this.props.ccTokenSaveErrorMessages.bank.length ?
+			: this.props.paymentState.ccTokenSaveErrorMessages.cityecho && this.props.paymentState.ccTokenSaveErrorMessages.cityecho.length || this.props.paymentState.ccTokenSaveErrorMessages.moneris && this.props.paymentState.ccTokenSaveErrorMessages.moneris.length || this.props.paymentState.ccTokenSaveErrorMessages.bank && this.props.paymentState.ccTokenSaveErrorMessages.bank.length ?
 				<div id="moneris-response">
 					<h3>There was an error processing your credit card."</h3>
 					<span>Your credit card appears valid, but something went wrong when we tried to process it. As follows:</span>
 					<ul>
-						{this.props.ccTokenSaveErrorMessages.cityecho.length 
-							&& <li>Cityecho reported: {this.props.ccTokenSaveErrorMessages.cityecho.join(', ')}</li>}
-						{this.props.ccTokenSaveErrorMessages.moneris.length 
-							&& <li>The credit card people reported: {this.props.ccTokenSaveErrorMessages.moneris.join(', ')}</li>}
-						{this.props.ccTokenSaveErrorMessages.bank.length 
+						{this.props.paymentState.ccTokenSaveErrorMessages.cityecho.length 
+							&& <li>Cityecho reported: {this.props.paymentState.ccTokenSaveErrorMessages.cityecho.join(', ')}</li>}
+						{this.props.paymentState.ccTokenSaveErrorMessages.moneris.length 
+							&& <li>The credit card people reported: {this.props.paymentState.ccTokenSaveErrorMessages.moneris.join(', ')}</li>}
+						{this.props.paymentState.ccTokenSaveErrorMessages.bank.length 
 							&& <li>The bank reported: {this.state.tokenSaveErrorMessages.bank.join(', ')}</li>}
 					</ul>
 				</div>
@@ -773,36 +758,35 @@ class Confirmation extends React.Component {
 	
 	static propTypes = {
 		active: React.PropTypes.bool,
-		paymentDetails: React.PropTypes.object.isRequired,
-		updateField: React.PropTypes.func.isRequired,
+		paymentState: React.PropTypes.object.isRequired,
 	}
 	
 	submitPayment = () => {
-		ce.base.getJsonPromise('POST', '/api/0.1/addEchopayPayment');
+		ce.base.getJsonPromise('POST', '/api/0.1/addEchopayPayment', this.props.paymentState);
 	}
 	
 	render() {
 		return <div className={'step-pane'+(this.props.active?' active':'')}>
 			<StepBarTop/>
 			<ul>
-				<li style={{ color:this.props.paymentDetails.rent?null:'maroon' }}>Rent is: {this.props.paymentDetails.rent}</li>
-				<li style={{ color:this.props.paymentDetails.dueOn?null:'maroon' }}>Due On is: {this.props.paymentDetails.dueOn.toString()}</li>
-				<li style={{ color:this.props.paymentDetails.frequency?null:'maroon' }}>Frequency is: {this.props.paymentDetails.frequency}</li>
-				<li style={{ color:this.props.paymentDetails.email?null:'maroon' }}>Email is: {this.props.paymentDetails.email}</li>
-				<li style={{ color:this.props.paymentDetails.name?null:'maroon' }}>Name is: {this.props.paymentDetails.name}</li>
-				<li style={{ color:this.props.paymentDetails.landlordName?null:'maroon' }}>Landlord Name is: {this.props.paymentDetails.landlordName}</li>
-				<li style={{ color:this.props.paymentDetails.landlordEmail?null:'maroon' }}>Landlord Email is: {this.props.paymentDetails.landlordEmail}</li>
-				<li style={{ color:this.props.paymentDetails.chequeDestAddress?null:'maroon' }}>Cheque Dest Address is: {this.props.paymentDetails.chequeDestAddress}</li>
-				<li style={{ color:this.props.paymentDetails.chequeDestSuite?null:'maroon' }}>Cheque Dest Suite is: {this.props.paymentDetails.chequeDestSuite}</li>
-				<li style={{ color:this.props.paymentDetails.chequeDestCity?null:'maroon' }}>Cheque Dest City is: {this.props.paymentDetails.chequeDestCity}</li>
-				<li style={{ color:this.props.paymentDetails.chequeDestProvince?null:'maroon' }}>Cheque Dest Province is: {this.props.paymentDetails.chequeDestProvince}</li>
-				<li style={{ color:this.props.paymentDetails.chequeDestPostalCode?null:'maroon' }}>Cheque Dest Postal Code is: {this.props.paymentDetails.chequeDestPostalCode}</li>
-				<li style={{ color:this.props.paymentDetails.chequeSrcAddress?null:'maroon' }}>Cheque Src Address is: {this.props.paymentDetails.chequeSrcAddress}</li>
-				<li style={{ color:this.props.paymentDetails.chequeSrcSuite?null:'maroon' }}>Cheque Src Suite is: {this.props.paymentDetails.chequeSrcSuite}</li>
-				<li style={{ color:this.props.paymentDetails.chequeSrcCity?null:'maroon' }}>Cheque Src City is: {this.props.paymentDetails.chequeSrcCity}</li>
-				<li style={{ color:this.props.paymentDetails.chequeSrcProvince?null:'maroon' }}>Cheque Src Province is: {this.props.paymentDetails.chequeSrcProvince}</li>
-				<li style={{ color:this.props.paymentDetails.chequeSrcPostalCode?null:'maroon' }}>Cheque Src Postal Code is: {this.props.paymentDetails.chequeSrcPostalCode}</li>
-				<li style={{ color:this.props.paymentDetails.perferredCreditCard?null:'maroon' }}>Perfered Credit Card ID is: {this.props.paymentDetails.perferredCreditCard}</li>
+				<li style={{ color:this.props.paymentState.rent?null:'maroon' }}>Rent is: {this.props.paymentState.rent}</li>
+				<li style={{ color:this.props.paymentState.dueOn?null:'maroon' }}>Due On is: {this.props.paymentState.dueOn.toString()}</li>
+				<li style={{ color:this.props.paymentState.frequency?null:'maroon' }}>Frequency is: {this.props.paymentState.frequency}</li>
+				<li style={{ color:this.props.paymentState.email?null:'maroon' }}>Email is: {this.props.paymentState.email}</li>
+				<li style={{ color:this.props.paymentState.name?null:'maroon' }}>Name is: {this.props.paymentState.name}</li>
+				<li style={{ color:this.props.paymentState.landlordName?null:'maroon' }}>Landlord Name is: {this.props.paymentState.landlordName}</li>
+				<li style={{ color:this.props.paymentState.landlordEmail?null:'maroon' }}>Landlord Email is: {this.props.paymentState.landlordEmail}</li>
+				<li style={{ color:this.props.paymentState.chequeDestAddress?null:'maroon' }}>Cheque Dest Address is: {this.props.paymentState.chequeDestAddress}</li>
+				<li style={{ color:this.props.paymentState.chequeDestSuite?null:'maroon' }}>Cheque Dest Suite is: {this.props.paymentState.chequeDestSuite}</li>
+				<li style={{ color:this.props.paymentState.chequeDestCity?null:'maroon' }}>Cheque Dest City is: {this.props.paymentState.chequeDestCity}</li>
+				<li style={{ color:this.props.paymentState.chequeDestProvince?null:'maroon' }}>Cheque Dest Province is: {this.props.paymentState.chequeDestProvince}</li>
+				<li style={{ color:this.props.paymentState.chequeDestPostalCode?null:'maroon' }}>Cheque Dest Postal Code is: {this.props.paymentState.chequeDestPostalCode}</li>
+				<li style={{ color:this.props.paymentState.chequeSrcAddress?null:'maroon' }}>Cheque Src Address is: {this.props.paymentState.chequeSrcAddress}</li>
+				<li style={{ color:this.props.paymentState.chequeSrcSuite?null:'maroon' }}>Cheque Src Suite is: {this.props.paymentState.chequeSrcSuite}</li>
+				<li style={{ color:this.props.paymentState.chequeSrcCity?null:'maroon' }}>Cheque Src City is: {this.props.paymentState.chequeSrcCity}</li>
+				<li style={{ color:this.props.paymentState.chequeSrcProvince?null:'maroon' }}>Cheque Src Province is: {this.props.paymentState.chequeSrcProvince}</li>
+				<li style={{ color:this.props.paymentState.chequeSrcPostalCode?null:'maroon' }}>Cheque Src Postal Code is: {this.props.paymentState.chequeSrcPostalCode}</li>
+				<li style={{ color:this.props.paymentState.perferredCreditCard?null:'maroon' }}>Perfered Credit Card ID is: {this.props.paymentState.perferredCreditCard}</li>
 			</ul>
 			<button onClick={this.submitPayment}>confirm</button>
 			<StepBarBottom/>
