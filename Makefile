@@ -24,11 +24,11 @@ LESS_SRC = $(filter-out $(INTERNAL_LESS),$(ALL_LESS))
 CSS_DEST = $(patsubst static_source/%.less,static/%.css,$(LESS_SRC))
 #Can't get --clean-css="--advanced--rounding-precision -1" working, less can't find the plugin.
 static/styles/%.css: static_source/styles/%.less static_source/styles/_*.less
-	@rm -f $@ #Work around Nginx not seeing file modifications on VirtualBox.
+	@#rm -f $@ #Work around Nginx not seeing file modifications on VirtualBox.
 	lessc ${LESSC_OPTS} $< $@
 	chmod o=+r $@ #2017-02-09 DDR: Fix yui-reset.less always compiling to be non-world-readable.
-	@-curl --max-time 1 -X POST 127.000.000.001:8003/api/0.1/shouldReload >>/dev/null 2>&1 || true #trigger local watcher
-	@-curl --max-time 1 -X POST 192.168.056.101:8003/api/0.1/shouldReload >>/dev/null 2>&1 || true #trigger vm watcher, if it's on :101.
+	-curl --max-time 1 -X POST 127.000.000.001:8003/api/0.1/shouldReload >>/dev/null 2>&1 || true #trigger local watcher
+	-curl --max-time 1 -X POST 192.168.056.101:8003/api/0.1/shouldReload >>/dev/null 2>&1 || true #trigger vm watcher, if it's on :101.
 css: $(CSS_DEST)
 
 ALL_HTML = $(wildcard static_source/*.html)
@@ -36,17 +36,17 @@ INTERNAL_HTML = $(wildcard static_source/_*.html)
 HTML_SRC = $(filter-out $(INTERNAL_HTML),$(ALL_HTML))
 HTML_DEST = $(patsubst static_source/%,static/%,$(HTML_SRC))
 static/%.html: static_source/%.html static_source/_*.html
-	@rm -f $@
+	@#rm -f $@
 	cat $< | node compile_html.node.js $(RELEASE) > $@
-	@-curl --max-time 1 -X POST 127.000.000.001:8003/api/0.1/shouldReload >>/dev/null 2>&1 || true
-	@-curl --max-time 1 -X POST 192.168.056.101:8003/api/0.1/shouldReload >>/dev/null 2>&1 || true
+	-curl --max-time 1 -X POST 127.000.000.001:8003/api/0.1/shouldReload >>/dev/null 2>&1 || true
+	-curl --max-time 1 -X POST 192.168.056.101:8003/api/0.1/shouldReload >>/dev/null 2>&1 || true
 html: $(HTML_DEST)
 
 ALL_JS = $(shell find static_source/scripts/*.js static_source/scripts/**/*.js)
 JS_DEST = $(patsubst static_source/%,static/%,$(ALL_JS))
 static/scripts/%.js: static_source/scripts/%.js
 	@mkdir -p $(@D)
-	@rm -f $@
+	@#rm -f $@
 ifneq ($(RELEASE), no)
 	@#Babel doesn't seem to be able to produce an absolute source map url. So, search and replace it is.
 	babel $< --out-file $@ ${BABEL_OPTS}
@@ -55,19 +55,19 @@ else
 	@#cp is ~75x faster than babel.
 	cp $< $@
 endif
-	@-curl --max-time 1 -X POST 127.000.000.001:8003/api/0.1/shouldReload >>/dev/null 2>&1 || true
-	@-curl --max-time 1 -X POST 192.168.056.101:8003/api/0.1/shouldReload >>/dev/null 2>&1 || true
+	-curl --max-time 1 -X POST 127.000.000.001:8003/api/0.1/shouldReload >>/dev/null 2>&1 || true
+	-curl --max-time 1 -X POST 192.168.056.101:8003/api/0.1/shouldReload >>/dev/null 2>&1 || true
 
 #Compile jsx for React.
 ALL_JSX = $(shell find static_source/scripts/*.jsx)
 JSX_DEST = $(patsubst static_source/%.jsx,static/%.js,$(ALL_JSX))
 static/scripts/%.js: static_source/scripts/%.jsx
 	@mkdir -p $(@D)
-	@rm -f $@
+	@#rm -f $@
 	babel $< --out-file $@ --presets react ${BABEL_OPTS}
 	perl -pi.bak -e 's|\Q../../\E|file://$(PWD)/|g' $@.map && rm $@.map.bak
-	@-curl --max-time 1 -X POST 127.000.000.001:8003/api/0.1/shouldReload >>/dev/null 2>&1 || true
-	@-curl --max-time 1 -X POST 192.168.056.101:8003/api/0.1/shouldReload >>/dev/null 2>&1 || true
+	-curl --max-time 1 -X POST 127.000.000.001:8003/api/0.1/shouldReload >>/dev/null 2>&1 || true
+	-curl --max-time 1 -X POST 192.168.056.101:8003/api/0.1/shouldReload >>/dev/null 2>&1 || true
 js: $(JS_DEST) $(JSX_DEST)
 
 #$(info ${CSS_DEST} ${HTML_DEST} ${JS_DEST})	
