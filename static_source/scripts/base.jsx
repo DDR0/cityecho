@@ -701,6 +701,7 @@ function parseJsonOrElse(json, fallback) {
 		var writableSubstate = {}; //include prototype this time
 		Object.keys(substateObj).forEach(key => {
 			Object.defineProperty(writableSubstate, key, {
+				enumerable: true,
 				get: ()=>substateObj[key],
 				set: val => {
 					substateObj[key] = val;

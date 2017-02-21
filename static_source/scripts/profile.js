@@ -203,3 +203,10 @@ function updatePersonalDisplay() {
 	initializeTextareaHeightEvents(rentalPane);
 	initializeSaveEvents(rentalPane);
 }
+
+document.querySelector('#verifyEmailButton').addEventListener('click', function() {
+	getJsonPromise('get', '/api/0.1/verifyEmail')
+	.then(function() { 
+		document.querySelector('#sentEmailMessage').innerHTML = 'Verification email sent…'; 
+	});
+});

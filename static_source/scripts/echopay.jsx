@@ -232,7 +232,7 @@ class Steps extends React.Component {
 		this.state.newPayment.chequeSrcCity = "Vancouver";
 		this.state.newPayment.chequeSrcProvince = "BCL";
 		this.state.newPayment.chequeSrcPostalCode = "g1k1x5";
-		this.state.newPayment.perferredCreditCard = "tumbpekuuhsze3nxxg";
+		this.state.newPayment.preferredPaymentMethodId = "tumbpekuuhsze3nxxg";
 		
 		document.addEventListener('ceGeneralUpdate', ()=>this.setState({ loggedIn:ce.auth.loggedIn() }) );
 		document.body.setAttribute('step', getDisplayPage());
@@ -270,7 +270,7 @@ class Steps extends React.Component {
 		chequeSrcCity: null,
 		chequeSrcProvince: null,
 		chequeSrcPostalCode: null,
-		perferredCreditCard: null,
+		preferredPaymentMethodId: null,
 	})
 	
 	createNewPayment = () => {
@@ -340,8 +340,7 @@ class Steps extends React.Component {
 				paymentState={this.vals.newPayment}
 				nextPage={this.setPage.bind(0,'thank-you')} />
 			<ThankYou
-				active={pages.thankYou}
-				/>
+				active={pages.thankYou} />
 			<ErrorPane
 				active={pages.errorPane}
 				goToEdit={this.setPage.bind(0,'pitch')} 
@@ -685,7 +684,7 @@ class CreditCard extends React.Component {
 				};
 				
 				console.log('registered credit card', resp.preferred_payment_method_id);
-				_this.props.updateField('perferredCreditCard', resp.preferred_payment_method_id);
+				_this.props.updateField('preferredPaymentMethodId', resp.preferred_payment_method_id);
 			});
 		}
 	}
@@ -786,7 +785,7 @@ class Confirmation extends React.Component {
 				<li style={{ color:this.props.paymentState.chequeSrcCity?null:'maroon' }}>Cheque Src City is: {this.props.paymentState.chequeSrcCity}</li>
 				<li style={{ color:this.props.paymentState.chequeSrcProvince?null:'maroon' }}>Cheque Src Province is: {this.props.paymentState.chequeSrcProvince}</li>
 				<li style={{ color:this.props.paymentState.chequeSrcPostalCode?null:'maroon' }}>Cheque Src Postal Code is: {this.props.paymentState.chequeSrcPostalCode}</li>
-				<li style={{ color:this.props.paymentState.perferredCreditCard?null:'maroon' }}>Perfered Credit Card ID is: {this.props.paymentState.perferredCreditCard}</li>
+				<li style={{ color:this.props.paymentState.preferredPaymentMethodId?null:'maroon' }}>Prefered Payment Method ID is: {this.props.paymentState.preferredPaymentMethodId}</li>
 			</ul>
 			<button onClick={this.submitPayment}>confirm</button>
 			<StepBarBottom/>

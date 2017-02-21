@@ -31,8 +31,8 @@ DOMContentLoadedPromise.then(function() {
 			if(c) { data.address = c; }
 			
 			data.location = {
-				x: placeAddress.geometry.location.lat(), 
-				y: placeAddress.geometry.location.lng(),
+				x: placeAddress.geometry.location.lng(),
+				y: placeAddress.geometry.location.lat(), 
 			};
 			
 			c = (getPlaceComponent(placeAddress, 'administrative_area_level_1')||{}).short_name;

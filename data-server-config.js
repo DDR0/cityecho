@@ -52,6 +52,21 @@ conf.bluebird = developmentMode ? {
 	//bluebird defaults are fine in production
 };
 
+
+
+//Taken from https://github.com/mysqljs/mysql#custom-format - gives us ":word"-style replacement in queries, as was in mysql2 0.12. Modified to throw errors if it can't do the :word replacement.
+function dbFormatQuery(query, values) {
+	if (!values) return query;
+	return query.replace(/\:(\w+)/g, function(_, key) {
+		if (values.hasOwnProperty(key)) {
+			return this.escape(values[key]);
+		} else {
+			console.error(`missing key ${key} for query:\n${query}`);
+			throw new Error('missingKey');
+		}
+	}.bind(this));
+}
+
 conf.db = {
 	logQueries: false,
 	localInstance: developmentMode,
@@ -61,12 +76,12 @@ conf.db = {
 		password: 'cKGOaaDh69uYURp4aYsmNDbpcbxVgl',
 		charset: 'utf8mb4_unicode_ci',  //my.cnf doesn't seem to affect this on Ubuntu.
 	},
-	localReader: { 
+	localReader: {
 		user:'ce-api-reader', 
 		password: 'uOk7RHfYzonYnf1tuENuXKgajzJieX',
 		charset: 'utf8mb4_unicode_ci', 
 	},
-	localWriter: { 
+	localWriter: {
 		user:'ce-api-writer', 
 		password: 'hiKB-vx2SDAuN7K--s_Sl6P4QW5m7A',
 		charset: 'utf8mb4_unicode_ci', 
@@ -76,7 +91,21 @@ conf.db = {
 		password: 'JwsvITBoH3JClaILDlzIomw8MqhfSE',
 		host: 'cityecho2.cxv7uvqo0pde.us-west-2.rds.amazonaws.com',
 		charset: 'utf8mb4_unicode_ci', 
-	}
+	},
+	credentials: developmentMode ? {
+		database: 'CityEcho',
+		user:'ce-api-writer', 
+		password: 'hiKB-vx2SDAuN7K--s_Sl6P4QW5m7A',
+		charset: 'utf8mb4_unicode_ci', 
+		queryFormat: dbFormatQuery,
+	} : {
+		database: 'CityEcho',
+		user: 'super',
+		password: 'JwsvITBoH3JClaILDlzIomw8MqhfSE',
+		host: 'cityecho2.cxv7uvqo0pde.us-west-2.rds.amazonaws.com',
+		charset: 'utf8mb4_unicode_ci', 
+		queryFormat: dbFormatQuery,
+	},
 };
 
 conf.jwtSecret = '6T;57U3Q4EOhLr#+:W)0oQX|SSK_N]';

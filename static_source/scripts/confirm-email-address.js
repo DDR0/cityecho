@@ -10,7 +10,14 @@ DOMContentLoadedPromise.then(function() {
 		output.innerHTML = 'Sorry, something\'s wrong - there is nothing to confirm here. If this problem keeps happening, please email us at <a href="mailto:info@cityecho.ca">info@cityecho.ca</a>.';
 		throw new Error('missing callback param');
 	}
-	if(!/^[A-Za-z]+?$/.test(callback)) {
+	if(!(1+[
+		'verifyEmail',
+		'verifyRentopediaSubscription',
+		'verifyRentopediaSubscriptionAndCreateAccount',
+		'verifyNewsletterSubscription',
+		'verifyNewsletterSubscriptionAndCreateAccount',
+		'verifyEchopayPayment',
+	].indexOf(callback))) {
 		output.innerHTML = 'Someone has tampered with this verification link and broke it. If this keeps happening, please email us at <a href="mailto:info@cityecho.ca">info@cityecho.ca</a>.';
 		throw new Error('invalid callback param \''+callback+'\'');
 	}

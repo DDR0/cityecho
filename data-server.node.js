@@ -9,8 +9,9 @@ const url = require('url');
 const http = require('http');
 const srv = http.createServer(respondToHttpRequest);
 const io = require('socket.io')(srv);
-const sql = require('mysql2');
 const Promise = require('bluebird'); Promise.config(conf.bluebird);
+const sql = require('mysql2');
+const sqlPool = require('mysql2/promise').createPool(conf.db.credentials);
 const jwt = require('jsonwebtoken'); //Use signedToken.encode/decode instead of jwt directly. They have some additional asserts which make it harder to mess up auth.
 const scrypt = require('scrypt');
 const fs = require('fs');
@@ -229,9 +230,22 @@ const pswEndTransaction = val=>pswFunc('commit').then(()=>val);
 const pswRollbackTransaction = pswFunc.bind(0,'rollback');
 */
 
-const ensureRowsAffected = r=>{
-	if(!r.affectedRows) { throw new Error('database error'); }
+const ensureRowsAffected = r => {
+	if(!r.affectedRows && !(r[0]||{}).affectedRows) { throw new Error('database error'); }
 	return {}; //Return, successfully. An empty object is our API's 'all ok' response, because we can extend the object later if we need to.
+};
+
+const query = (query, params) => {
+	conf.db.logQueries && log.info({query, params, type:'sql2/promise'}, `sql query`);
+	
+	return Promise.resolve().then(()=>
+		sqlPool.getConnection()
+		.then(conn => {
+			const res = conn.query(query, params||[]);
+			conn.release();
+			return res;
+		})
+	);
 };
 
 
@@ -250,10 +264,22 @@ const signedToken = {
 		{ algorithm: 'HS256', expiresIn: '2 hours' },
 		resolve
 	)),
+	encodeMediumTerm: data => new Promise(resolve=>jwt.sign(
+		data,
+		conf.jwtSecret, 
+		{ algorithm: 'HS256', expiresIn: '4 days' }, //Leave enough time from Friday for Monday to roll around.
+		resolve
+	)),
+	encodeLongTerm: data => new Promise(resolve=>jwt.sign(
+		data,
+		conf.jwtSecret, 
+		{ algorithm: 'HS256' },
+		resolve
+	)),
 	login: data => new Promise(resolve=>jwt.sign( //Provide some asserts for id/role, since they're rather important.
 		{ id: assertTruthy(data.id), role: assertTruthy(data.role) }, //Role can probably be one of 'user' or 'admin', with a few categories perhaps denoting whether the user has a verified email or something.
 		conf.jwtSecret, 
-		{ algorithm: 'HS256', expiresIn: '48 hours' }, //Expire in two days. If this gets left somewhere unintentional, it won't remain volatile forever.
+		{ algorithm: 'HS256', expiresIn: '48 hours' }, //If this gets left somewhere unintentional, it won't remain volatile forever.
 		resolve
 	)),
 	
@@ -392,7 +418,7 @@ function respondToHttpRequest(req, res) {
 			if(data._authTokenCookie !== undefined) {
 				res.writeHead(200, { 
 					'Content-Type': 'application/json', 
-					'Set-Cookie': `authToken=${data._authTokenCookie}; path=/; expires=Sat, 01-Jan-2100 00:00:00 PST; ${conf.developmentMode?'':'secure;'} HttpOnly;`, //No 'secure' during development as it prevents the cookie from getting sent to http://localhost….
+					'Set-Cookie': `authToken=${data._authTokenCookie}; path=/; expires=Sat, 01-Jan-2100 00:00:00 PST; ${conf.developmentMode?'':'Secure;'} HttpOnly; SameSite=Strict`, //No 'secure' during development as it prevents the cookie from getting sent to http://localhost….
 				});
 			} else if(data._redirect) {
 				res.writeHead(303, {
@@ -420,9 +446,10 @@ function respondToHttpRequest(req, res) {
 				durationMs:requestDuration(),
 			}, 'response successful');
 		})
+		//This doesn't seem to be needed any more, it seems to be redundant with the catch block after.
 		.catch(reason=>{
-			log.warn(reason, 'caught reason');
 			if(reason.message === 'logged out') {
+				log.info({reqId}, 'user action failed; logged out');
 				shortResponse({status:403, msg:reason.message});
 			} else {
 				log.error({
@@ -433,11 +460,17 @@ function respondToHttpRequest(req, res) {
 				}, 'response promise failed'); 
 				shortResponse({status:500, msg:reason._report||''});
 			}
+			return {};
 		});
 		
 	} catch (err) {
-		log.error({reqId, err, durationMs:requestDuration()}, 'response preperation failed');
-		shortResponse({status:500, msg:''});
+		if(err.message === 'logged out') {
+			log.info({reqId}, 'user action failed; logged out');
+			shortResponse({status:403, msg:err.message});
+		} else {
+			log.error({reqId, err, durationMs:requestDuration()}, 'response preparation failed');
+			shortResponse({status:500, msg:err._report||''});
+		}
 	}
 }
 
@@ -527,7 +560,11 @@ function checkRequiredParamsExist(paramsObj, typedef) {
 			if(!paramsObj[key] === undefined) { throw new Error(`param ${key} is required.`); }
 			break;
 		case typeOfCheck === 'str': 
+		case typeOfCheck === 'string': 
 			if(typeof paramsObj[key] !== 'string') { throw new Error(`param ${key} is required, but may be empty. (eg, …&${key}=&…)`); }
+			break;
+		case typeOfCheck === 'number': 
+			if(typeof paramsObj[key] !== 'number') { throw new Error(`param ${key} is required, but may be empty. (eg, …&${key}=&…)`); }
 			break;
 		case typeof(typeOfCheck) === 'function':
 			if(!typedef[key](paramsObj[key])) { throw new Error(`param ${key} is invalid`); }
@@ -676,10 +713,17 @@ const actions = Object.freeze({
 	},
 	
 	
-	//Payment-related functions. Mostly Moneris.
+	//Payment-related functions.
 	savePaymentToken: {
 		POST: {authed:true, action:savePaymentToken},
 	},
+	addEchopayPayment: {
+		POST: {authed:true, action:addEchopayPayment},
+	},
+	verifyEchopayPayment: {
+		POST: {authed:true, action:verifyEchopayPayment},
+	},
+	
 	
 	
 	shouldReload: conf.developmentMode ? {
@@ -1397,7 +1441,7 @@ function sendEmailVerification(params, auth) {
 	).then(res => signedToken.encodeShortTerm({ 
 			email: assertTruthy(res[0].email), 
 			id: auth.id,
-			callback: 'verifyUserEmail',
+			callback: 'verifyEmail',
 		})
 		.then(token => sendEmail(res[0].email, 'Cityecho Registration', {
 			body: {
@@ -1985,10 +2029,9 @@ function inviteTenantToPayForProperty(params, auth) {
 			ownerId: auth.id,
 		})
 	]).spread((userRow, propRow) => {
-		assert(userRow[0], 'invalid user', 'invalid user');
+		assert(userRow[0], 'invalid user or property', 'invalid user or property');
 		assert(userRow[0].email, 'no email', "Sorry, we don't have an email on file for you. We need yours so we know where to send the receipts.");
 		assert(userRow[0].email_verified, 'email unverified', `You have not verified your email yet. We've sent a message with a button on it to your email address, ${userRow[0].email}.`);
-		assert(propRow[0], 'invalid property'); //No results if user doesn't own property, since we looked it up by property id and user id.
 		
 		const qboVendorId = userRow[0].qbo_vendor_id;
 		const qboPropertyId = propRow[0].qbo_customer_id;
@@ -2031,7 +2074,7 @@ function registerVendorWithQBO(account) {
 	})
 	.catch(e=>{
 		log.info('errored creating account', e);
-		throw e;
+		throw new Error('account creation');
 	});
 }
 
@@ -2062,7 +2105,25 @@ function registerPropertyWithQBO(property) {
 }
 
 
-//Test: Use 4761739012345603 1234 123 or another card from https://developer.moneris.com/en/More/Testing/E-Fraud%20Simulator
+//Test:
+//Credit Card Credentials: Use 4761739012345603 1234 123 or another card from https://developer.moneris.com/en/More/Testing/E-Fraud%20Simulator
+//Users:
+//  - Setup:
+//		- Create info+test1r@cityecho.ca and info+test1l@cityecho.ca. These are our renter and landlord, respectively.
+//		- Confirm their email addresses. (Copy the email links from the server logs.)
+//		- test1l: Create a property and invite info+test1r@cityecho.ca. (Start here if reapplying patch 19.)
+//		- test1r: Click the email link.
+//		- test1r: Create a new payment in echopay. http://localhost:8002/echopay#confirmation Click 'confirm'.
+//			- If you are reapplying patch 19, you may skip entering your CC details. Make sure the prepopulated cc id matches the one in the db.
+//		- test1l: Click the email link.
+//	- Teardown:
+//		- Delete database rows if needed. (the users, any drafts, etc.)
+//		- Delete info+test1l@cityecho.ca from QBO. (Start here if reapplying patch 19.)
+//			- Go to https://developer.intuit.com/v2/ui#/sandbox. Log in.
+//			- Go to company "Cityecho Canada".
+//			- Rename, and make inactive, any created vendors. Two vendors can't share the same name, active or not.
+//			- Same for any created customers. (Renaming not needed? Just waiting?)
+//			- Wait a few minutes.
 function savePaymentToken(params, auth) {
 	checkRequiredParamsExist(params, {
 		temporaryToken: 'str', email: 'str',
@@ -2072,6 +2133,8 @@ function savePaymentToken(params, auth) {
 	log.info('moneris credentials', conf.moneris.credentials);
 	
 	if(!/^ot-.{25}$/.test(params.temporaryToken)) { throw new Error('invalid moneris payment temporary token'); }
+	
+	const paymentMethodId = newDatabaseId();
 	
 	// res_add_token documentation: https://developer.moneris.com/Documentation/NA/E-Commerce%20Solutions/API/Vault?lang=php#vualtaddtoken
 	// This request conforms to section 4 of https://github.com/Moneris/eCommerce-Canada-DTDforXML/blob/master/Vault/eSELECTplus_RES_XML_DTD_Field_Definition.pdf
@@ -2097,8 +2160,8 @@ function savePaymentToken(params, auth) {
 			return { _http_status:400, messages:r.Message, additionalMessages:responseMessages };
 		}
 		
-		const paymentMethodId = newDatabaseId();
-		return pswExec(`
+		
+		return query(`
 			INSERT INTO payment_methods 
 				(payment_method_id, user_id, moneris_vault_token, email,  masked_pan,  expdate)
 			VALUES 
@@ -2112,18 +2175,177 @@ function savePaymentToken(params, auth) {
 			expdate: moment(r.ResolveData[0].expdate[0], 'YYMM').format('YYYY-MM-DD'), //Or .format("YYYY-MM-DD HH:mm:ss") for full DATETIME.
 		} )
 		.then(ensureRowsAffected)
-		.then(()=>pswExec(`
+		.then(()=>query(`
 			UPDATE accounts 
 			SET preferred_payment_method_id = :paymentMethodId
 			WHERE id = :userId;
 		`, {
 			userId: auth.id,
 			paymentMethodId,
-		} ))
-		.then(()=>({ preferred_payment_method_id:paymentMethodId }));
-	});
+		} ));
+	}).then(()=>
+		getQbo().then(qbo=>qbo.createCustomerAsync({
+			DisplayName: `(${property.id}) ${property.listing_title}`.slice(0,100), 
+			//.replace('"', '“').replace(':', '꞉'), //"Account.Name attribute must not contain double quotes (") or colon (:)." -https://developer.intuit.com/docs/api/accounting/account
+			Notes: `Link: https://cityecho.ca/property?id=${property.id}\n`,
+		}))
+	).then(()=>({ preferred_payment_method_id:paymentMethodId }));
 }
 
+
+
+function addEchopayPayment(params, auth) {
+	//assume landlord exists and is email-verified and is set up in qbo (which can be done by inviting someone from the properties page)
+	checkRequiredParamsExist(params, {
+		rent: 'number',
+		frequency: true,
+		email: true,
+		name: true,
+		landlordName: true,
+		landlordEmail: true,
+		chequeDestAddress: true,
+		chequeDestSuite: true,
+		chequeDestCity: true,
+		chequeDestProvince: true,
+		chequeDestPostalCode: true,
+		chequeSrcAddress: true,
+		chequeSrcSuite: true,
+		chequeSrcCity: true,
+		chequeSrcProvince: true,
+		chequeSrcPostalCode: true,
+		preferredPaymentMethodId: true,
+	});
+	
+	console.log(params, 'addEchopayPayment');
+	const chatId = newDatabaseId();
+	const draftPaymentId = newDatabaseId();
+	
+	
+	return query(`
+		SELECT id
+		FROM accounts
+		WHERE 
+			email = :landlordEmail AND
+			email_verified = true AND
+			qbo_vendor_id IS NOT NULL
+	`, params)
+	.spread(landlordRow => {
+		assertTruthy((landlordRow[0]||{}).id, `Could not find landlord '${params.landlordEmail}'.`);
+		return query(`
+			INSERT INTO chats 
+				(chat_id, topic)
+			VALUES 
+				(:chatId, "rent payment")
+		`, {chatId})
+		.then(ensureRowsAffected)
+		.then(()=>query(`
+			INSERT INTO drafts 
+				(draft_id,        type,        initiator_id, target_id,   initial_state,   chat_id)
+			VALUES 
+				(:draftPaymentId, "payment.1", :tenantId,    :landlordId, :paymentDetails, :chatId)
+		`, {
+			draftPaymentId,
+			tenantId: auth.id,
+			landlordId: landlordRow[0].id,
+			paymentDetails: JSON.stringify(params),
+			chatId,
+		}))
+		.then(ensureRowsAffected);
+	})
+	.then(() => signedToken.encodeMediumTerm({ 
+		email: params.landlordEmail,
+		callback: 'verifyEchopayPayment',
+		draftId: draftPaymentId,
+	}))
+	.then(token => sendEmail(params.landlordEmail, 'Echopay: Acknowledge a Rent Payment', {
+		body: {
+			greeting: `Hi`,
+			name: params.landlordName,
+			//title: ` `,
+			intro: `Please confirm you are expecting a rent payment of ${+params.rent}, mailed to you at ${params.chequeDestAddress}.`,
+			action: {
+				//instructions: ` `,
+				button: {
+					color: 'green',
+					text: `Confirm Payment`,
+					link: `${conf.domain}/confirm-email-address?token=${encodeURIComponent(token)}`,
+				},
+			},
+			outro: `If you didn't request this email, you can just ignore it.`,
+			signature: `Cheers`,
+		},
+	}));
+}
+
+function verifyEchopayPayment(params) { //TODO: The displayed message, in the browser, is all wrong for this confirmation.
+	log.info(params, 'create echopay payment with params');
+	signedToken.decode(params.token).then(dump.bind(0,'decodedParams'));
+	
+	if(!params.token) { return {verified:false, reason:'noToken', _http_status:400}; }
+	
+	let paymentId = newDatabaseId();
+	
+	let draft, paymentDepositId;
+	return signedToken.decode(params.token)
+	.catch(()=>({verified:false, reason:'badToken', _http_status:400}))
+	.then(token => query(`
+		SELECT initial_state AS paymentDetails, target_id AS landlordId
+		FROM drafts
+		WHERE draft_id = :draftId
+	`, token))
+	.spread(rows => {
+		draft = assertTruthy(rows[0], 'invalid payment to confirm');
+	}).then(()=>query(`
+		SELECT preferred_deposit_method_id #must be cheque
+		FROM accounts
+		WHERE id = :landlordId
+	`, draft))
+	.spread(rows => {
+		paymentDepositId = assertTruthy(rows[0], 'invalid landlord id').preferred_deposit_method_id;
+	}).then(()=>{
+		log.info('resp', draft, paymentDepositId);
+	}).then(()=>paymentDepositId || query(`
+		INSERT INTO deposit_chequing 
+			(deposit_cheque_id, user_id,     name,  address,  suite,  city,  province,  postal_code)
+		VALUES 
+			(:id,               :landlordId, :name, :address, :suite, :city, :province, :postalCode)
+	`, {
+		id: paymentDepositId = newDatabaseId(),
+		landlordId: draft.landlordId,
+		name: `${draft.paymentDetails.chequeSrcSuite?`#${draft.paymentDetails.chequeSrcSuite} `:''}${draft.paymentDetails.chequeSrcAddress}`,
+		address: draft.paymentDetails.chequeDestAddress,
+		suite: draft.paymentDetails.chequeDestSuite,
+		city: draft.paymentDetails.chequeDestCity,
+		province: draft.paymentDetails.chequeDestProvince,
+		postalCode: draft.paymentDetails.chequeDestPostalCode,
+	})).then(()=>query(`
+		INSERT INTO payments 
+			(payment_id, amount,  recurring,  due_on, deposit_cheque_id, deposit_direct_id)
+		VALUES 
+			(:paymentId, :amount, :recurring, :dueOn, :cheque,           :direct)
+	`, {
+		paymentId,
+		amount: draft.paymentDetails.rent,
+		recurring: draft.paymentDetails.frequency,
+		dueOn: new Date(draft.paymentDetails.dueOn),
+		cheque: paymentDepositId,
+		direct: null, //TODO: Make direct deposit work too.
+	})).then(()=>query(`
+		INSERT INTO payment_parts 
+			(payment_part_id, payment_id, payment_method_id, name,  amount,  recurring,  status)
+		VALUES 
+			(:paymentPartId,  :paymentId, :paymentDepositId, :name, :amount, :recurring, :status)
+	`, {
+		paymentPartId: newDatabaseId(),
+		paymentId,
+		paymentDepositId,
+		name: `${draft.paymentDetails.chequeSrcSuite?`#${draft.paymentDetails.chequeSrcSuite} `:''}${draft.paymentDetails.chequeSrcAddress}`,
+		amount: draft.paymentDetails.rent,
+		recurring: draft.paymentDetails.frequency !== 'once',
+		status: 'scheduled',
+	}));
+	//Send to QBO, set draft is_finished to true, error handling.
+}
 
 
 
@@ -2244,7 +2466,7 @@ function initialiseChat(socket, params, auth) {
 				messages: chatMessages, 
 				speakers: speakers.map(s => ({ 
 					id: s.id, 
-					name: s.name || s.email.split('@')[0], 
+					name: s.name || `Anon #${s.id.slice(0,6)}`, 
 				})),
 			} ))
 		);

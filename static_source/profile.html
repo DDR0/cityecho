@@ -125,7 +125,7 @@ ${file('_header.html')}
 				}] </script>
 				
 				<!-- TODO: This, but properly. -->
-				<button onclick="getJsonPromise('get', '/api/0.1/verifyEmail').then(function() { sentEmailMessage.innerHTML = 'Verification email sent…'; });">Verify Email</button>
+				<button id="verifyEmailButton">Verify Email</button>
 				<span id="sentEmailMessage"></span>
 			</div>
 		</div>
