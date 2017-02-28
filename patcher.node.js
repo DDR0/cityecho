@@ -221,11 +221,11 @@ psFunc('ping')
 	).concat(forwardPatchesAvailable.slice(rewindPastPatch, targetPatchVersion+1));
 })
 .each(patch=>new Promise((resolve, reject)=>{ //Apply patches
-	console.log(`${patch.direction==='+'?'\x1b[92m':'\x1b[94m'}${patch.direction}${patch.version} ${patch.name}.\x1b[39m`);
+	console.log(`${patch.direction==='+'?'\x1b[92m':'\x1b[94m'}${patch.direction}${patch.version} ${patch.name}\x1b[39m`);
 	
 	action = ()=>Promise.reject(new Error(`No action set by patch ${patch.direction}${patch.version} (${patch.name}).`));
 	eval(patch.routine ? patch.routine : //sets action()
-		assertTruthy(fs.readFileSync(`patches/${patch.file}`, {encoding:'utf8'}), `Could not read patches/${patch.file}`) ); 
+		assertTruthy(fs.readFileSync(`patches/${patch.file}`, {encoding:'utf8'}), `could not read patches/${patch.file}`) ); 
 	
 	if(patch.direction === '+') { //Add by reading patch.file and note patch revert code in database - we might git checkout to a time before the patch was written, so we have to store how to undo it.
 		return resolve(

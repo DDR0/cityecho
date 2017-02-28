@@ -118,7 +118,6 @@ watch:
 
 #Watch existing files, running make when needed.
 dev:
-	node patcher.node.js || true;
 	+ls $(ALL_LESS) | entr make -j css &
 	+ls $(ALL_HTML) | entr make -j html &
 	+ls $(ALL_JSX) | entr make -j js &
