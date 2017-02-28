@@ -8,8 +8,7 @@ action = ()=>(Promise.resolve(`
 `)).then(()=>psExec(`
 	ALTER TABLE accounts 
 		ADD legal_name VARCHAR(255),
-		ADD qbo_vendor_id VARCHAR(255),
-		ADD qbo_sub_customer_id VARCHAR(255);
+		ADD qbo_vendor_id VARCHAR(255);
 `)).then(()=>psExec(`
 	CREATE TABLE drafts (
 		draft_id CHAR(20) NOT NULL,
@@ -29,28 +28,29 @@ action = ()=>(Promise.resolve(`
 `)).then(()=>psExec(`
 	CREATE TABLE draft_verifiers (
 		draft_id CHAR(20) NOT NULL,
-		user_id CHAR(20) NOT NULL,
+		account_id CHAR(20) NOT NULL,
 		required BOOL NOT NULL DEFAULT true,
 		has_okayed BOOL NOT NULL DEFAULT false,
 		INDEX fk_draft_verifiers_1_idx (draft_id),
 		CONSTRAINT fk_draft_verifiers_1 FOREIGN KEY (draft_id) REFERENCES drafts (draft_id),
-		CONSTRAINT fk_draft_verifiers_2 FOREIGN KEY (user_id) REFERENCES accounts (id)
+		CONSTRAINT fk_draft_verifiers_2 FOREIGN KEY (account_id) REFERENCES accounts (id)
 	);
 `)).then(()=>psExec(`
 	CREATE TABLE draft_changes (
 		draft_id CHAR(20) NOT NULL,
-		user_id CHAR(20) NOT NULL,
+		account_id CHAR(20) NOT NULL,
 		creation_date DATETIME NOT NULL DEFAULT current_timestamp,
 		delta JSON NOT NULL,
 		INDEX fk_draft_changes_1_idx (draft_id),
 		CONSTRAINT fk_draft_changes_1 FOREIGN KEY (draft_id) REFERENCES drafts (draft_id),
-		CONSTRAINT fk_draft_changes_2 FOREIGN KEY (user_id) REFERENCES accounts (id)
+		CONSTRAINT fk_draft_changes_2 FOREIGN KEY (account_id) REFERENCES accounts (id)
 	);
 `)).then(()=>psExec(`
 	CREATE TABLE deposit_chequing (
 		deposit_cheque_id CHAR(20) NOT NULL,
-		user_id CHAR(20) NOT NULL,
-		name VARCHAR(255) NOT NULL DEFAULT '',
+		account_id CHAR(20) NOT NULL,
+		display_name VARCHAR(255) NOT NULL,
+		legal_name VARCHAR(255) NOT NULL,
 		creation_date DATETIME NOT NULL DEFAULT current_timestamp,
 		modification_date DATETIME ON UPDATE current_timestamp,
 		address VARCHAR(1023),
@@ -59,20 +59,21 @@ action = ()=>(Promise.resolve(`
 		province VARCHAR(255),
 		postal_code VARCHAR(31),
 		PRIMARY KEY (deposit_cheque_id),
-		CONSTRAINT fk_deposit_chequing_1 FOREIGN KEY (user_id) REFERENCES accounts (id)
+		CONSTRAINT fk_deposit_chequing_1 FOREIGN KEY (account_id) REFERENCES accounts (id)
 	);
 `)).then(()=>psExec(`
 	CREATE TABLE deposit_direct (
 		deposit_direct_id CHAR(20) NOT NULL,
-		user_id CHAR(20) NOT NULL,
-		name VARCHAR(255) NOT NULL DEFAULT '',
+		account_id CHAR(20) NOT NULL,
+		display_name VARCHAR(255) NOT NULL,
+		legal_name VARCHAR(255) NOT NULL,
 		creation_date DATETIME NOT NULL DEFAULT current_timestamp,
 		modification_date DATETIME ON UPDATE current_timestamp,
 		transit_number CHAR(5),
 		institution_number CHAR(3),
 		account_number VARCHAR(63),
 		PRIMARY KEY (deposit_direct_id),
-		CONSTRAINT fk_deposit_direct_1 FOREIGN KEY (user_id) REFERENCES accounts (id)
+		CONSTRAINT fk_deposit_direct_1 FOREIGN KEY (account_id) REFERENCES accounts (id)
 	);
 `)).then(()=>psExec(`
 	CREATE TABLE payments (
@@ -95,14 +96,14 @@ action = ()=>(Promise.resolve(`
 `)).then(()=>psExec(`
 	CREATE TABLE payment_methods (
 		payment_method_id CHAR(20) NOT NULL,
-		user_id CHAR(20) NOT NULL,
+		account_id CHAR(20) NOT NULL,
 		moneris_vault_token CHAR(25),
 		creation_date DATETIME NOT NULL DEFAULT current_timestamp,
 		email VARCHAR(255) COMMENT 'email associated with credit card',
 		masked_pan VARCHAR(255) NOT NULL,
 		expdate DATE NOT NULL COMMENT 'credit card expiration date from Moneris',
 		PRIMARY KEY (payment_method_id),
-		CONSTRAINT fk_payment_methods_1 FOREIGN KEY (user_id) REFERENCES accounts (id)
+		CONSTRAINT fk_payment_methods_1 FOREIGN KEY (account_id) REFERENCES accounts (id)
 	);
 `)).then(()=>psExec(`
 	ALTER TABLE accounts
@@ -113,6 +114,7 @@ action = ()=>(Promise.resolve(`
 		payment_part_id CHAR(20) NOT NULL,
 		payment_id CHAR(20) NOT NULL,
 		payment_method_id CHAR(20) NOT NULL,
+		qbo_sub_customer_id VARCHAR(255) NOT NULL,
 		name VARCHAR(255) NOT NULL,
 		amount DECIMAL(7,2) NOT NULL,
 		amount_currency CHAR(5) NOT NULL DEFAULT 'CAD',

@@ -4,6 +4,7 @@
 "use strict";
 
 const conf = require('./data-server-config.js');
+const stateData = require('./data-server-state.node.js');
 const log = require('bunyan').createLogger(conf.bunyan); log.level('debug');
 const url = require('url');
 const http = require('http');
@@ -34,10 +35,17 @@ const dump = (tag,dat)=>dat?
 
 const assertTruthy = (val,msg)=>{ if(val) return val; else throw new Error(msg||'falsey'); };
 
-const newDatabaseId = ()=>Array.from(
-	new Uint32Array(new Uint8Array(crypto.randomBytes(4*3)).buffer), 
-	s=>('00000'+s.toString(36)).slice(-6)
-).join('');
+const newDatabaseId = (()=>{
+	//Generate a random database ID of 20 characters. Don't use base64 because it requires two more non-alphanumeric characters.
+	const dict = Object.freeze('0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'.split(''));
+	const dictLen = dict.length;
+
+	const appendUint16AsChar = (str, uint16) => str.concat(dict[uint16 / 0x10000 * dictLen | 0]);
+	const ID_LENGTH = 20;
+	return () => Array.prototype.reduce.call(
+		new Uint16Array(crypto.randomBytes(Uint16Array.BYTES_PER_ELEMENT * ID_LENGTH).buffer),
+		appendUint16AsChar, '');
+})();
 
 const regexTest = Function.prototype.bind.bind(RegExp.prototype.test);
 
@@ -551,29 +559,54 @@ function parseCookies(cookieStr) {
 }
 
 
+const assertObjShape = (typedef, paramsObj) => checkRequiredParamsExist(paramsObj, typedef);
 function checkRequiredParamsExist(paramsObj, typedef) {
+	if(typeof paramsObj !== 'object') { throw new Error('paramsObj must be an object'); }
+	if(typeof typedef !== 'object') { throw new Error('typedef must be an object'); }
+	
 	let keysToCheck = Object.keys(typedef);
 	keysToCheck.forEach((key)=>{
 		const typeOfCheck = typedef[key];
+		
 		switch(true) {
-		case typeOfCheck === 'defined': 
-			if(!paramsObj[key] === undefined) { throw new Error(`param ${key} is required.`); }
-			break;
-		case typeOfCheck === 'str': 
-		case typeOfCheck === 'string': 
-			if(typeof paramsObj[key] !== 'string') { throw new Error(`param ${key} is required, but may be empty. (eg, …&${key}=&…)`); }
-			break;
-		case typeOfCheck === 'number': 
-			if(typeof paramsObj[key] !== 'number') { throw new Error(`param ${key} is required, but may be empty. (eg, …&${key}=&…)`); }
-			break;
-		case typeof(typeOfCheck) === 'function':
-			if(!typedef[key](paramsObj[key])) { throw new Error(`param ${key} is invalid`); }
-			break;
-		case typeOfCheck: 
-			if(!paramsObj[key]) { throw new Error(`param ${key} is required to be non-empty. (eg, …&${key}=foo&…)`); }
-			break;
-		default: 
-			throw new Error(`unknown type value in typedef: ${key}:${typedef[key]}`);
+			case typeOfCheck === 'defined': 
+				if(!paramsObj[key] === undefined) { 
+					throw new Error(`param ${key} is required`); }
+				break;
+			case typeOfCheck === 'str': 
+			case typeOfCheck === 'string': 
+				if(typeof paramsObj[key] !== 'string') { 
+					throw new Error(`param ${key} is required to be a string`); }
+				break;
+			case typeOfCheck === 'strlen': 
+				if(typeof paramsObj[key] !== 'string' || !paramsObj[key].length) { 
+					throw new Error(`param ${key} is required to be a non-empty string`); }
+				break;
+			case typeOfCheck === 'id': 
+				if(typeof paramsObj[key] !== 'string' || paramsObj[key].length !== 20 && paramsObj[key].length !== 18) { 
+					throw new Error(`param ${key} is required to be a Cityecho ID`); }
+				break;
+			case typeOfCheck === 'num': 
+			case typeOfCheck === 'number': 
+				if(typeof paramsObj[key] !== 'number') { 
+					throw new Error(`param ${key} is required to be a number`); }
+				break;
+			case typeOfCheck === 'obj': 
+			case typeOfCheck === 'object': 
+				if(typeof paramsObj[key] !== 'object') { 
+					throw new Error(`param ${key} is required to be an object`); }
+				break;
+			case typeof(typeOfCheck) === 'function':
+				if(!typedef[key](paramsObj[key])) { 
+					throw new Error(`param ${key} is invalid`); }
+				break;
+			case typeOfCheck === true: 
+				if(!paramsObj[key]) { 
+					throw new Error(`param ${key} is required to be non-empty`); }
+				break;
+			case typeOfCheck === false: break; //Key is explicitly optional.
+			default: 
+				throw new Error(`unknown type value in typedef: ${key}:${typedef[key]}`);
 		}
 	});
 	
@@ -2112,18 +2145,18 @@ function registerPropertyWithQBO(property) {
 //		- Create info+test1r@cityecho.ca and info+test1l@cityecho.ca. These are our renter and landlord, respectively.
 //		- Confirm their email addresses. (Copy the email links from the server logs.)
 //		- test1l: Create a property and invite info+test1r@cityecho.ca. (Start here if reapplying patch 19.)
-//		- test1r: Click the email link.
-//		- test1r: Create a new payment in echopay. http://localhost:8002/echopay#confirmation Click 'confirm'.
+//		- test1r: Open the email link.
+//		- test1r: Create a new payment in echopay. Click 'confirm'. http://localhost:8002/echopay#confirmation
 //			- If you are reapplying patch 19, you may skip entering your CC details. Make sure the prepopulated cc id matches the one in the db.
-//		- test1l: Click the email link.
+//		- test1l: Open the email link.
 //	- Teardown:
 //		- Delete database rows if needed. (the users, any drafts, etc.)
 //		- Delete info+test1l@cityecho.ca from QBO. (Start here if reapplying patch 19.)
 //			- Go to https://developer.intuit.com/v2/ui#/sandbox. Log in.
 //			- Go to company "Cityecho Canada".
-//			- Rename, and make inactive, any created vendors. Two vendors can't share the same name, active or not.
-//			- Same for any created customers. (Renaming not needed? Just waiting?)
-//			- Wait a few minutes.
+//			- Make inactive any created vendors. Two active vendors can't share the same name.
+//			- Same for any created customers.
+//			- Wait about a minutes for these changes to take effect.
 function savePaymentToken(params, auth) {
 	checkRequiredParamsExist(params, {
 		temporaryToken: 'str', email: 'str',
@@ -2163,7 +2196,7 @@ function savePaymentToken(params, auth) {
 		
 		return query(`
 			INSERT INTO payment_methods 
-				(payment_method_id, user_id, moneris_vault_token, email,  masked_pan,  expdate)
+				(payment_method_id, account_id, moneris_vault_token, email,  masked_pan,  expdate)
 			VALUES 
 				(:newId,            :userId, :token,              :email, :masked_pan, :expdate)
 		`, {
@@ -2183,13 +2216,7 @@ function savePaymentToken(params, auth) {
 			userId: auth.id,
 			paymentMethodId,
 		} ));
-	}).then(()=>
-		getQbo().then(qbo=>qbo.createCustomerAsync({
-			DisplayName: `(${property.id}) ${property.listing_title}`.slice(0,100), 
-			//.replace('"', '“').replace(':', '꞉'), //"Account.Name attribute must not contain double quotes (") or colon (:)." -https://developer.intuit.com/docs/api/accounting/account
-			Notes: `Link: https://cityecho.ca/property?id=${property.id}\n`,
-		}))
-	).then(()=>({ preferred_payment_method_id:paymentMethodId }));
+	}).then(()=>({ preferred_payment_method_id:paymentMethodId }));
 }
 
 
@@ -2217,9 +2244,8 @@ function addEchopayPayment(params, auth) {
 	});
 	
 	console.log(params, 'addEchopayPayment');
-	const chatId = newDatabaseId();
-	const draftPaymentId = newDatabaseId();
 	
+	const action = stateData.startAction();
 	
 	return query(`
 		SELECT id
@@ -2229,30 +2255,15 @@ function addEchopayPayment(params, auth) {
 			email_verified = true AND
 			qbo_vendor_id IS NOT NULL
 	`, params)
-	.spread(landlordRow => {
-		assertTruthy((landlordRow[0]||{}).id, `Could not find landlord '${params.landlordEmail}'.`);
-		return query(`
-			INSERT INTO chats 
-				(chat_id, topic)
-			VALUES 
-				(:chatId, "rent payment")
-		`, {chatId})
-		.then(ensureRowsAffected)
-		.then(()=>query(`
-			INSERT INTO drafts 
-				(draft_id,        type,        initiator_id, target_id,   initial_state,   chat_id)
-			VALUES 
-				(:draftPaymentId, "payment.1", :tenantId,    :landlordId, :paymentDetails, :chatId)
-		`, {
-			draftPaymentId,
+	.spread(landlordRow =>
+		action.step.draft.createRentPayment({
 			tenantId: auth.id,
-			landlordId: landlordRow[0].id,
-			paymentDetails: JSON.stringify(params),
-			chatId,
-		}))
-		.then(ensureRowsAffected);
-	})
-	.then(() => signedToken.encodeMediumTerm({ 
+			landlordId: assertTruthy((landlordRow[0]||{}).id, `Could not find landlord '${params.landlordEmail}'.`),
+			paymentDetails: params,
+		})
+		.catch(action.revert)
+	)
+	.then(draftPaymentId => signedToken.encodeMediumTerm({ 
 		email: params.landlordEmail,
 		callback: 'verifyEchopayPayment',
 		draftId: draftPaymentId,
@@ -2283,9 +2294,10 @@ function verifyEchopayPayment(params) { //TODO: The displayed message, in the br
 	
 	if(!params.token) { return {verified:false, reason:'noToken', _http_status:400}; }
 	
-	let paymentId = newDatabaseId();
+	let paymentId;
+	const action = stateData.startAction();
 	
-	let draft, paymentDepositId;
+	let draft, depositMethod;
 	return signedToken.decode(params.token)
 	.catch(()=>({verified:false, reason:'badToken', _http_status:400}))
 	.then(token => query(`
@@ -2295,56 +2307,42 @@ function verifyEchopayPayment(params) { //TODO: The displayed message, in the br
 	`, token))
 	.spread(rows => {
 		draft = assertTruthy(rows[0], 'invalid payment to confirm');
+		return action.step.echopay.createOrGetPreferredDepositMethod({
+			accountId: draft.landlordId,
+			legalName: draft.paymentDetails.landlordName,
+			address: draft.paymentDetails.chequeDestAddress,
+			suite: draft.paymentDetails.chequeDestSuite,
+			city: draft.paymentDetails.chequeDestCity,
+			province: draft.paymentDetails.chequeDestProvince,
+			postalCode: draft.paymentDetails.chequeDestPostalCode,
+		}).catch(action.revert)
+		.then(dm => depositMethod = dm);
+	}).then(()=>{throw new Error('TODO: Add payment part');
 	}).then(()=>query(`
-		SELECT preferred_deposit_method_id #must be cheque
-		FROM accounts
-		WHERE id = :landlordId
-	`, draft))
-	.spread(rows => {
-		paymentDepositId = assertTruthy(rows[0], 'invalid landlord id').preferred_deposit_method_id;
-	}).then(()=>{
-		log.info('resp', draft, paymentDepositId);
-	}).then(()=>paymentDepositId || query(`
-		INSERT INTO deposit_chequing 
-			(deposit_cheque_id, user_id,     name,  address,  suite,  city,  province,  postal_code)
-		VALUES 
-			(:id,               :landlordId, :name, :address, :suite, :city, :province, :postalCode)
-	`, {
-		id: paymentDepositId = newDatabaseId(),
-		landlordId: draft.landlordId,
-		name: `${draft.paymentDetails.chequeSrcSuite?`#${draft.paymentDetails.chequeSrcSuite} `:''}${draft.paymentDetails.chequeSrcAddress}`,
-		address: draft.paymentDetails.chequeDestAddress,
-		suite: draft.paymentDetails.chequeDestSuite,
-		city: draft.paymentDetails.chequeDestCity,
-		province: draft.paymentDetails.chequeDestProvince,
-		postalCode: draft.paymentDetails.chequeDestPostalCode,
-	})).then(()=>query(`
-		INSERT INTO payments 
-			(payment_id, amount,  recurring,  due_on, deposit_cheque_id, deposit_direct_id)
-		VALUES 
-			(:paymentId, :amount, :recurring, :dueOn, :cheque,           :direct)
-	`, {
-		paymentId,
-		amount: draft.paymentDetails.rent,
-		recurring: draft.paymentDetails.frequency,
-		dueOn: new Date(draft.paymentDetails.dueOn),
-		cheque: paymentDepositId,
-		direct: null, //TODO: Make direct deposit work too.
-	})).then(()=>query(`
 		INSERT INTO payment_parts 
-			(payment_part_id, payment_id, payment_method_id, name,  amount,  recurring,  status)
+			(payment_part_id, payment_id, payment_method_id, qbo_sub_customer_id, name,  amount,  recurring,  status)
 		VALUES 
-			(:paymentPartId,  :paymentId, :paymentDepositId, :name, :amount, :recurring, :status)
+			(:paymentPartId,  :paymentId, :paymentDepositId, :qboSubCustomerId,   :name, :amount, :recurring, :status)
 	`, {
 		paymentPartId: newDatabaseId(),
 		paymentId,
 		paymentDepositId,
+		qboSubCustomerId,
 		name: `${draft.paymentDetails.chequeSrcSuite?`#${draft.paymentDetails.chequeSrcSuite} `:''}${draft.paymentDetails.chequeSrcAddress}`,
 		amount: draft.paymentDetails.rent,
 		recurring: draft.paymentDetails.frequency !== 'once',
 		status: 'scheduled',
 	}));
 	//Send to QBO, set draft is_finished to true, error handling.
+	/*
+	}).then(()=>
+		getQbo().then(qbo=>qbo.createCustomerAsync({
+			DisplayName: `(${property.id}) ${property.listing_title}`.slice(0,100), 
+			//.replace('"', '“').replace(':', '꞉'), //"Account.Name attribute must not contain double quotes (") or colon (:)." -https://developer.intuit.com/docs/api/accounting/account
+			Notes: `Link: https://cityecho.ca/property?id=${property.id}\n`,
+		}))	
+	*/
+	
 }
 
 

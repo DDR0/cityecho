@@ -58,7 +58,7 @@ conf.bluebird = developmentMode ? {
 function dbFormatQuery(query, values) {
 	if (!values) return query;
 	return query.replace(/\:(\w+)/g, function(_, key) {
-		if (values.hasOwnProperty(key)) {
+		if (Object.prototype.hasOwnProperty.call(values, key)) {
 			return this.escape(values[key]);
 		} else {
 			console.error(`missing key ${key} for query:\n${query}`);

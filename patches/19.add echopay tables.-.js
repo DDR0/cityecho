@@ -8,8 +8,7 @@ action = ()=>(Promise.resolve(`
 `)).then(()=>psExec(`
 	ALTER TABLE accounts 
 		DROP legal_name,
-		DROP qbo_vendor_id, 
-		DROP qbo_sub_customer_id,
+		DROP qbo_vendor_id,
 		DROP FOREIGN KEY fk_preferred_payment_method_id_1,
 		DROP preferred_payment_method_id;
 `)).then(()=>psExec(`
