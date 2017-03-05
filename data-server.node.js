@@ -35,6 +35,16 @@ const dump = (tag,dat)=>dat?
 
 const assertTruthy = (val,msg)=>{ if(val) return val; else throw new Error(msg||'falsey'); };
 
+
+const convertToDatabaseDate = (obj, field) => 
+	obj[field] = moment(new Date(assertTruthy(obj[field], `no date string input in ${field}`)))
+		.format('YYYY-MM-DD');
+
+const convertToDatabaseDateTime = (obj, field) => 
+	obj[field] = moment(new Date(assertTruthy(obj[field], `no date string input in ${field}`)))
+		.format('YYYY-MM-DD HH:mm:ss');
+
+
 const newDatabaseId = (()=>{
 	//Generate a random database ID of 20 characters. Don't use base64 because it requires two more non-alphanumeric characters.
 	const dict = Object.freeze('0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'.split(''));
@@ -322,27 +332,32 @@ function assert(statement, internalError, errorMessage) {
 
 
 
+let _qboObj;
 function getQbo() {
-	return psrExec(`SELECT * FROM quickbooks_authentication`)
-	.then(_auth=>new Promise((resolve, reject) => {
-		const auth = _auth[0];
-		if(!auth) { 
-			log.fatal('No quickbooks_authentication db record found. Create on by authenticating on ~/qbo. See README.txt for details.');
-			return reject('QuickBooks is not set up.');
-		}
-		
-		auth.sandbox = true;
-		auth.debugging = true;
-		
-		return resolve(Promise.promisifyAll(new QuickBooks(
-			auth.consumer_key,
-			auth.consumer_secret,
-			auth.oauth_token,
-			auth.oauth_token_secret,
-			auth.realm,
-			auth.sandbox,
-			auth.debugging )));
-	}) );
+	return _qboObj
+	? Promise.resolve(_qboObj)
+	: psrExec(`SELECT * FROM quickbooks_authentication`)
+		.then(_auth=>new Promise((resolve, reject) => {
+			const auth = _auth[0];
+			if(!auth) { 
+				log.fatal('No quickbooks_authentication db record found. Create on by authenticating on ~/qbo. See README.txt for details.');
+				return reject('QuickBooks is not set up.');
+			}
+			
+			auth.sandbox = true;
+			auth.debugging = true;
+			
+			_qboObj = Promise.promisifyAll(new QuickBooks(
+				auth.consumer_key,
+				auth.consumer_secret,
+				auth.oauth_token,
+				auth.oauth_token_secret,
+				auth.realm,
+				auth.sandbox,
+				auth.debugging ));
+			
+			resolve(_qboObj);
+		}) );
 }
 
 
@@ -2086,8 +2101,8 @@ function registerVendorWithQBO(account) {
 		PrimaryEmailAddr: { Address:account.email.slice(0,100) },
 		WebAddr: { URI: `https://cityecho.ca/profile?id=${account.id}` },
 		PrintOnCheckName: (account.legal_name||account.name||'').slice(0,100)||undefined,
-		DisplayName: `(${account.id}) ${account.name}`.slice(0,100),
-		CompanyName: `${account.legal_name||account.name||account.email}`.slice(0,50),
+		DisplayName: `${conf.qbo.devPrefix}${account.name.slice(0,100-23)} (${account.id})`,
+		CompanyName: `${conf.qbo.devPrefix}${account.legal_name||account.name||account.email}`.slice(0,50),
 	}))
 	.then(r=>{
 		log.info('created account', r);
@@ -2114,7 +2129,7 @@ function registerVendorWithQBO(account) {
 
 function registerPropertyWithQBO(property) {
 	return getQbo().then(qbo=>qbo.createCustomerAsync({
-		DisplayName: `(${property.id}) ${property.listing_title}`.slice(0,100), 
+		DisplayName: `${conf.qbo.devPrefix}${property.listing_title.slice(0,100-23)} (${property.id})`, 
 		//.replace('"', '“').replace(':', '꞉'), //"Account.Name attribute must not contain double quotes (") or colon (:)." -https://developer.intuit.com/docs/api/accounting/account
 		Notes: `Link: https://cityecho.ca/property?id=${property.id}\n`,
 	}))
@@ -2157,6 +2172,18 @@ function registerPropertyWithQBO(property) {
 //			- Make inactive any created vendors. Two active vendors can't share the same name.
 //			- Same for any created customers.
 //			- Wait about a minutes for these changes to take effect.
+/*	- Deletion Scripts:
+		DELETE FROM draft_changes;
+		DELETE FROM draft_verifiers;
+		DELETE FROM drafts;
+		DELETE FROM payment_parts;
+		DELETE FROM payment_methods;
+		DELETE FROM deposit_direct;
+		DELETE FROM deposit_chequing;
+		DELETE FROM payments;
+		UPDATE accounts SET preferred_deposit_method_id = null, preferred_payment_method_id = null, qbo_vendor_id = null;
+		UPDATE listing_primary_info SET qbo_customer_id = null;
+*/
 function savePaymentToken(params, auth) {
 	checkRequiredParamsExist(params, {
 		temporaryToken: 'str', email: 'str',
@@ -2225,6 +2252,7 @@ function addEchopayPayment(params, auth) {
 	//assume landlord exists and is email-verified and is set up in qbo (which can be done by inviting someone from the properties page)
 	checkRequiredParamsExist(params, {
 		rent: 'number',
+		dueOn: true,
 		frequency: true,
 		email: true,
 		name: true,
@@ -2243,7 +2271,7 @@ function addEchopayPayment(params, auth) {
 		preferredPaymentMethodId: true,
 	});
 	
-	console.log(params, 'addEchopayPayment');
+	convertToDatabaseDateTime(params, 'dueOn');
 	
 	const action = stateData.startAction();
 	
@@ -2261,7 +2289,6 @@ function addEchopayPayment(params, auth) {
 			landlordId: assertTruthy((landlordRow[0]||{}).id, `Could not find landlord '${params.landlordEmail}'.`),
 			paymentDetails: params,
 		})
-		.catch(action.revert)
 	)
 	.then(draftPaymentId => signedToken.encodeMediumTerm({ 
 		email: params.landlordEmail,
@@ -2285,7 +2312,8 @@ function addEchopayPayment(params, auth) {
 			outro: `If you didn't request this email, you can just ignore it.`,
 			signature: `Cheers`,
 		},
-	}));
+	}))
+	.catch(action.revert);
 }
 
 function verifyEchopayPayment(params) { //TODO: The displayed message, in the browser, is all wrong for this confirmation.
@@ -2294,14 +2322,16 @@ function verifyEchopayPayment(params) { //TODO: The displayed message, in the br
 	
 	if(!params.token) { return {verified:false, reason:'noToken', _http_status:400}; }
 	
-	let paymentId;
+	let paymentPartId, draft, depositMethod, property, payerAccount;
 	const action = stateData.startAction();
-	
-	let draft, depositMethod;
 	return signedToken.decode(params.token)
 	.catch(()=>({verified:false, reason:'badToken', _http_status:400}))
 	.then(token => query(`
-		SELECT initial_state AS paymentDetails, target_id AS landlordId
+		SELECT 
+			initial_state AS paymentDetails, 
+			target_id AS landlordId, 
+			initiator_id AS tenantId
+			draft_id
 		FROM drafts
 		WHERE draft_id = :draftId
 	`, token))
@@ -2315,34 +2345,53 @@ function verifyEchopayPayment(params) { //TODO: The displayed message, in the br
 			city: draft.paymentDetails.chequeDestCity,
 			province: draft.paymentDetails.chequeDestProvince,
 			postalCode: draft.paymentDetails.chequeDestPostalCode,
-		}).catch(action.revert)
-		.then(dm => depositMethod = dm);
-	}).then(()=>{throw new Error('TODO: Add payment part');
-	}).then(()=>query(`
-		INSERT INTO payment_parts 
-			(payment_part_id, payment_id, payment_method_id, qbo_sub_customer_id, name,  amount,  recurring,  status)
-		VALUES 
-			(:paymentPartId,  :paymentId, :paymentDepositId, :qboSubCustomerId,   :name, :amount, :recurring, :status)
-	`, {
-		paymentPartId: newDatabaseId(),
-		paymentId,
-		paymentDepositId,
-		qboSubCustomerId,
-		name: `${draft.paymentDetails.chequeSrcSuite?`#${draft.paymentDetails.chequeSrcSuite} `:''}${draft.paymentDetails.chequeSrcAddress}`,
-		amount: draft.paymentDetails.rent,
-		recurring: draft.paymentDetails.frequency !== 'once',
-		status: 'scheduled',
-	}));
-	//Send to QBO, set draft is_finished to true, error handling.
-	/*
-	}).then(()=>
-		getQbo().then(qbo=>qbo.createCustomerAsync({
-			DisplayName: `(${property.id}) ${property.listing_title}`.slice(0,100), 
-			//.replace('"', '“').replace(':', '꞉'), //"Account.Name attribute must not contain double quotes (") or colon (:)." -https://developer.intuit.com/docs/api/accounting/account
-			Notes: `Link: https://cityecho.ca/property?id=${property.id}\n`,
-		}))	
-	*/
-	
+		});
+	})
+	.then(_depositMethod => {
+		depositMethod = _depositMethod;
+		log.info(draft);
+		
+		return action.step.account.setLegalName({
+			id: draft.tenantId,
+			legalName: draft.paymentDetails.name,
+		});
+	})	
+	.then(_payerAccount=>{
+		payerAccount = _payerAccount;
+		//lies, just selects the most recent one with a qbo id
+		return action.step.listing.getOrCreatePropertyByAddress({
+			address: draft.paymentDetails.chequeSrcAddress,
+			suite: draft.paymentDetails.chequeSrcSuite,
+			city: draft.paymentDetails.chequeSrcCity,
+			province: draft.paymentDetails.chequeSrcProvince,
+			postalCode: draft.paymentDetails.chequeSrcPostalCode,
+		}); 
+	})
+	.then(_property => {
+		log.info('property is', _property);
+		property = _property;
+		return action.step.echopay.createPayment({
+			property,
+			amount: draft.paymentDetails.rent,
+			recurring: draft.paymentDetails.frequency,
+			dueOn: draft.paymentDetails.dueOn,
+			depositChequeId: depositMethod.type === 'cheque' ? depositMethod.deposit_cheque_id : null,
+			depositDirectId: depositMethod.type === 'direct' ? depositMethod.deposit_direct_id : null,
+		});
+	})
+	.then(payment => {
+		return action.step.echopay.createPaymentPart({
+			listing: property,
+			payment: payment,
+			payerAccount,
+			paymentPartAmount: draft.paymentDetails.rent,
+			recurring: draft.paymentDetails.frequency !== 'once',
+			paymentMethodId: draft.paymentDetails.preferredPaymentMethodId,
+		});
+	})
+	.then(token => query(`DELETE FROM drafts WHERE draft_id = :draft_id`, draft))
+	.then(ensureRowsAffected)
+	.catch(action.revert);
 }
 
 
@@ -2350,7 +2399,6 @@ function verifyEchopayPayment(params) { //TODO: The displayed message, in the br
 
 function recordCSPReport(params) {
 	log.warn(params, 'csp report');
-	//do the https://developer.moneris.com/Documentation/NA/E-Commerce%20Solutions/API/Vault?lang=php here, 'vault add token'
 	return Promise.resolve({});
 }
 

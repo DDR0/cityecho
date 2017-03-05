@@ -675,7 +675,8 @@ function parseJsonOrElse(json, fallback) {
 		
 	ce.base.sortBy = key => (a,b)=>(a[key]<b[key])*2-1;
 	
-	//Define some getters and setters so we can just use a react state object like a normal object. Works *one* child deep.
+	//Define some getters and setters so we can just use a react state object like a normal object.
+	//Works *one* child deep.
 	ce.base.reactifyState = (reactObj) => {
 		var isMap = val => val && typeof val === 'object' && !Array.isArray(val) && !val._isAMomentObject;
 		var writableState = Object.create(null);

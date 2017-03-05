@@ -231,8 +231,8 @@ class Steps extends React.Component {
 		this.state.newPayment.chequeSrcSuite = "12";
 		this.state.newPayment.chequeSrcCity = "Vancouver";
 		this.state.newPayment.chequeSrcProvince = "BCL";
-		this.state.newPayment.chequeSrcPostalCode = "g1k1x5";
-		this.state.newPayment.preferredPaymentMethodId = "tumbpekuuhsze3nxxg";
+		this.state.newPayment.chequeSrcPostalCode = "G1K1X5";
+		this.state.newPayment.preferredPaymentMethodId = "8XQogZqQfn2M6N76jQIf";
 		
 		document.addEventListener('ceGeneralUpdate', ()=>this.setState({ loggedIn:ce.auth.loggedIn() }) );
 		document.body.setAttribute('step', getDisplayPage());
@@ -654,7 +654,7 @@ class CreditCard extends React.Component {
 		const _this = this;
 		if(this.props.paymentState.ccTokenizationErrors && this.props.paymentState.ccTokenizationErrors.length === 0) {
 			_this.props.paymentState.ccInFlight = 'cityecho';
-			ce.base.getJsonPromise('POST', '/api/0.1/savePaymentToken?temporaryToken='+responseData.dataKey+'&email='+encodeURIComponent(this.props.paymentDetails.email||''))
+			ce.base.getJsonPromise('POST', '/api/0.1/savePaymentToken?temporaryToken='+responseData.dataKey+'&email='+encodeURIComponent(this.props.paymentState.newPayment.email||''))
 			.catch(function(err) {
 				_this.props.paymentState.ccInFlight = 'no';
 				
@@ -684,7 +684,7 @@ class CreditCard extends React.Component {
 				};
 				
 				console.log('registered credit card', resp.preferred_payment_method_id);
-				_this.props.updateField('preferredPaymentMethodId', resp.preferred_payment_method_id);
+				_this.props.paymentState.newPayment.preferredPaymentMethodId = resp.preferred_payment_method_id;
 			});
 		}
 	}

@@ -55,61 +55,111 @@ const query = (query, params) => {
 	);
 };
 
+let _qboObj;
+function getQbo() {
+	return _qboObj
+	? Promise.resolve(_qboObj)
+	: query(`SELECT * FROM quickbooks_authentication`)
+		.spread(_auth=>new Promise((resolve, reject) => {
+			const auth = _auth[0];
+			if(!auth) { 
+				log.fatal('No quickbooks_authentication db record found. Create on by authenticating on ~/qbo. See README.txt for details.');
+				return reject('QuickBooks is not set up.');
+			}
+			
+			auth.sandbox = true;
+			auth.debugging = true;
+			
+			_qboObj = Promise.promisifyAll(new QuickBooks(
+				auth.consumer_key,
+				auth.consumer_secret,
+				auth.oauth_token,
+				auth.oauth_token_secret,
+				auth.realm,
+				auth.sandbox,
+				auth.debugging ));
+			
+			resolve(_qboObj);
+		}) );
+}
 
-const assertObjShape = (typedef, paramsObj) => checkRequiredParamsExist(paramsObj, typedef);
-function checkRequiredParamsExist(paramsObj, typedef) {
+
+const assertObjShape = (typedef, paramsObj, overflow) => checkRequiredParamsExist(paramsObj, typedef, overflow);
+function checkRequiredParamsExist(paramsObj, typedef, overflow) {
+	if(typeof overflow !== 'undefined') { throw new Error('too many arguments'); }
 	if(typeof paramsObj !== 'object') { throw new Error('paramsObj must be an object'); }
 	if(typeof typedef !== 'object') { throw new Error('typedef must be an object'); }
 	
 	let keysToCheck = Object.keys(typedef);
-	keysToCheck.forEach((key)=>{
-		const typeOfCheck = typedef[key];
-		
-		switch(true) {
-			case typeOfCheck === 'defined': 
-				if(!paramsObj[key] === undefined) { 
-					throw new Error(`param ${key} is required`); }
-				break;
-			case typeOfCheck === 'str': 
-			case typeOfCheck === 'string': 
-				if(typeof paramsObj[key] !== 'string') { 
-					throw new Error(`param ${key} is required to be a string`); }
-				break;
-			case typeOfCheck === 'strlen': 
-				if(typeof paramsObj[key] !== 'string' || !paramsObj[key].length) { 
-					throw new Error(`param ${key} is required to be a non-empty string`); }
-				break;
-			case typeOfCheck === 'id': 
-				if(typeof paramsObj[key] !== 'string' || paramsObj[key].length !== 20 && paramsObj[key].length !== 18) { 
-					throw new Error(`param ${key} is required to be a Cityecho ID`); }
-				break;
-			case typeOfCheck === 'num': 
-			case typeOfCheck === 'number': 
-				if(typeof paramsObj[key] !== 'number') { 
-					throw new Error(`param ${key} is required to be a number`); }
-				break;
-			case typeOfCheck === 'obj': 
-			case typeOfCheck === 'object': 
-				if(typeof paramsObj[key] !== 'object') { 
-					throw new Error(`param ${key} is required to be an object`); }
-				break;
-			case typeof(typeOfCheck) === 'function':
-				if(!typedef[key](paramsObj[key])) { 
-					throw new Error(`param ${key} is invalid`); }
-				break;
-			case typeOfCheck === true: 
-				if(!paramsObj[key]) { 
-					throw new Error(`param ${key} is required to be non-empty`); }
-				break;
-			case typeOfCheck === false: break; //Key is explicitly optional.
-			default: 
-				throw new Error(`unknown type value in typedef: ${key}:${typedef[key]}`);
-		}
-	});
+	try {
+		keysToCheck.forEach((key)=>{
+			const typeOfCheck = typedef[key];
+			
+			switch(true) {
+				case typeOfCheck === 'defined': 
+					if(!paramsObj[key] === undefined) { 
+						throw new Error(`param ${key} is required`); }
+					break;
+				case typeOfCheck === 'str': 
+				case typeOfCheck === 'string': 
+					if(typeof paramsObj[key] !== 'string') { 
+						throw new Error(`param ${key} is required to be a string`); }
+					break;
+				case typeOfCheck === 'strlen': 
+					if(typeof paramsObj[key] !== 'string' || !paramsObj[key].length) { 
+						throw new Error(`param ${key} is required to be a non-empty string`); }
+					break;
+				case typeOfCheck === 'id': 
+					if(typeof paramsObj[key] !== 'string' || paramsObj[key].length !== 20 && paramsObj[key].length !== 18) { 
+						throw new Error(`param ${key} is required to be a Cityecho ID`); }
+					break;
+				case typeOfCheck === 'num': 
+				case typeOfCheck === 'number': 
+					if(typeof paramsObj[key] !== 'number') { 
+						throw new Error(`param ${key} is required to be a number`); }
+					break;
+				case typeOfCheck === 'obj': 
+				case typeOfCheck === 'object': 
+					if(typeof paramsObj[key] !== 'object') { 
+						throw new Error(`param ${key} is required to be an object`); }
+					break;
+				case typeof(typeOfCheck) === 'function': {
+					let err;
+					try {
+						err = !typedef[key](paramsObj[key]);
+					} catch(e) {
+						log.error(`error when verifying param ${key}`);
+						throw e;
+					}
+					if(err) { 
+						throw new Error(`param ${key} is invalid`); }
+					break;
+				}
+				case typeOfCheck === true: 
+					if(!paramsObj[key]) { 
+						throw new Error(`param ${key} is required to be non-empty`); }
+					break;
+				case typeOfCheck === false: break; //Key is explicitly optional.
+				default: 
+					throw new Error(`unknown type value in typedef: ${key}:${typedef[key]}`);
+			}
+		});
+	} catch(e) {
+		log.info('checkRequiredParamsExist just choked on the following object', paramsObj);
+		throw e;
+	}
 	
 	return paramsObj;
 }
 
+
+//Run each promise, reporting errors but not throwing them.
+const runEachPromise = (promises, callback) => 
+	promises[0]
+		? Promise.try(promises.pop())
+			.catch(e=>log.error('error reverting action', e))
+			.then(()=>runEachPromise(promises, callback))
+		: callback && callback();
 
 
 //Very specifically not named startTransaction, since there are no transactional guarantees here.
@@ -127,17 +177,50 @@ exports.startAction = () => {
 	};
 	return {
 		step: new Proxy(fns, callWithUndo),
-		undo: () => Promise.mapSeries(undo),
-		revert: e => {
-			Promise.mapSeries(undo);
-			throw e;
-		}
+		undo: () => new Promise((resolve, reject) => runEachPromise(undo, ()=>resolve())),
+		revert: e => new Promise((resolve, reject) => runEachPromise(undo, ()=>reject(e))),
 	};
 };
 
 
 
 const fns = {
+	assertIsAddress: assertObjShape.bind(0, {
+		address: 'strlen',
+		suite: false,
+		city: 'strlen',
+		province: 'strlen',
+		postalCode: RegExp.prototype.test.bind(/^[A-Z]\d[A-Z]\d[A-Z]\d$/),
+	}),
+	
+	account: {
+		getByAccountId: (undo, params) => {
+			assertObjShape({ id:'id' }, params);
+			return query(`SELECT * FROM accounts WHERE id = :id`, params);
+		},
+			
+		setLegalName: (undo, params) => {
+			assertObjShape({ id:'id', legalName:'defined'}, params);
+			
+			let accountRecord;
+			return fns.account.getByAccountId(undo, params)
+			.spread(rows => {
+				accountRecord = assertTruthy(rows[0], 'could not find account ${params.id}');
+			})
+			.then(()=>query(`
+				UPDATE accounts SET legal_name = :legalName WHERE id = :id
+			`, params))
+			.then(ensureRowsAffected)
+			.then(()=>undo.push(query.bind(0,`
+				UPDATE accounts SET legal_name = :oldLegalName WHERE id = :id
+			`, {
+				id: params.id,
+				oldLegalName: accountRecord.legal_name,
+			})))
+			.then(()=>accountRecord);
+		},
+	},
+	
 	draft: {
 		createRentPayment: (undo, params) => {
 			assertObjShape({
@@ -169,6 +252,9 @@ const fns = {
 			.then(()=>draftId);
 		}
 	},
+	
+	
+	
 	chat: {
 		create: (undo, params) => {
 			params.chatId = newDatabaseId();
@@ -189,6 +275,9 @@ const fns = {
 			.then(()=>params.chatId);
 		},
 	},
+	
+	
+	
 	echopay: {
 		//Returns a deposit object, like {type:'cheque', name:'whatever', address:…}
 		assertCanCreateCheque: assertObjShape.bind(0, {
@@ -278,6 +367,132 @@ const fns = {
 				WHERE deposit_cheque_id = :depositId;
 			`, params)
 			.spread(rows => assertTruthy(rows[0]));
+		},
+		
+		createPayment: (undo, params) => {
+			assertObjShape({ 
+				property: assertObjShape.bind(0, {
+					property_id: 'id',
+					qbo_customer_id: false,
+				}),
+				amount: num => typeof num === 'number' && num > 0,
+				recurring: 'strlen',
+				dueOn: 'strlen',
+				depositChequeId: !params.depositDirectId,
+				depositDirectId: !params.depositChequeId,
+			}, params);
+			
+			const newPaymentRecord = {
+				payment_id: newDatabaseId(),
+				listing_id: params.property.property_id,
+				amount: params.amount,
+				recurring: params.recurring,
+				due_on: params.dueOn,
+				deposit_cheque_id: params.depositChequeId,
+				deposit_direct_id: params.depositDirectId,
+			};
+			
+			return query(`
+				INSERT INTO payments
+					(payment_id,  listing_id,  amount,  recurring,  due_on,  deposit_cheque_id,  deposit_direct_id)
+				VALUES 
+					(:payment_id, :listing_id, :amount, :recurring, :due_on, :deposit_cheque_id, :deposit_direct_id)
+			`, newPaymentRecord)
+			.then(ensureRowsAffected)
+			.then(()=>{
+				undo.push(()=>{ throw new Error('undo create payment not implemented'); });
+			})
+			.then(()=>newPaymentRecord);
+		},
+		createPaymentPart: (undo, params) => {
+			assertObjShape({
+				listing: assertObjShape.bind(0, {
+					id: 'id',
+					owner_account_id: 'id',
+					qbo_customer_id: 'strlen',
+				}),
+				payment: assertObjShape.bind(0, {
+					payment_id: 'id',
+					listing_id: 'id',
+					amount: true,
+					recurring: 'defined',
+					due_on: date => assertTruthy(date, "You can't pay towards a rent that is never due."),
+				}),
+				payerAccount: assertObjShape.bind(0, {
+					id: 'id',
+					email: 'strlen',
+					email_verified: true,
+					legal_name: 'strlen',
+				}),
+				
+				paymentPartAmount: true,
+				recurring: 'defined',
+				paymentMethodId: 'id',
+				
+				//address: fns.assertIsAddress,
+			}, params);
+			
+			log.info('due on date', params.payment.due_on);
+			
+			const newPaymentPartId = newDatabaseId();
+			const newPaymentPartRecord = {
+				payment_part_id: newPaymentPartId,
+				payment_id: params.payment.payment_id,
+				payment_method_id: params.paymentMethodId,
+				qbo_sub_customer_id: undefined, //filled in from createCustomerAsync
+				name: params.payerAccount.legal_name,
+				amount: params.paymentPartAmount,
+				recurring: params.recurring,
+				status: 'scheduled',
+			};
+			
+			return getQbo().then(qbo=>qbo.createCustomerAsync({
+				DisplayName: `${conf.qbo.devPrefix}${`$${(+params.paymentPartAmount).toFixed(2)} for ${params.listing.listing_title || `a listing`}`.slice(0,100-23)} (${params.listing.id})`, 
+				//.replace('"', '“').replace(':', '꞉'), //"Account.Name attribute must not contain double quotes (") or colon (:)." -https://developer.intuit.com/docs/api/accounting/account
+				BillWithParent: false,
+				PrintOnCheckName: params.payerAccount.legal_name,
+				PrimaryEmailAddr: { Address: params.payerAccount.email },
+				WebAddr: { URI: `https://cityecho.ca/profile?id=${params.payerAccount.id}` },
+				Notes: `Due On: ${params.payment.due_on}`,
+				Job: true,
+				ParentRef: {value: params.listing.qbo_customer_id},
+			}))
+			.then(r=>{
+				log.info('created customer', r);
+				newPaymentPartRecord.qbo_sub_customer_id = r.Id;
+				undo.push(()=>{ throw new Error('undo upload payment part to qbo not implemented'); });
+				
+				return query(`
+					INSERT INTO payment_parts 
+						(payment_part_id,  payment_id,  payment_method_id,  qbo_sub_customer_id,  name,  amount,  recurring,  status)
+					VALUES
+						(:payment_part_id, :payment_id, :payment_method_id, :payment_id,          :name, :amount, :recurring, :status)
+				`, newPaymentPartRecord);
+			})
+			.then(ensureRowsAffected)
+			.then(()=>{
+				undo.push(()=>{ throw new Error('undo create payment part not implemented'); });
+			})
+			.catch(e=>{
+				log.info('errored creating payment part', e);
+				throw e;
+			});
+		},
+	},
+	
+	
+	
+	listing: {
+		getOrCreatePropertyByAddress: (undo, params) => {
+			//TODO: Make this real, it just selects the most recent QBO-registered property atm.
+			return query(`
+				SELECT *, id AS property_id
+				FROM CityEcho.listing_primary_info 
+				WHERE qbo_customer_id IS NOT NULL 
+				ORDER BY creation_date DESC 
+				LIMIT 1
+			`, params)
+			.spread(rows => assertTruthy(rows[0]));
 		}
-	}
+	},
 };
