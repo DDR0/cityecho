@@ -35,7 +35,6 @@ cd letsencrypt-nosudo-files
 	
 	ln -s ce-key user.key
 	
-	#cityecho.ca is currently not SSL-enabled.
 	echo -e "\x1b[94m\n\n\n(KEY 1/2) LINKED USER.KEY TO CE-KEY, YOUR PRIVATE KEY. (YOU MAY RUN THE PROMPTED COMMANDS UNMODIFIED.)\x1b[39m"
 	echo -e "\x1b[94mSTEP 4: PLACE THE RESPONSE PAYLOAD (THE CONTENTS OF r.wfile.write(…)) IN ssl-certificate-acme-challenge-response.txt ON THE SERVER. I.E.; DON'T ACTUALLY RUN THE PYTHON COMMAND.\x1b[39m"
 	python ../letsencrypt-nosudo/sign_csr.py --email robertsdavidddr@gmail.com --public-key ce-key.pub domain.ca.csr > signed.ca.crt
@@ -57,9 +56,19 @@ cd "../"
 cp letsencrypt-nosudo-files/domain.*.key .
 cp letsencrypt-nosudo-files/signed.*.chained.crt .
 
-echo
-echo -e "\x1b[94mYou can now run, in ../, ./push_ce_data.sh.\x1b[39m"
+echo -e "\x1b[94m"
+read -p "Press «enter» to upload keys to ce1."
+echo -e "\x1b[39m"
 
+cd "../"
+echo -n "sending ssl keys to ce1…"
+rsync --checksum --ignore-times --update \
+	ssl/domain.*.key ssl/signed.*.chained.crt \
+	ce1:~/cityecho/ssl/
+echo " done"
+echo
+
+#Not needed any more, since we can't terminate at the ELB any more because of websockets. But still good to know.
 #echo -e "\x1b[94mFor AWS ELB, your private key is domain.*.key.\x1b[39m"
 #echo -e "\x1b[94mFor AWS ELB, your public key certificate is signed.*.crt.\x1b[39m"
 #echo -e "\x1b[94mFor AWS ELB, the certificate chain is intermediate.txt.\x1b[39m"
