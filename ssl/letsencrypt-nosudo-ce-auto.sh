@@ -65,6 +65,7 @@ echo -n "sending ssl keys to ce1…"
 rsync --checksum --ignore-times --update \
 	ssl/domain.*.key ssl/signed.*.chained.crt \
 	ce1:~/cityecho/ssl/
+ssh ce1 sudo service nginx reload
 echo " done"
 echo
 
