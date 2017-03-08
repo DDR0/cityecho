@@ -2330,7 +2330,7 @@ function verifyEchopayPayment(params) { //TODO: The displayed message, in the br
 		SELECT 
 			initial_state AS paymentDetails, 
 			target_id AS landlordId, 
-			initiator_id AS tenantId
+			initiator_id AS tenantId,
 			draft_id
 		FROM drafts
 		WHERE draft_id = :draftId
