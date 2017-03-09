@@ -2353,7 +2353,7 @@ function verifyEchopayPayment(params) { //TODO: The displayed message, in the br
 		
 		return action.step.account.setLegalName({
 			id: draft.tenantId,
-			legalName: draft.paymentDetails.name,
+			legal_name: draft.paymentDetails.name,
 		});
 	})	
 	.then(_payerAccount=>{
@@ -2370,7 +2370,7 @@ function verifyEchopayPayment(params) { //TODO: The displayed message, in the br
 	.then(_property => {
 		log.info('property is', _property);
 		property = _property;
-		return action.step.echopay.createPayment({
+		return action.step.echopay.createPayment({ //TODO: This should be 'getOrCreatePayment'.
 			property,
 			amount: draft.paymentDetails.rent,
 			recurring: draft.paymentDetails.frequency,

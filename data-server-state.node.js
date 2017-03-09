@@ -200,24 +200,27 @@ const fns = {
 		},
 			
 		setLegalName: (undo, params) => {
-			assertObjShape({ id:'id', legalName:'defined'}, params);
+			assertObjShape({ id:'id', legal_name:'defined'}, params);
 			
-			let accountRecord;
+			let oldAccountRecord;
+			let newAccountRecord = {};
 			return fns.account.getByAccountId(undo, params)
 			.spread(rows => {
-				accountRecord = assertTruthy(rows[0], 'could not find account ${params.id}');
+				oldAccountRecord = assertTruthy(rows[0], 'could not find account ${params.id}');
+				Object.assign(newAccountRecord, oldAccountRecord);
+				newAccountRecord.legal_name = params.legal_name;
 			})
 			.then(()=>query(`
-				UPDATE accounts SET legal_name = :legalName WHERE id = :id
+				UPDATE accounts SET legal_name = :legal_name WHERE id = :id
 			`, params))
 			.then(ensureRowsAffected)
 			.then(()=>undo.push(query.bind(0,`
 				UPDATE accounts SET legal_name = :oldLegalName WHERE id = :id
 			`, {
 				id: params.id,
-				oldLegalName: accountRecord.legal_name,
+				oldLegalName: oldAccountRecord.legal_name,
 			})))
-			.then(()=>accountRecord);
+			.then(()=>newAccountRecord);
 		},
 	},
 	
