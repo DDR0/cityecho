@@ -450,7 +450,7 @@ const fns = {
 			};
 			
 			return getQbo().then(qbo=>qbo.createCustomerAsync({
-				DisplayName: `${conf.qbo.devPrefix}${`$${(+params.paymentPartAmount).toFixed(2)} for ${params.listing.listing_title || `a listing`}`.slice(0,100-23)} (${params.listing.id})`, 
+				DisplayName: `${conf.qbo.devPrefix}${`$${(+params.paymentPartAmount).toFixed(2)} for ${params.listing.listing_title || `a listing`}`.slice(0,100-23)} (${newPaymentPartRecord.payment_part_id})`, 
 				//.replace('"', '“').replace(':', '꞉'), //"Account.Name attribute must not contain double quotes (") or colon (:)." -https://developer.intuit.com/docs/api/accounting/account
 				BillWithParent: false,
 				PrintOnCheckName: params.payerAccount.legal_name,
