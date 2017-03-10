@@ -341,7 +341,7 @@ function getQbo() {
 			const auth = _auth[0];
 			if(!auth) { 
 				log.fatal('No quickbooks_authentication db record found. Create on by authenticating on ~/qbo. See README.txt for details.');
-				return reject('QuickBooks is not set up.');
+				return reject(new Error('QuickBooks is not set up.'));
 			}
 			
 			auth.sandbox = true;

@@ -12,7 +12,7 @@
     "moment": "^2.14.1",
     "moneris": "git+https://github.com/DDR0/moneris-js.git",
     "mysql2": "~1.2.0",
-    "node-quickbooks": "^2.0.8",
+    "node-quickbooks": "git+https://github.com/DDR0/node-quickbooks.git",
     "request": "^2.72.0",
     "scrypt": "~5.4.1",
     "socket.io": "^1.7.1"
