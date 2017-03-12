@@ -125,7 +125,7 @@ function establishDBReadConnection() {
 	});
 	
 	conRead.on('error', function(err) {
-		if(err.code === 'PROTOCOL_CONNECTION_LOST') { //Thrown by the database when the connection was lost.
+		if(err.code === 'PROTOCOL_CONNECTION_LOST' || err.code === 'ECONNRESET') { //Thrown by the database when the connection was lost.
 			haveDBReadConnection = false;
 			establishDBReadConnection();
 		}
@@ -164,7 +164,7 @@ function establishDBWriteConnection() {
 	});
 	
 	conWrite.on('error', function(err) {
-		if(err.code === 'PROTOCOL_CONNECTION_LOST') { //Thrown by the database when the connection was lost.
+		if(err.code === 'PROTOCOL_CONNECTION_LOST' || err.code === 'ECONNRESET') { //Thrown by the database when the connection was lost.
 			haveDBWriteConnection = false;
 			establishDBWriteConnection();
 		}
