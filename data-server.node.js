@@ -26,6 +26,7 @@ const QuickBooks = require('node-quickbooks');
 const request = require('request');
 const moment = require('moment');
 const moneris = require('moneris').bind(0,conf.moneris.credentials);
+const execFile = require('child_process').execFile;
 
 
 
@@ -763,6 +764,10 @@ const actions = Object.freeze({
 	},
 	rentopediaPastSearches: {
 		GET: {authed:true, action:getRentopediaPastSearches},
+	},
+	triggerEchopayBatch: {
+		GET: {authed:true, action:getEchopayBatchInfo},
+		POST: {authed:true, action:triggerEchopayBatch},
 	},
 	
 	
@@ -2363,8 +2368,8 @@ function verifyEchopayPayment(params) { //TODO: The displayed message, in the br
 	})	
 	.then(_payerAccount=>{
 		payerAccount = _payerAccount;
-		//lies, just selects the most recent one with a qbo id
-		return action.step.listing.getOrCreatePropertyByAddress({
+		return action.step.listing.getOrCreateQboPropertyByAddress({
+			owner: draft.landlordId,
 			address: draft.paymentDetails.chequeSrcAddress,
 			suite: draft.paymentDetails.chequeSrcSuite,
 			city: draft.paymentDetails.chequeSrcCity,
@@ -2375,7 +2380,7 @@ function verifyEchopayPayment(params) { //TODO: The displayed message, in the br
 	.then(_property => {
 		log.info('property is', _property);
 		property = _property;
-		return action.step.echopay.createPayment({ //TODO: This should be 'getOrCreatePayment'.
+		return action.step.echopay.createPayment({
 			property,
 			amount: draft.paymentDetails.rent,
 			recurring: draft.paymentDetails.frequency,
@@ -2411,12 +2416,13 @@ function recordCSPReport(params) {
 
 //This is a hack, so that if the server gets stuck in a bad state but is still able to process a request, we can restart it.
 //Mostly useful for if the old database code, psrExec and friends, jams up. It should be fixed, but just in case…
-function restartApi(_, auth) {
+function restartApi(params, auth) {
 	const authed = 1+conf.adminIds.indexOf(auth.id);
 	assert(authed, 'authenticationError', 'You are not an admin.');
-	process.exit(0); //should be auto-restarted by the service
+	srv.close(), io.close(()=>(process.exit(0))); //should be auto-restarted by the service
+	return {};
 }
-function canRestartApi(_, auth) {
+function canRestartApi(params, auth) {
 	return !!(1+conf.adminIds.indexOf(auth.id));
 }
 
@@ -2611,4 +2617,61 @@ function initialiseAdmin(socket, params, auth) {
 	recentChatMessages.then(chatMessages => 
 		chatMessages.forEach(chatMessage =>
 			socket.emit('loadUserChatMessage', chatMessage) ) );
+}
+
+
+
+
+
+
+
+
+
+//=====================//
+//    BATCH HANDLER    //
+//=====================//
+//Runs on the hour.
+
+//TODO: Replace batch history list here with a database table.
+const PREVIOUS_BATCH_RUNS_HISTORY_SIZE = 24;
+const MAX_BATCH_RUN_TIME = moment.duration(15, 'minutes').as('ms');
+
+let previousBatchRuns = [];
+const runEchopayBatch = () => {
+	log.info('started echopay batch');
+	const batchRecord = { start:moment() };
+	const batch = execFile('nodejs', ['batch-echopay-functions.js'], {}, (error, stdout, stderr)=>{
+		clearTimeout(timeout);
+		process.stdout.write(stdout); //Echo the ran output; it gets swallowed silently otherwise.
+		process.stderr.write(stderr);
+		batchRecord.error = error && error.code;
+		batchRecord.end = moment();
+		batchRecord.duration = batchRecord.end.diff(batchRecord.start);
+		previousBatchRuns.push(batchRecord);
+		previousBatchRuns = previousBatchRuns.slice(-PREVIOUS_BATCH_RUNS_HISTORY_SIZE);
+		log.info('finished echopay batch', batchRecord);
+	});
+	const timeout = setTimeout(()=>batch.kill(), MAX_BATCH_RUN_TIME);
+};
+
+setTimeout(()=>{
+	runEchopayBatch();
+	setInterval(runEchopayBatch, moment.duration(1, 'hour').as('ms'));
+}, moment().endOf('hour').diff());
+
+
+function triggerEchopayBatch(params, auth) {
+	const authed = 1+conf.adminIds.indexOf(auth.id);
+	assert(authed, 'authenticationError', 'You are not an admin.');
+	runEchopayBatch();
+	return {};
+}
+
+function getEchopayBatchInfo(params, auth) {
+	const authed = 1+conf.adminIds.indexOf(auth.id);
+	assert(authed, 'authenticationError', 'You are not an admin.');
+	return {
+		previousBatchRuns,
+		scheduledInMinutes: Math.round(moment.duration(moment().endOf('hour').diff()).as('minutes')),
+	};
 }

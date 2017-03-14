@@ -3,6 +3,7 @@
 "use strict";
 
 const conf = require('./data-server-config.js');
+const stateData = require('./data-server-state.node.js');
 const log = require('bunyan').createLogger(conf.bunyan); log.level('debug');
 const Promise = require('bluebird'); Promise.config(conf.bluebird);
 const sql = require('mysql2');
@@ -486,8 +487,18 @@ const fns = {
 	
 	
 	listing: {
-		getOrCreatePropertyByAddress: (undo, params) => {
+		getOrCreateQboPropertyByAddress: (undo, params) => {
 			//TODO: Make this real, it just selects the most recent QBO-registered property atm.
+			
+			assertObjShape({
+				owner: 'id',
+				address: 'strlen',
+				suite: 'strlen',
+				city: 'strlen',
+				province: 'strlen',
+				postalCode: 'strlen',
+			}, params);
+			
 			return query(`
 				SELECT *, id AS property_id
 				FROM CityEcho.listing_primary_info 

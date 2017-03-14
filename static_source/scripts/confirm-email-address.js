@@ -24,9 +24,9 @@ DOMContentLoadedPromise.then(function() {
 	
 	getJsonPromise('post', '/api/0.1/'+callback, params)
 	.then(function(resp) {
-		output.innerHTML = 'Email verified. Have a nice day.';
+		output.innerHTML = 'Confirmed. Have a nice day.';
 	})
 	.catch(function(resp) {
-		output.innerHTML = 'Sorry, your email could not be verified. If this problem keeps happening, please email us at <a href="mailto:info@cityecho.ca">info@cityecho.ca</a>.';
+		output.innerHTML = 'Sorry, we could not confirm. If this problem keeps happening, please email us at <a href="mailto:info@cityecho.ca">info@cityecho.ca</a>.';
 	});
 });

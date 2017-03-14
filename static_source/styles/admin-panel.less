@@ -24,7 +24,7 @@ body > h2 {
 	padding: 0.25rem 1rem;
 }
 
-.data-table, #notifications-status, #chat-moderation, #restart-api {
+.data-table, #notifications-status, #chat-moderation, #restart-api, #echopay-batch {
 	padding: 0 1rem;
 }
 
@@ -53,5 +53,17 @@ body > h2 {
 		#enable-notifications {
 			display: none;
 		}
+	}
+}
+
+#echopay-batch {
+	#echopay-batch-history-table {
+		display: inline-block;
+		max-height: 10ch;
+		overflow: auto;
+	}
+	
+	.error {
+		color: red;
 	}
 }

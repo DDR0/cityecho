@@ -282,6 +282,54 @@ class RestartAPI extends React.Component {
 
 
 
+class EchopayBatch extends React.Component {
+	constructor(props) {
+		super(props);
+		this.state = { 
+			previousBatchRuns: [],
+			scheduledInMinutes: -1,
+		};
+		
+		const getBatchHistory = () => 
+			ce.base.getJsonPromise('get', '/api/0.1/triggerEchopayBatch')
+				.then(batchHistory=>this.setState(batchHistory));
+				
+		getBatchHistory();
+		setInterval(getBatchHistory, 1000*60*5);
+	}
+	
+	render() {
+		return <div>
+			<div id='echopay-batch-history-table'>
+				<table>
+					<thead>
+						<tr>
+							<th>Run Date</th>
+							<th>Duration</th>
+							<th>Error</th>
+						</tr>
+					</thead>
+					<tbody>
+						{this.state.previousBatchRuns.reverse().map(record=>
+							<tr key={record.start} className={record.error?'error':null}>
+								<td>{moment(record.start).format('YYYY-MM-DD h:mm a')} <span className="note">({moment(record.start).fromNow()})</span></td>
+								<td>{record.duration}ms</td>
+								<td>{record.error||'-'}</td>
+							</tr>
+						)}
+					</tbody>
+				</table>
+			</div>
+			<p>The next payment is scheduled to be processed in {this.state.scheduledInMinutes} {this.state.scheduledInMinutes===1?'minute':'minutes'}.</p>
+			<button onClick={()=>ce.base.getJsonPromise('post', '/api/0.1/triggerEchopayBatch')}>
+				process now
+			</button>
+		</div>;
+	} 
+}
+
+
+
 
 
 ReactDOM.render(<RentopediaSearches 
@@ -302,3 +350,5 @@ ReactDOM.render(<ChatModeration
 />, document.querySelector('#chat-moderation'));
 ReactDOM.render(<RestartAPI 
 />, document.querySelector('#restart-api'));
+ReactDOM.render(<EchopayBatch 
+/>, document.querySelector('#echopay-batch'));
