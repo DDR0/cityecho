@@ -748,6 +748,11 @@ const actions = Object.freeze({
 		POST: {authed:false, action:recordCSPReport},
 	},
 	
+	restart: {
+		GET: {authed:true, action:canRestartApi},
+		POST: {authed:true, action:restartApi},
+	},
+	
 	
 	//Admin-centric functions, list out data we've collected.
 	rentopediaEmailSignups: {
@@ -2400,6 +2405,19 @@ function verifyEchopayPayment(params) { //TODO: The displayed message, in the br
 function recordCSPReport(params) {
 	log.warn(params, 'csp report');
 	return Promise.resolve({});
+}
+
+
+
+//This is a hack, so that if the server gets stuck in a bad state but is still able to process a request, we can restart it.
+//Mostly useful for if the old database code, psrExec and friends, jams up. It should be fixed, but just in case…
+function restartApi(_, auth) {
+	const authed = 1+conf.adminIds.indexOf(auth.id);
+	assert(authed, 'authenticationError', 'You are not an admin.');
+	process.exit(0); //should be auto-restarted by the service
+}
+function canRestartApi(_, auth) {
+	return !!(1+conf.adminIds.indexOf(auth.id));
 }
 
 

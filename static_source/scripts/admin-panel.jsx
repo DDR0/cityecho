@@ -5,8 +5,8 @@ ce.flags.pageHandlesLogout = true;
 
 
 
-const joinAdminPanel = () => ce.socket.emit('subscribe', { group:'admin-panel' });
-joinAdminPanel(); ce.socket.on('connect', joinAdminPanel);
+const joinAdminPanel = () => ce.socket && ce.socket.emit('subscribe', { group:'admin-panel' });
+joinAdminPanel(); ce.socket && ce.socket.on('connect', joinAdminPanel);
 
 
 
@@ -54,12 +54,12 @@ class RentopediaSearches extends React.Component {
 		
 		this.refreshRecords();
 		document.addEventListener('ceGeneralUpdate', this.refreshRecords);
-		ce.socket.on(this.props.wsEvent, data => this.setState({ 
+		ce.socket && ce.socket.on(this.props.wsEvent, data => this.setState({ 
 			records: [data].concat(this.state.records)
 				.reduce((a,b)=>(1+a.find(a=>a.user_id===b.user_id))?a:a.concat(b), []) //remove duplicate ids
 				.sort( (a,b)=>(a.creation_date<b.creation_date)*2-1 )
 		}));
-		ce.socket.on(this.props.wsEvent, data => 
+		ce.socket && ce.socket.on(this.props.wsEvent, data => 
 			(ce.store.get('adminPanel/showNotifications')
 			&& window.Notification
 			&& Notification.requestPermission() 
@@ -140,12 +140,12 @@ class NewsletterEmailSignups extends React.Component {
 		
 		this.refreshRecords();
 		document.addEventListener('ceGeneralUpdate', this.refreshRecords);
-		ce.socket.on('newsletterEmailSignup', data => this.setState({ 
+		ce.socket && ce.socket.on('newsletterEmailSignup', data => this.setState({ 
 			records: this.state.records
 				.concat(data)
 				.sort( (a,b)=>(a.creation_date<b.creation_date)*2-1 )
 		}));
-		ce.socket.on('newsletterEmailSignup', data => 
+		ce.socket && ce.socket.on('newsletterEmailSignup', data => 
 			(ce.store.get('adminPanel/showNotifications')
 			&& window.Notification
 			&& Notification.requestPermission() 
@@ -225,15 +225,15 @@ class ChatModeration extends React.Component {
 	componentWillMount() {
 		document.addEventListener('ceGeneralUpdate', this.clearRecords);
 		
-		ce.socket.on('loadUserChatMessage', this.recordExistingMessage);
-		ce.socket.on('userChatMessage', this.recordNewMessage);
+		ce.socket && ce.socket.on('loadUserChatMessage', this.recordExistingMessage);
+		ce.socket && ce.socket.on('userChatMessage', this.recordNewMessage);
 	}
 	
 	componentWillUnmount() {
 		document.removeEventListener('ceGeneralUpdate', this.clearRecords);	
 		
-		ce.socket.off('loadUserChatMessage', this.recordExistingMessage);
-		ce.socket.off('userChatMessage', this.recordNewMessage);
+		ce.socket && ce.socket.off('loadUserChatMessage', this.recordExistingMessage);
+		ce.socket && ce.socket.off('userChatMessage', this.recordNewMessage);
 	}
 	
 	render() {
@@ -241,6 +241,41 @@ class ChatModeration extends React.Component {
 			<input placeholder="filter" />
 			<input placeholder="alert" /> (use | to separate words) <br/>
 			{JSON.stringify(this.state.messages)}
+		</div>;
+	} 
+}
+
+
+
+class RestartAPI extends React.Component {
+	constructor(props) {
+		super(props);
+		this.state = { 
+			restartable: false,
+		};
+		
+		ce.base.getJsonPromise('get', '/api/0.1/restart')
+			.then(restartable=>this.setState({ restartable }));
+	}
+	
+	restart = () => {
+		ce.base.modal({
+			title: "Restart API?",
+			text: "Restarting the API could really mess with something. It's not a graceful process.",
+		}).then(()=>{
+			this.setState({ restartable: false });
+			return ce.base.getJsonPromise('post', '/api/0.1/restart');
+		});
+	}
+	
+	render() {
+		return <div> 
+			<button 
+				disabled={!this.state.restartable}
+				onClick={this.restart}
+			>emergency restart</button>
+			<p>This button restarts the API. This will close all ongoing uploads, cause all requests to be stopped mid-processing. This may cause inconsistencies in the data, especially with Echopay. Additionally, restarting the API too quickly may trip a failsafe and cause it to remain off.</p>
+			<p>You have been warned.</p>
 		</div>;
 	} 
 }
@@ -265,3 +300,5 @@ ReactDOM.render(<NewsletterEmailSignups
 />, document.querySelector('#newsletter-email-signups'));
 ReactDOM.render(<ChatModeration 
 />, document.querySelector('#chat-moderation'));
+ReactDOM.render(<RestartAPI 
+/>, document.querySelector('#restart-api'));

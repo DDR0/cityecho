@@ -611,7 +611,7 @@ function parseJsonOrElse(json, fallback) {
 								{ type:'span', attrs:{class:'spacer'} },
 								{ type:'button', attrs:{class:'close-button'}, children:['⨯'] },
 							] },
-							cfg.text ? { type:'p', category:'-', field:'text' } : [],
+							cfg.text ? { type:'p', category:'-', field:'text', attrs:{class:'default-text'} } : [],
 							cfg.body || [],
 							{ type: 'div', children: [
 								{ type:'button', attrs:{class:'submit-button'}, children:[cfg.submitButton||'OK'] },
