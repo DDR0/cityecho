@@ -46,13 +46,46 @@ const ensureRowsAffected = r => {
 const query = (query, params) => {
 	conf.db.logQueries && log.info({query, params, type:'sql2/promise'}, `sql query`);
 	
-	return Promise.resolve().then(()=>
-		sqlPool.getConnection()
-		.then(conn => {
-			const res = conn.query(query, params||[]);
-			conn.release();
-			return res;
-		})
+	return Promise.using(
+		() => sqlPool.getConnection().disposer(conn => conn.release()),
+		conn => conn.query(query, params||{})
+	);
+};
+
+const transactionalQuery = undo => {
+	conf.db.logQueries && log.info({type:'sql2/promise', transaction:'started'}, `sql transaction`);
+	
+	let inTransaction = true;
+	return Promise.using(
+		() => sqlPool.getConnection()
+			.disposer(conn => {
+				if(inTransaction) {
+					conf.db.logQueries && log.info({type:'sql2/promise', transaction:'comitted'}, `sql transaction`);
+					inTransaction=false;
+					return conn.commit()
+					.then(()=>conn.release())
+					.catch(e=>{
+						conn.release(); 
+						throw e;
+					});
+				} else {
+					return conn.release();
+				}
+			}),
+		conn => {
+			undo.push(()=>{
+				if(inTransaction) {
+					conf.db.logQueries && log.info({type:'sql2/promise', transaction:'reverted'}, `sql transaction`);
+					inTransaction=false;
+					return conn.rollback();
+				} else {
+					return Promise.resolve();
+				}
+			});
+			
+			return conn.beginTransaction()
+				.then(()=>conn);
+		}
 	);
 };
 

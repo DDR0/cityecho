@@ -257,13 +257,9 @@ const ensureRowsAffected = r => {
 const query = (query, params) => {
 	conf.db.logQueries && log.info({query, params, type:'sql2/promise'}, `sql query`);
 	
-	return Promise.resolve().then(()=>
-		sqlPool.getConnection()
-		.then(conn => {
-			const res = conn.query(query, params||[]);
-			conn.release();
-			return res;
-		})
+	return Promise.using(
+		() => sqlPool.getConnection().disposer(conn => conn.release()),
+		conn => conn.query(query, params||{})
 	);
 };
 
