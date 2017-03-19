@@ -1,4 +1,4 @@
-#!/usr/bin/nodejs
+
 /* eslint-env node */
 //The CityEcho API server.
 "use strict";
@@ -258,8 +258,8 @@ const query = (query, params) => {
 	conf.db.logQueries && log.info({query, params, type:'sql2/promise'}, `sql query`);
 	
 	return Promise.using(
-		() => sqlPool.getConnection().disposer(conn => conn.release()),
-		conn => conn.query(query, params||{})
+		Promise.resolve(sqlPool.getConnection()).disposer(conn => conn.release()),
+		conn => conn.query(query, params)
 	);
 };
 
@@ -428,10 +428,12 @@ function respondToHttpRequest(req, res) {
 				signedToken.decode(_userToken).catch(()=>Promise.reject(new Error('logged out'))) :
 				Promise.reject(new Error('logged out')) :
 			Promise.resolve({});
-				
+		
+		let auth;		
 		getAuthTokenData
 		.then(getRequestBodyContent(req, parsedUrl.params))
-		.then(auth=>actionData[req.method].action(parsedUrl.params, auth)) //Note: params isn't filled from body if we bind() here.
+		.then(_auth=>auth=_auth) //passed through getRequestBodyContent
+		.then(()=>actionData[req.method].action(parsedUrl.params, auth)) //Note: params isn't filled from body if we bind() here.
 		.then(data=>{
 			if(data === undefined) { throw new Error('No data produced from API action. (Must be at least an empty map.)'); }
 			
@@ -464,6 +466,7 @@ function respondToHttpRequest(req, res) {
 				elementCount:Object.keys(data).length, 
 				url:req.url, 
 				durationMs:requestDuration(),
+				userId: auth.id,
 			}, 'response successful');
 		})
 		//This doesn't seem to be needed any more, it seems to be redundant with the catch block after.
@@ -2211,7 +2214,7 @@ function savePaymentToken(params, auth) {
 		email: params.email,
 		crypt_type: '7',
 	}).then(r => {
-		log.info('moneris response', r);
+		log.info('moneris RAT response', r);
 		
 		const responseMessages = r.ResponseCode.map(code=>(conf.moneris.financialResponseCodes[code]||{}).description||'');
 		log.info('bank response codes', responseMessages);
@@ -2328,7 +2331,7 @@ function verifyEchopayPayment(params) { //TODO: The displayed message, in the br
 	
 	if(!params.token) { return {verified:false, reason:'noToken', _http_status:400}; }
 	
-	let paymentPartId, draft, depositMethod, property, payerAccount;
+	let paymentPart, draft, depositMethod, property, payerAccount;
 	const action = stateData.startAction();
 	return signedToken.decode(params.token)
 	.catch(()=>({verified:false, reason:'badToken', _http_status:400}))
@@ -2395,8 +2398,11 @@ function verifyEchopayPayment(params) { //TODO: The displayed message, in the br
 			paymentMethodId: draft.paymentDetails.preferredPaymentMethodId,
 		});
 	})
-	.then(token => query(`DELETE FROM drafts WHERE draft_id = :draft_id`, draft))
-	.then(ensureRowsAffected)
+	.then(_paymentPart => {
+		paymentPart = _paymentPart;
+		return query(`DELETE FROM drafts WHERE draft_id = :draft_id`, draft);
+	})
+	.then(()=>stateData.startAction().step.echopay.preauthCreditCard(paymentPart))
 	.catch(action.revert);
 }
 
@@ -2671,3 +2677,14 @@ function getEchopayBatchInfo(params, auth) {
 		scheduledInMinutes: Math.round(moment.duration(moment().endOf('hour').diff()).as('minutes')),
 	};
 }
+
+
+/*
+if(conf.developmentMode) {
+	setInterval(()=>{
+		const s = stateData.startAction();
+		const c = query(`select 5`);
+		debugger;
+	}, 1000);
+}
+//*/

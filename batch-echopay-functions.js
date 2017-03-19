@@ -3,6 +3,7 @@
 "use strict";
 
 const conf = require('./data-server-config.js');
+const stateData = require('./data-server-state.node.js');
 const log = require('bunyan').createLogger(conf.bunyan); log.level('debug');
 const Promise = require('bluebird'); Promise.config(conf.bluebird);
 const sql = require('mysql2');

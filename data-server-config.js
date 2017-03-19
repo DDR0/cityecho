@@ -69,6 +69,7 @@ function dbFormatQuery(query, values) {
 
 conf.db = {
 	logQueries: false,
+	logTransactions: true,
 	localInstance: developmentMode,
 	name: 'CityEcho',
 	development: {

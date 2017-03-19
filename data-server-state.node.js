@@ -47,20 +47,21 @@ const query = (query, params) => {
 	conf.db.logQueries && log.info({query, params, type:'sql2/promise'}, `sql query`);
 	
 	return Promise.using(
-		() => sqlPool.getConnection().disposer(conn => conn.release()),
-		conn => conn.query(query, params||{})
+		Promise.resolve(sqlPool.getConnection()).disposer(conn => conn.release()),
+		conn => conn.query(query, params)
 	);
 };
 
-const transactionalQuery = undo => {
-	conf.db.logQueries && log.info({type:'sql2/promise', transaction:'started'}, `sql transaction`);
+const transactionalQuery = (undo, callback) => {
+	if(!callback) { throw new Error('callback must be a function(conn) → promise'); }
+	conf.db.logTransactions && log.info({type:'sql2/promise', transaction:'started'}, `sql transaction`);
 	
 	let inTransaction = true;
 	return Promise.using(
-		() => sqlPool.getConnection()
+		Promise.resolve(sqlPool.getConnection())
 			.disposer(conn => {
 				if(inTransaction) {
-					conf.db.logQueries && log.info({type:'sql2/promise', transaction:'comitted'}, `sql transaction`);
+					conf.db.logTransactions && log.info({type:'sql2/promise', transaction:'comitted'}, `sql transaction`);
 					inTransaction=false;
 					return conn.commit()
 					.then(()=>conn.release())
@@ -75,7 +76,7 @@ const transactionalQuery = undo => {
 		conn => {
 			undo.push(()=>{
 				if(inTransaction) {
-					conf.db.logQueries && log.info({type:'sql2/promise', transaction:'reverted'}, `sql transaction`);
+					conf.db.logTransactions && log.info({type:'sql2/promise', transaction:'reverted'}, `sql transaction`);
 					inTransaction=false;
 					return conn.rollback();
 				} else {
@@ -84,7 +85,7 @@ const transactionalQuery = undo => {
 			});
 			
 			return conn.beginTransaction()
-				.then(()=>conn);
+				.then(()=>callback(conn));
 		}
 	);
 };
@@ -316,7 +317,6 @@ const fns = {
 	
 	
 	echopay: {
-		//Returns a deposit object, like {type:'cheque', name:'whatever', address:…}
 		assertCanCreateCheque: assertObjShape.bind(0, {
 			accountId: 'id',
 			displayName: false,
@@ -327,6 +327,8 @@ const fns = {
 			province: 'strlen',
 			postalCode: 'strlen',
 		}),
+		
+		//Returns a deposit object, like {type:'cheque', name:'whatever', address:…}
 		createOrGetPreferredDepositMethod: (undo, params) => {
 			fns.echopay.assertCanCreateCheque(params);
 			
@@ -510,10 +512,92 @@ const fns = {
 			.then(()=>{
 				undo.push(()=>{ throw new Error('undo create payment part not implemented'); });
 			})
+			.then(()=>newPaymentPartRecord)
 			.catch(e=>{
 				log.info('errored creating payment part', e);
 				throw e;
 			});
+		},
+		
+		getDueToBePreauthedRentPayments: (undo) =>
+			query(`
+				SELECT 
+					a.payment_part_id,
+					a.amount,
+					a.amount_currency,
+					b.expdate,
+					c.due_on
+				FROM 
+					payment_parts a,
+					payment_methods b,
+					payments c
+				WHERE 
+					a.preauth_date IS NULL
+					AND a.status = 'scheduled'
+					AND b.payment_method_id = a.payment_method_id
+					AND c.payment_id = a.payment_id
+					AND c.due_on < NOW() + INTERVAL 2 MONTH #TODO: Change this to WEEK for release.
+			`)
+			.spread(rows=>rows),
+		
+		preauthCreditCard: (undo, params) => {
+			assertObjShape({ payment_part_id:'id' }, params);
+			
+			return transactionalQuery(undo, conn => 
+			conn.query(`
+				SELECT 
+					a.payment_id,
+					a.payment_method_id,
+					a.qbo_sub_customer_id,
+					a.preauth_date,
+					a.amount,
+					a.amount_currency,
+					b.moneris_vault_token,
+					b.expdate,
+					c.id as account_id
+				FROM 
+					payment_parts a,
+					payment_methods b,
+					accounts c
+				WHERE 
+					a.payment_part_id = :payment_part_id
+					AND b.payment_method_id = a.payment_method_id
+					AND c.id = b.account_id
+				FOR UPDATE
+			`, params)
+			.spread(rows => assertTruthy(rows[0]))
+			.then(res => {
+				console.warn('is in future?', res.expdate);
+				assertTruthy(!res.preauth_date, 'Credit card has already been preauthed.');
+				return moneris({
+					type: 'res_preauth_cc',
+					crypt_type: '7',
+					order_id: params.payment_part_id,
+					data_key: res.moneris_vault_token,
+					cust_id: res.account_id,
+					amount: res.amount,
+				});
+			}).then(r => {
+				log.info('moneris RPC response', r);
+				return;
+				return conn.query(`
+					UPDATE payment_parts 
+					SET preauth_date = NOW() 
+					WHERE payment_part_id = :payment_part_id
+				`, params);
+			}) ); //The FOR UPDATE part of the select below, along with the transactional query, should ensure that we can't be processing the credit card twice at once. (Note, we still have to check if it's already been processed.)
+			
+			//upload charge info to qbo
+		},
+		
+		getDueToBeChargedRentPayments: (undo, params) => {
+			//Get all pending rent payments which are due to be charged and have not been processed.
+		},
+		
+		chargeCreditCard: (undo, params) => {
+			//verify params is payment_method
+			//use moneris to charge card
+			//upload charge info to qbo
 		},
 	},
 	
