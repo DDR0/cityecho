@@ -63,7 +63,7 @@ const transactionalQuery = (undo, callback) => {
 				if(inTransaction) {
 					conf.db.logTransactions && log.info({type:'sql2/promise', transaction:'comitted'}, `sql transaction`);
 					inTransaction=false;
-					return conn.commit()
+					return conn.query('COMMIT')
 					.then(()=>conn.release())
 					.catch(e=>{
 						conn.release(); 
@@ -78,14 +78,16 @@ const transactionalQuery = (undo, callback) => {
 				if(inTransaction) {
 					conf.db.logTransactions && log.info({type:'sql2/promise', transaction:'reverted'}, `sql transaction`);
 					inTransaction=false;
-					return conn.rollback();
+					return conn.query('ROLLBACK');
 				} else {
 					return Promise.resolve();
 				}
 			});
 			
-			return conn.beginTransaction()
-				.then(()=>callback(conn));
+			return conn.query('START TRANSACTION')
+			.then(callback.bind(0, (query, args) => 
+				new Promise((res, rej) => conn.query(query, args).then(res).catch(rej))
+			));
 		}
 	);
 };
@@ -212,8 +214,9 @@ exports.startAction = () => {
 	};
 	return {
 		step: new Proxy(fns, callWithUndo),
-		undo: () => new Promise((resolve, reject) => runEachPromise(undo, ()=>resolve())),
-		revert: e => new Promise((resolve, reject) => runEachPromise(undo, ()=>reject(e))),
+		undo:   e => new Promise((resolve, reject) => runEachPromise(undo, ()=>resolve(e))),
+		revert: e => new Promise((resolve, reject) => runEachPromise(undo, ()=>reject(e))), //obsolete, use abort instead
+		abort:  e => new Promise((resolve, reject) => runEachPromise(undo, ()=>reject(e))),
 	};
 };
 
@@ -519,14 +522,18 @@ const fns = {
 			});
 		},
 		
-		getDueToBePreauthedRentPayments: (undo) =>
+		getDueToExpireCreditCards: (undo, params) => {
+			//todo
+		},
+		
+		getNewlyExpiredCreditCards: (undo, params) => {
+			//todo
+		},
+		
+		getDueToBePreauthedRentPayments: (undo, params) =>
 			query(`
 				SELECT 
-					a.payment_part_id,
-					a.amount,
-					a.amount_currency,
-					b.expdate,
-					c.due_on
+					a.payment_part_id
 				FROM 
 					payment_parts a,
 					payment_methods b,
@@ -540,58 +547,60 @@ const fns = {
 			`)
 			.spread(rows=>rows),
 		
-		preauthCreditCard: (undo, params) => {
-			assertObjShape({ payment_part_id:'id' }, params);
-			
-			return transactionalQuery(undo, conn => 
-			conn.query(`
-				SELECT 
-					a.payment_id,
-					a.payment_method_id,
-					a.qbo_sub_customer_id,
-					a.preauth_date,
-					a.amount,
-					a.amount_currency,
-					b.moneris_vault_token,
-					b.expdate,
-					c.id as account_id
-				FROM 
-					payment_parts a,
-					payment_methods b,
-					accounts c
-				WHERE 
-					a.payment_part_id = :payment_part_id
-					AND b.payment_method_id = a.payment_method_id
-					AND c.id = b.account_id
-				FOR UPDATE
-			`, params)
-			.spread(rows => assertTruthy(rows[0]))
-			.then(res => {
-				console.warn('is in future?', res.expdate);
-				assertTruthy(!res.preauth_date, 'Credit card has already been preauthed.');
-				return moneris({
-					type: 'res_preauth_cc',
-					crypt_type: '7',
-					order_id: params.payment_part_id,
-					data_key: res.moneris_vault_token,
-					cust_id: res.account_id,
-					amount: res.amount,
-				});
-			}).then(r => {
-				log.info('moneris RPC response', r);
-				return;
-				return conn.query(`
-					UPDATE payment_parts 
-					SET preauth_date = NOW() 
-					WHERE payment_part_id = :payment_part_id
-				`, params);
-			}) ); //The FOR UPDATE part of the select below, along with the transactional query, should ensure that we can't be processing the credit card twice at once. (Note, we still have to check if it's already been processed.)
-			
-			//upload charge info to qbo
-		},
-		
 		getDueToBeChargedRentPayments: (undo, params) => {
 			//Get all pending rent payments which are due to be charged and have not been processed.
+		},
+		
+		preauthCreditCard: (undo, params) => {
+			assertObjShape({ payment_part_id:'id' }, params);
+			log.debug('preauthing credit card', params.payment_part_id);
+			
+			return transactionalQuery(undo, query => 
+				query(`
+					SELECT 
+						a.payment_id,
+						a.payment_method_id,
+						a.qbo_sub_customer_id,
+						a.preauth_date,
+						a.amount,
+						a.amount_currency,
+						b.moneris_vault_token,
+						b.expdate,
+						c.id as account_id
+					FROM 
+						payment_parts a,
+						payment_methods b,
+						accounts c
+					WHERE 
+						a.payment_part_id = :payment_part_id
+						AND b.payment_method_id = a.payment_method_id
+						AND c.id = b.account_id
+					FOR UPDATE
+				`, params)
+				.spread(rows => assertTruthy(rows[0]))
+				.then(res => {
+					console.warn('is in future?', res.expdate);
+					assertTruthy(!res.preauth_date, 'Credit card has already been preauthed.');
+					return moneris({
+						type: 'res_preauth_cc',
+						crypt_type: '7',
+						order_id: params.payment_part_id,
+						data_key: res.moneris_vault_token,
+						cust_id: res.account_id,
+						amount: res.amount,
+					});
+				}).then(r => {
+					log.info('moneris RPC response', r);
+					return;
+					return query(`
+						UPDATE payment_parts 
+						SET preauth_date = NOW() 
+						WHERE payment_part_id = :payment_part_id
+					`, params);
+				})
+			); //The FOR UPDATE part of the select below, along with the transactional query, should ensure that we can't be processing the credit card twice at once. (Note, we still have to check if it's already been processed.)
+				
+				//upload charge info to qbo
 		},
 		
 		chargeCreditCard: (undo, params) => {
