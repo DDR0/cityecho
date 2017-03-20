@@ -1,4 +1,4 @@
-/* eslint-env node, es6 */
+/* eslint-env node, es7 */
 //The CityEcho API server state module.
 "use strict";
 
@@ -159,5 +159,15 @@ function checkRequiredParamsExist(paramsObj, typedef, overflow) {
 }
 
 
-
-log.info('hello world');
+(async function processStuff() {
+	const readEchopay = stateData.startAction().step.echopay;
+	const rentPayments = await readEchopay.getDueToBePreauthedRentPayments();
+	
+	const preauthResults = await Promise.mapSeries(rentPayments, async rentPayment => {
+		const action = stateData.startAction();
+		const preauthResults = await action.step.echopay.preauthCreditCard(rentPayment)
+			.catch(action.undo);
+		if(preauthResults instanceof Error) { log.error(preauthResults); }
+	});
+	sqlPool.end();
+})().then(()=>process.exit(0)); //The event loop seems to never be drained, so call exit explicitly.

@@ -329,6 +329,7 @@ conf.individuallySettableFields = { //proto must be null or else built-in object
 
 
 conf.moneris.financialResponseCodes = { //{royalBankCode: {"description", [isoCodes]}
+	"null":{description:"logic error, not sent for approval",                isoCodes:[]},
 	"000": {description:"Approved, account balances included",               isoCodes:["00"]},
 	"001": {description:"Approved, account balances not included",           isoCodes:["00", "10"]},
 	"002": {description:"Approved, country club",                            isoCodes:["00"]},
