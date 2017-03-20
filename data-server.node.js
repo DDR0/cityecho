@@ -463,9 +463,10 @@ function respondToHttpRequest(req, res) {
 			
 			log.info({
 				reqId, 
-				elementCount:Object.keys(data).length, 
-				url:req.url, 
-				durationMs:requestDuration(),
+				elementCount: Object.keys(data).length, 
+				method: req.method,
+				url: req.url,
+				durationMs: requestDuration(),
 				userId: auth.id,
 			}, 'response successful');
 		})
@@ -2636,23 +2637,25 @@ function initialiseAdmin(socket, params, auth) {
 
 //TODO: Replace batch history list here with a database table.
 const PREVIOUS_BATCH_RUNS_HISTORY_SIZE = 24;
-const MAX_BATCH_RUN_TIME = moment.duration(15, 'minutes').as('ms');
+const MAX_BATCH_RUN_TIME = moment.duration(5, 's').as('ms'); //TODO: Should be 15 minutes.
 
 let previousBatchRuns = [];
 const runEchopayBatch = () => {
 	log.info('started echopay batch');
-	const batchRecord = { start:moment() };
-	const batch = execFile('nodejs', ['batch-echopay-functions.js'], {}, (error, stdout, stderr)=>{
+	const startHrTime = process.hrtime();
+	const batchRecord = { start:moment().toISOString() };
+	const batch = execFile('nodejs', ['--harmony-async-await', 'batch-echopay-functions.js'], {}, (error, stdout, stderr)=>{
 		clearTimeout(timeout);
-		process.stdout.write(stdout); //Echo the ran output; it gets swallowed silently otherwise.
-		process.stderr.write(stderr);
 		batchRecord.error = error && error.code;
-		batchRecord.end = moment();
-		batchRecord.duration = batchRecord.end.diff(batchRecord.start);
+		const dur = process.hrtime(startHrTime);
+		batchRecord.duration = `${dur[0]}.${dur[1]}s`;
 		previousBatchRuns.push(batchRecord);
 		previousBatchRuns = previousBatchRuns.slice(-PREVIOUS_BATCH_RUNS_HISTORY_SIZE);
 		log.info('finished echopay batch', batchRecord);
 	});
+	//Echo the ran output; it gets swallowed silently otherwise.
+	batch.stdout.on('data', data => process.stdout.write(data));
+	batch.stderr.on('data', data => process.stderr.write(data));
 	const timeout = setTimeout(()=>batch.kill(), MAX_BATCH_RUN_TIME);
 };
 
