@@ -165,9 +165,10 @@ function checkRequiredParamsExist(paramsObj, typedef, overflow) {
 	
 	const preauthResults = await Promise.mapSeries(rentPayments, async rentPayment => {
 		const action = stateData.startAction();
-		const preauthResults = await action.step.echopay.preauthCreditCard(rentPayment)
-			.catch(action.undo);
-		if(preauthResults instanceof Error) { log.error(preauthResults); }
+		try {
+			return await action.step.echopay.preauthCreditCard(rentPayment);
+		} catch (e) { action.undo(e); }
 	});
 	sqlPool.end();
+	return preauthResults;
 })().then(()=>process.exit(0)); //The event loop seems to never be drained, so call exit explicitly.

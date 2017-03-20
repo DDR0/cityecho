@@ -214,7 +214,7 @@ exports.startAction = () => {
 	};
 	return {
 		step: new Proxy(fns, callWithUndo),
-		undo:   e => new Promise((resolve, reject) => runEachPromise(undo, ()=>resolve(e))),
+		undo:   e => new Promise((resolve, reject) => runEachPromise(undo, ()=>(log.error(e), resolve(e)))),
 		revert: e => new Promise((resolve, reject) => runEachPromise(undo, ()=>reject(e))), //obsolete, use abort instead
 		abort:  e => new Promise((resolve, reject) => runEachPromise(undo, ()=>reject(e))),
 	};
