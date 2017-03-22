@@ -136,7 +136,7 @@ conf.qbo = {
 	callbackKey: `D/KEWaLeAD{'=c*%dQ9}K' '~`, //This is for internal use, for the callback.
 	consumerKey: 'qyprdC4vLf1vanTSW046HIT17gXOoX', //Copied from https://developer.intuit.com/v2/ui#/app/appdetail/b7rrkf8bfm/b7rrkf8bj2/development?anchor=development.keys
 	consumerSecret: 'FDTXgshYNIHU9GxaoTaIpldAuxalf2nDi1JU4II7', //' ' '
-	devPrefix: developmentMode ? '2-' : '', //If in dev mode, this prefixes every single name created to avoid duplicates. Duplicates, after being marked inactive, seems to take a while to get removed from the QBO system so you can create another one with the same name.
+	devPrefix: developmentMode ? '7-' : '', //If in dev mode, this prefixes every single name created to avoid duplicates. Duplicates, after being marked inactive, seems to take a while to get removed from the QBO system so you can create another one with the same name. (Also used for repeat runs with Moneris. Ssssh.)
 };
 
 conf.scraperKey = 'kYquo Q1LV kGPttb_a1fCqal';
@@ -148,7 +148,7 @@ conf.moneris.credentials = developmentMode ? {
 	test: true,
 	debug_xml: true,
 } : {
-	store_id: 'store2', //no real credentials yet
+	store_id: 'store2', //no real credentials ye.t
 	api_token: 'yesguy',
 	test: true,
 	debug_xml: true,

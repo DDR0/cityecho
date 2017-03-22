@@ -544,17 +544,36 @@ const fns = {
 					AND b.payment_method_id = a.payment_method_id
 					AND c.payment_id = a.payment_id
 					AND c.due_on < NOW() + INTERVAL 2 MONTH #TODO: Change this to WEEK for release.
+					AND c.due_on > NOW()
 			`)
 			.spread(rows=>rows),
 		
-		getDueToBeChargedRentPayments: (undo, params) => {
+		getDueToBeChargedRentPayments: (undo, params) => 
+			query(`
+				SELECT 
+					a.payment_part_id
+				FROM 
+					payment_parts a,
+					payment_methods b,
+					payments c
+				WHERE 
+					a.charge_date IS NULL
+					AND a.status = 'scheduled'
+					AND b.payment_method_id = a.payment_method_id
+					AND c.payment_id = a.payment_id
+					AND c.due_on < NOW() + INTERVAL 4 MONTH #TODO: Change this to DAY for release.
+					AND c.due_on > NOW()
+			`)
+			.spread(rows=>rows),
 			//Get all pending rent payments which are due to be charged and have not been processed.
-		},
 		
 		preauthCreditCard: (undo, params) => {
+			//The FOR UPDATE part of the select below, along with the transactional query, should ensure that we can't be processing the credit card twice at once. (Note, we still have to check if it's already been processed.)
+			
 			assertObjShape({ payment_part_id:'id' }, params);
 			log.debug('preauthing credit card', params.payment_part_id);
 			
+			let paymentInfo;
 			return transactionalQuery(undo, query => 
 				query(`
 					SELECT 
@@ -579,33 +598,110 @@ const fns = {
 				`, params)
 				.spread(rows => assertTruthy(rows[0]))
 				.then(res => {
-					console.warn('is in future?', res.expdate);
-					assertTruthy(!res.preauth_date, 'Credit card has already been preauthed.');
+					paymentInfo = res;
+					console.warn('is in future?', paymentInfo.expdate);
+					assertTruthy(!paymentInfo.preauth_date, 'Credit card has already been preauthed.');
+					
 					return moneris({
 						type: 'res_preauth_cc',
 						crypt_type: '7',
-						order_id: params.payment_part_id,
-						data_key: res.moneris_vault_token,
-						cust_id: res.account_id,
-						amount: res.amount,
+						order_id: conf.qbo.devPrefix + params.payment_part_id,
+						data_key: paymentInfo.moneris_vault_token,
+						cust_id: paymentInfo.account_id,
+						amount: paymentInfo.amount,
 					});
 				}).then(r => {
 					log.info('moneris RPC response', r);
-					return;
+					
+					//cc preauth failure
+					if(!(parseInt(r.ResponseCode[0], 10) < 50)) { //'null' is an option, so parseInt may return NaN in case of failure, which is why we negate the comparison so it all works out.
+						const err = new Error('cc preauth failure');
+						err._report = (conf.moneris.financialResponseCodes[r.ResponseCode[0]]||{description:"Unknown financial response code "+r.ResponseCode[0]}).description;
+						throw err;
+					}
+					assertTruthy(r.TransID[0], 'Moneris transaction completed without giving a required transaction ID.');
+					
 					return query(`
 						UPDATE payment_parts 
-						SET preauth_date = NOW() 
+						SET preauth_date = NOW(),
+							charge_transaction_number = :charge_transaction_number
 						WHERE payment_part_id = :payment_part_id
-					`, params);
+					`, {
+						payment_part_id: params.payment_part_id,
+						charge_transaction_number: r.TransID[0], //This gets fed into the txn_number field when completing the pre-authorized transaction.
+					});
 				})
-			); //The FOR UPDATE part of the select below, along with the transactional query, should ensure that we can't be processing the credit card twice at once. (Note, we still have to check if it's already been processed.)
-				
-				//upload charge info to qbo
+			);
 		},
 		
 		chargeCreditCard: (undo, params) => {
-			//verify params is payment_method
-			//use moneris to charge card
+			//The FOR UPDATE part of the select below, along with the transactional query, should ensure that we can't be processing the credit card twice at once. (Note, we still have to check if it's already been processed.)
+			
+			assertObjShape({ payment_part_id:'id' }, params);
+			log.debug('charging credit card', params.payment_part_id);
+			
+			let paymentInfo;
+			return transactionalQuery(undo, query => 
+				query(`
+					SELECT 
+						a.payment_id,
+						a.payment_method_id,
+						a.qbo_sub_customer_id,
+						a.preauth_date,
+						a.charge_date,
+						a.amount,
+						a.amount_currency,
+						a.charge_transaction_number,
+						b.moneris_vault_token,
+						b.expdate,
+						c.id as account_id
+					FROM 
+						payment_parts a,
+						payment_methods b,
+						accounts c
+					WHERE 
+						a.payment_part_id = :payment_part_id
+						AND b.payment_method_id = a.payment_method_id
+						AND c.id = b.account_id
+					FOR UPDATE
+				`, params)
+				.spread(rows => assertTruthy(rows[0]))
+				.then(res => {
+					paymentInfo = res;
+					console.warn('is in future?', paymentInfo.expdate);
+					assertTruthy(paymentInfo.preauth_date, 'Credit card has not been preauthed.');
+					assertTruthy(!paymentInfo.charge_date, 'Credit card has already been charged.');
+					
+					/*
+					self._Request = "completion"
+					self._tags = {"order_id" : order_id, "comp_amount" : comp_amount, "txn_number" : txn_number, "crypt_type" : crypt_type}
+					self._order = ["order_id", "comp_amount", "txn_number", "crypt_type"]
+					*/
+					
+					return moneris({
+						type: 'completion',
+						crypt_type: '7',
+						order_id: conf.qbo.devPrefix + params.payment_part_id,
+						data_key: paymentInfo.moneris_vault_token,
+						cust_id: paymentInfo.account_id,
+						comp_amount: paymentInfo.amount,
+						txn_number: paymentInfo.charge_transaction_number,
+					});
+				}).then(r => {
+					log.info('moneris RPC response', r);
+					if(!(parseInt(r.ResponseCode[0], 10) < 50)) { //cc preauth failure - 'null' is an option, so parseInt may return NaN in case of failure, which is why we negate the comparison so it all works out.
+						const err = new Error('cc preauth failure');
+						err._report = (conf.moneris.financialResponseCodes[r.ResponseCode[0]]||{description:"Unknown financial response code "+r.ResponseCode[0]}).description;
+						throw err;
+					}
+					return query(`
+						UPDATE payment_parts 
+						SET charge_date = NOW() 
+						WHERE payment_part_id = :payment_part_id
+					`, params);
+				})
+			);
+			
 			//upload charge info to qbo
 		},
 	},

@@ -161,14 +161,31 @@ function checkRequiredParamsExist(paramsObj, typedef, overflow) {
 
 (async function processStuff() {
 	const readEchopay = stateData.startAction().step.echopay;
-	const rentPayments = await readEchopay.getDueToBePreauthedRentPayments();
 	
-	const preauthResults = await Promise.mapSeries(rentPayments, async rentPayment => {
+	//=========//
+	// PREAUTH //
+	//=========//
+	
+	await Promise.mapSeries(readEchopay.getDueToBePreauthedRentPayments(), async rentPayment => {
 		const action = stateData.startAction();
 		try {
 			return await action.step.echopay.preauthCreditCard(rentPayment);
 		} catch (e) { action.undo(e); }
 	});
+	
+	
+	
+	//========//
+	// CHARGE //
+	//========//
+	
+	await Promise.mapSeries(readEchopay.getDueToBeChargedRentPayments(), async rentPayment => {
+		const action = stateData.startAction();
+		try {
+			return await action.step.echopay.chargeCreditCard(rentPayment);
+		} catch (e) { action.undo(e); }
+	});
+	
+	
 	sqlPool.end();
-	return preauthResults;
 })().then(()=>process.exit(0)); //The event loop seems to never be drained, so call exit explicitly.

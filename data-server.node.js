@@ -2637,7 +2637,7 @@ function initialiseAdmin(socket, params, auth) {
 
 //TODO: Replace batch history list here with a database table.
 const PREVIOUS_BATCH_RUNS_HISTORY_SIZE = 24;
-const MAX_BATCH_RUN_TIME = moment.duration(5, 's').as('ms'); //TODO: Should be 15 minutes.
+const MAX_BATCH_RUN_TIME = moment.duration(30, 's').as('ms'); //TODO: Should be 15 minutes.
 
 let previousBatchRuns = [];
 const runEchopayBatch = () => {

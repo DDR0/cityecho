@@ -313,7 +313,7 @@ class EchopayBatch extends React.Component {
 						{this.state.previousBatchRuns.reverse().map(record=>
 							<tr key={record.start} className={record.error?'error':null}>
 								<td>{moment(record.start).format('YYYY-MM-DD h:mm a')} <span className="note">({moment(record.start).fromNow()})</span></td>
-								<td>{record.duration}ms</td>
+								<td>{record.duration}</td>
 								<td>{record.error||'-'}</td>
 							</tr>
 						)}
