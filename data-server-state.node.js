@@ -501,6 +501,7 @@ const fns = {
 			}))
 			.then(r=>{
 				log.info('created customer', r);
+				assertTruthy(r.Id);
 				newPaymentPartRecord.qbo_sub_customer_id = r.Id;
 				undo.push(()=>{ throw new Error('undo upload payment part to qbo not implemented'); });
 				
@@ -508,7 +509,7 @@ const fns = {
 					INSERT INTO payment_parts 
 						(payment_part_id,  payment_id,  payment_method_id,  qbo_sub_customer_id,  name,  amount,  recurring,  status)
 					VALUES
-						(:payment_part_id, :payment_id, :payment_method_id, :payment_id,          :name, :amount, :recurring, :status)
+						(:payment_part_id, :payment_id, :payment_method_id, :qbo_sub_customer_id, :name, :amount, :recurring, :status)
 				`, newPaymentPartRecord);
 			})
 			.then(ensureRowsAffected)
@@ -599,7 +600,7 @@ const fns = {
 				.spread(rows => assertTruthy(rows[0]))
 				.then(res => {
 					paymentInfo = res;
-					console.warn('is in future?', paymentInfo.expdate);
+					console.warn('is in future?', paymentInfo.expdate); //Format is like YYYY-MM-DD?
 					assertTruthy(!paymentInfo.preauth_date, 'Credit card has already been preauthed.');
 					
 					return moneris({
@@ -672,11 +673,23 @@ const fns = {
 					assertTruthy(paymentInfo.preauth_date, 'Credit card has not been preauthed.');
 					assertTruthy(!paymentInfo.charge_date, 'Credit card has already been charged.');
 					
-					/*
-					self._Request = "completion"
-					self._tags = {"order_id" : order_id, "comp_amount" : comp_amount, "txn_number" : txn_number, "crypt_type" : crypt_type}
-					self._order = ["order_id", "comp_amount", "txn_number", "crypt_type"]
-					*/
+					return getQbo().then(qbo=>qbo.createSalesReceiptAsync({
+						CustomerRef: { value:paymentInfo.qbo_sub_customer_id },
+						Line: [{
+							LineNum: 1,
+							Description: `Rent Payment, $${paymentInfo.amount} (Credit Card)`,
+							Amount: paymentInfo.amount,
+							DetailType: "SalesItemLineDetail",
+							SalesItemLineDetail: {
+								UnitPrice: paymentInfo.amount,
+								Qty: 1,
+								TaxCodeRef: { value:2 }
+							}
+						}],
+					}));
+				}).then(r => { //TODO DDR 2017-03-22: Should the salesReceipt be split up, or is that the payments side of things? (It seems like it should be the payments to me.)
+					log.info('created sales receipt', r);
+					assertTruthy(r.Id);
 					
 					return moneris({
 						type: 'completion',

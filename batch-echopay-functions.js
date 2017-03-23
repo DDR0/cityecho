@@ -8,11 +8,9 @@ const log = require('bunyan').createLogger(conf.bunyan); log.level('debug');
 const Promise = require('bluebird'); Promise.config(conf.bluebird);
 const sql = require('mysql2');
 const sqlPool = require('mysql2/promise').createPool(conf.db.credentials);
-const crypto = require('crypto');
 const AWS = conf.developmentMode ? null : require('aws-sdk');
 const mailGenerator = new (require('mailgen'))(conf.mailgen);
 const QuickBooks = require('node-quickbooks');
-const request = require('request');
 const moment = require('moment');
 const moneris = require('moneris').bind(0,conf.moneris.credentials);
 
@@ -28,18 +26,6 @@ const dump = (tag,dat)=>dat?
 	(dat=tag,log.debug(dat),dat);
 
 const assertTruthy = (val,msg)=>{ if(val) return val; else throw new Error(msg||'falsey'); };
-
-const newDatabaseId = (()=>{
-	//Generate a random database ID of 20 characters. Don't use base64 because it requires two more non-alphanumeric characters.
-	const dict = Object.freeze('0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'.split(''));
-	const dictLen = dict.length;
-
-	const appendUint16AsChar = (str, uint16) => str.concat(dict[uint16 / 0x10000 * dictLen | 0]);
-	const ID_LENGTH = 20;
-	return () => Array.prototype.reduce.call(
-		new Uint16Array(crypto.randomBytes(Uint16Array.BYTES_PER_ELEMENT * ID_LENGTH).buffer),
-		appendUint16AsChar, '');
-})();
 
 const regexTest = Function.prototype.bind.bind(RegExp.prototype.test);
 
@@ -159,13 +145,25 @@ function checkRequiredParamsExist(paramsObj, typedef, overflow) {
 }
 
 
-(async function processStuff() {
+
+
+
+
+
+
+
+
+
+
+
+
+
+(async function batchFunctions() {
 	const readEchopay = stateData.startAction().step.echopay;
 	
-	//=========//
-	// PREAUTH //
-	//=========//
 	
+	
+	//preauth credit card
 	await Promise.mapSeries(readEchopay.getDueToBePreauthedRentPayments(), async rentPayment => {
 		const action = stateData.startAction();
 		try {
@@ -175,16 +173,14 @@ function checkRequiredParamsExist(paramsObj, typedef, overflow) {
 	
 	
 	
-	//========//
-	// CHARGE //
-	//========//
-	
+	//charge credit card
 	await Promise.mapSeries(readEchopay.getDueToBeChargedRentPayments(), async rentPayment => {
 		const action = stateData.startAction();
 		try {
 			return await action.step.echopay.chargeCreditCard(rentPayment);
 		} catch (e) { action.undo(e); }
 	});
+	
 	
 	
 	sqlPool.end();

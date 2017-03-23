@@ -11,6 +11,7 @@ conf.version = '0.1';
 
 const developmentMode = !!((process.env.CE_ENV||'').indexOf('development')+1);
 conf.developmentMode = developmentMode;
+conf.devPrefix = developmentMode ? '9-' : '', //If in dev mode, this prefixes external names created to avoid duplicates. Duplicates, after being marked inactive, seems to take a while to get removed from the QBO system so you can create another one with the same name. Also useful for repeat runs with Moneris' Vault.
 
 conf.publicHttpPort = 8003;
 conf.secretHttpPort = 8005; //used by test_init.frag.node.js
@@ -136,7 +137,7 @@ conf.qbo = {
 	callbackKey: `D/KEWaLeAD{'=c*%dQ9}K' '~`, //This is for internal use, for the callback.
 	consumerKey: 'qyprdC4vLf1vanTSW046HIT17gXOoX', //Copied from https://developer.intuit.com/v2/ui#/app/appdetail/b7rrkf8bfm/b7rrkf8bj2/development?anchor=development.keys
 	consumerSecret: 'FDTXgshYNIHU9GxaoTaIpldAuxalf2nDi1JU4II7', //' ' '
-	devPrefix: developmentMode ? '7-' : '', //If in dev mode, this prefixes every single name created to avoid duplicates. Duplicates, after being marked inactive, seems to take a while to get removed from the QBO system so you can create another one with the same name. (Also used for repeat runs with Moneris. Ssssh.)
+	devPrefix: conf.devPrefix,
 };
 
 conf.scraperKey = 'kYquo Q1LV kGPttb_a1fCqal';
