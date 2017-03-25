@@ -787,6 +787,8 @@ const actions = Object.freeze({
 	shouldReload: conf.developmentMode ? {
 		POST: {authed:false, action:()=>(io.sockets.emit('dev-reload'),true)},
 	} : {},
+	
+	test: conf.developmentMode ? stateData.startAction().step.listing.getOrCreateWithQboByAddress : ()=>({}),
 });
 if('toString' in actions) {
 	throw new Error('Can\'t start server: The “actions” map contains some built-in properties, such as toString, which could probably be used to exfilterate data. Please make sure that window.actions has no prototype.');
@@ -994,7 +996,7 @@ function createListing(params, auth) {
 			ST_GeomFromText('POINT(${parseFloat(params.location.x)} ${parseFloat(params.location.y)})') );
 	`, params)
 	.then(r=>initialRowsCreated = assertTruthy(r.affectedRows))
-	.then(Promise.all([
+	.then(()=>Promise.all([
 		pswExec(`
 			INSERT INTO listing_application_documents (id) VALUES (:newId);
 		`, params),
@@ -2095,8 +2097,16 @@ function inviteTenantToPayForProperty(params, auth) {
 		const qboPropertyId = propRow[0].qbo_customer_id;
 		
 		return Promise.resolve()
-		.then(qboVendorId ? ()=>{} : registerVendorWithQBO.bind(0,userRow[0]))
-		.then(qboPropertyId ? ()=>{} : registerPropertyWithQBO.bind(0,propRow[0]))
+		.then(qboVendorId ? ()=>{} : () => {
+			const action = stateData.startAction();
+			return action.step.account.registerVendorWithQBO(userRow[0])
+			.catch(action.revert);
+		})
+		.then(qboPropertyId ? ()=>{} : () => {
+			const action = stateData.startAction();
+			return action.step.echopay.registerPropertyWithQBO(propRow[0])
+			.catch(action.revert);
+		})
 		.then(()=>{
 			console.log('todo: email peeps here');
 			return {};
@@ -2105,62 +2115,7 @@ function inviteTenantToPayForProperty(params, auth) {
 }
 
 
-function registerVendorWithQBO(account) {
-	return getQbo().then(qbo=>qbo.createVendorAsync({
-		AcctNum: account.id,
-		PrimaryEmailAddr: { Address:account.email.slice(0,100) },
-		WebAddr: { URI: `https://cityecho.ca/profile?id=${account.id}` },
-		PrintOnCheckName: (account.legal_name||account.name||'').slice(0,100)||undefined,
-		DisplayName: `${conf.qbo.devPrefix}${account.name.slice(0,100-23)} (${account.id})`,
-		CompanyName: `${conf.qbo.devPrefix}${account.legal_name||account.name||account.email}`.slice(0,50),
-	}))
-	.then(r=>{
-		log.info('created account', r);
-		return pswExec(`
-			UPDATE accounts 
-			SET qbo_vendor_id = :qboId
-			WHERE id = :id;
-		`, {
-			id: account.id,
-			qboId: r.Id,
-		})
-		.then(ensureRowsAffected)
-		.then(r=>{
-			log.info('accounts updated', r);
-			return {};
-		});
-	})
-	.catch(e=>{
-		log.info('errored creating account', e);
-		throw new Error('account creation');
-	});
-}
 
-
-function registerPropertyWithQBO(property) {
-	return getQbo().then(qbo=>qbo.createCustomerAsync({
-		DisplayName: `${conf.qbo.devPrefix}${property.listing_title.slice(0,100-23)} (${property.id})`, 
-		//.replace('"', '“').replace(':', '꞉'), //"Account.Name attribute must not contain double quotes (") or colon (:)." -https://developer.intuit.com/docs/api/accounting/account
-		Notes: `Link: https://cityecho.ca/property?id=${property.id}\n`,
-	}))
-	.then(r=>{
-		log.info('created property', r);
-		return pswExec(`
-			UPDATE listing_primary_info 
-			SET qbo_customer_id = :qboId
-			WHERE id = :id;
-		`, {
-			id: property.id,
-			qboId: r.Id,
-		})
-		.then(ensureRowsAffected)
-		.then(()=>{});
-	})
-	.catch(e=>{
-		log.info('errored creating property', e);
-		throw e;
-	});
-}
 
 
 //Test:
@@ -2368,7 +2323,7 @@ function verifyEchopayPayment(params) { //TODO: The displayed message, in the br
 	})	
 	.then(_payerAccount=>{
 		payerAccount = _payerAccount;
-		return action.step.listing.getOrCreateQboPropertyByAddress({
+		return action.step.listing.getOrCreateWithQboByAddress({
 			owner: draft.landlordId,
 			address: draft.paymentDetails.chequeSrcAddress,
 			suite: draft.paymentDetails.chequeSrcSuite,

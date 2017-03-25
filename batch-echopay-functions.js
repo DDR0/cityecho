@@ -4,7 +4,7 @@
 
 const conf = require('./data-server-config.js');
 const stateData = require('./data-server-state.node.js');
-const log = require('bunyan').createLogger(conf.bunyan); log.level('debug');
+const bunyan = require('bunyan');
 const Promise = require('bluebird'); Promise.config(conf.bluebird);
 const sql = require('mysql2');
 const sqlPool = require('mysql2/promise').createPool(conf.db.credentials);
@@ -14,8 +14,19 @@ const QuickBooks = require('node-quickbooks');
 const moment = require('moment');
 const moneris = require('moneris').bind(0,conf.moneris.credentials);
 
+const log = bunyan.createLogger({
+	name: 'ce-batch',
+	src: conf.developmentMode,
+	serializers: {
+		err: bunyan.stdSerializers.err,
+		req: bunyan.stdSerializers.req,
+	}
+});
+log.level('debug');
 
 
+
+//just abort, the batch has probably hung
 process.on('SIGTERM', ()=>{
     process.exit(-1);
 });

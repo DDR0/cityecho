@@ -9,6 +9,8 @@ const Promise = require('bluebird'); Promise.config(conf.bluebird);
 const sql = require('mysql2');
 const sqlPool = require('mysql2/promise').createPool(conf.db.credentials);
 const crypto = require('crypto');
+const fs = require('fs');
+const spawn = require('child_process').spawn;
 const AWS = conf.developmentMode ? null : require('aws-sdk');
 const mailGenerator = new (require('mailgen'))(conf.mailgen);
 const QuickBooks = require('node-quickbooks');
@@ -23,6 +25,15 @@ const dump = (tag,dat)=>dat?
 	(dat=tag,log.debug(dat),dat);
 
 const assertTruthy = (val,msg)=>{ if(val) return val; else throw new Error(msg||'falsey'); };
+
+//Check that {lat:±y, lng:±x} are within their standard ranges.
+function assertLatLong(point) {
+	if(point === undefined) { throw new Error('location point must be defined defined'); }
+	if(point === null) { return point; }
+	if(point && ((point.y || point.lat) < -90 || (point.y || point.lat) > 90 || (point.x || point.lng) < -180 || (point.x || point.lng) > 180)) {
+		throw new Error('point lat or long out of bounds' + point ? ` (lat ${(point.y || point.lat)}° lng ${(point.x || point.lng)}°)` : ''); }
+	return point;
+}
 
 const newDatabaseId = (()=>{
 	//Generate a random database ID of 20 characters. Don't use base64 because it requires two more non-alphanumeric characters.
@@ -223,14 +234,6 @@ exports.startAction = () => {
 
 
 const fns = {
-	assertIsAddress: assertObjShape.bind(0, {
-		address: 'strlen',
-		suite: false,
-		city: 'strlen',
-		province: 'strlen',
-		postalCode: RegExp.prototype.test.bind(/^[A-Z]\d[A-Z]\d[A-Z]\d$/),
-	}),
-	
 	account: {
 		getByAccountId: (undo, params) => {
 			assertObjShape({ id:'id' }, params);
@@ -259,6 +262,50 @@ const fns = {
 				oldLegalName: oldAccountRecord.legal_name,
 			})))
 			.then(()=>newAccountRecord);
+		},
+		
+		registerVendorWithQBO: (undo, params) => {
+			assertObjShape({ //account
+				email: 'strlen',
+				id: 'id',
+				legal_name: false,
+				name: false,
+			}, params);
+			
+			return getQbo().then(qbo=>qbo.createVendorAsync({
+				AcctNum: params.id,
+				PrimaryEmailAddr: { Address:params.email.slice(0,100) },
+				WebAddr: { URI: `https://cityecho.ca/profile?id=${params.id}` },
+				PrintOnCheckName: (params.legal_name||params.name||'').slice(0,100)||undefined,
+				DisplayName: `${conf.qbo.devPrefix}${params.name.slice(0,100-23)} (${params.id})`,
+				CompanyName: `${conf.qbo.devPrefix}${params.legal_name||params.name||params.email}`.slice(0,50),
+			}))
+			.then(r=>{
+				log.info('created account', r);
+				undo.push(()=>{ throw new Error('undo register vendor with qbo not implemented'); });
+				
+				const idPair = {
+					id: params.id,
+					qboId: r.Id,
+				};
+				
+				return query(`
+					UPDATE accounts 
+					SET qbo_vendor_id = :qboId
+					WHERE id = :id
+						AND qbo_vendor_id = NULL;
+				`, idPair)
+				.then(ensureRowsAffected)
+				.then(()=>undo.push(()=>{ throw new Error('undo note property registration with qbo not implemented'); }))
+				.then(r=>{
+					log.info('accounts updated', r);
+					return idPair;
+				});
+			})
+			.catch(e=>{
+				log.info('errored creating account', e);
+				throw new Error('account creation');
+			});
 		},
 	},
 	
@@ -328,7 +375,7 @@ const fns = {
 			suite: false,
 			city: 'strlen',
 			province: 'strlen',
-			postalCode: 'strlen',
+			postalCode: RegExp.prototype.test.bind(/^[A-Z]\d[A-Z]\d[A-Z]\d$/),
 		}),
 		
 		//Returns a deposit object, like {type:'cheque', name:'whatever', address:…}
@@ -414,7 +461,7 @@ const fns = {
 		createPayment: (undo, params) => {
 			assertObjShape({ 
 				property: assertObjShape.bind(0, {
-					property_id: 'id',
+					listing_id: 'id',
 					qbo_customer_id: false,
 				}),
 				amount: num => typeof num === 'number' && num > 0,
@@ -426,7 +473,7 @@ const fns = {
 			
 			const newPaymentRecord = {
 				payment_id: newDatabaseId(),
-				listing_id: params.property.property_id,
+				listing_id: params.property.listing_id,
 				amount: params.amount,
 				recurring: params.recurring,
 				due_on: params.dueOn,
@@ -470,8 +517,6 @@ const fns = {
 				paymentPartAmount: true,
 				recurring: 'defined',
 				paymentMethodId: 'id',
-				
-				//address: fns.assertIsAddress,
 			}, params);
 			
 			log.info('due on date', params.payment.due_on);
@@ -722,26 +767,168 @@ const fns = {
 	
 	
 	listing: {
-		getOrCreateQboPropertyByAddress: (undo, params) => {
-			//TODO: Make this real, it just selects the most recent QBO-registered property atm.
-			
+		getOrCreateWithQboByAddress: (undo, params) => {
 			assertObjShape({
 				owner: 'id',
 				address: 'strlen',
-				suite: 'strlen',
+				suite: false,
 				city: 'strlen',
 				province: 'strlen',
-				postalCode: 'strlen',
+				postalCode: RegExp.prototype.test.bind(/^[A-Z]\d[A-Z]\d[A-Z]\d$/),
+			}, params);
+			
+			return fns.listing.getorCreateByAddress(undo, params)
+			.then(listing => listing.qbo_customer_id 
+				? listing 
+				: fns.listing.registerPropertyWithQBO(undo, listing)
+					.then(idPair => listing.qbo_customer_id = idPair.qboId)
+					.then(()=>listing) );
+		},
+		
+		getorCreateByAddress: (undo, params) => {
+			assertObjShape({
+				owner: false, //If owner is supplied, limit search to his properties.
+				address: 'strlen',
+				suite: false,
+				city: 'strlen',
+				province: 'strlen',
 			}, params);
 			
 			return query(`
-				SELECT *, id AS property_id
-				FROM CityEcho.listing_primary_info 
-				WHERE qbo_customer_id IS NOT NULL 
-				ORDER BY creation_date DESC 
-				LIMIT 1
+					SELECT a.id AS listing_id, a.*, b.*
+					FROM listing_primary_info AS a,
+					     listing_address AS b
+					WHERE a.id = b.id
+						${params.owner ? `AND a.owner_account_id = :owner` : ``}
+						${params.suite ? `AND a.unit_number = :suite` : ``}
+						AND b.address = :address
+						AND b.city = :city
+						AND b.province = :province
+					ORDER BY creation_date DESC
+				`, params)
+			.spread(rows => {
+				if (rows.length === 0) { return fns.listing.create(undo, params); }
+				if (rows.length === 1) { return rows[0]; }
+				
+				rows = rows.filter(row => row.unit_number === params.suite);
+				if (rows.length === 0) { return fns.listing.create(undo, params); }
+				if (rows.length === 1) { return rows[0]; }
+				
+				return rows[0]; //Use the most recently created property if address is truly ambiguous.
+			});
+		},
+		
+		registerPropertyWithQBO: (undo, params) => {
+			assertObjShape({
+				id: 'id', //listing id
+				listing_title: 'strlen',
+			}, params);
+			
+			return getQbo().then(qbo=>qbo.createCustomerAsync({
+				DisplayName: `${conf.qbo.devPrefix}${params.listing_title.slice(0,100-23)} (${params.id})`, 
+				//.replace('"', '“').replace(':', '꞉'), //"Account.Name attribute must not contain double quotes (") or colon (:)." -https://developer.intuit.com/docs/api/accounting/account
+				Notes: `Link: https://cityecho.ca/property?id=${params.id}\n`,
+			}))
+			.then(r=>{
+				log.info('created property', r);
+				undo.push(()=>{ throw new Error('undo register property with qbo not implemented'); });
+				
+				const idPair = {
+					id: params.id,
+					qboId: r.Id,
+				};
+				
+				return query(`
+					UPDATE listing_primary_info 
+					SET qbo_customer_id = :qboId
+					WHERE id = :id
+						AND qbo_customer_id IS NULL;
+				`, idPair)
+				.then(ensureRowsAffected)
+				.then(()=>undo.push(()=>{ throw new Error('undo note property registration with qbo not implemented'); }))
+				.then(()=>idPair);
+			})
+			.catch(e=>{
+				log.info('errored creating property', e);
+				throw e;
+			});
+		},
+		
+		create: (undo, params) => {
+			params.postal_code = params.postal_code || params.postalCode;
+			
+			assertObjShape({
+				owner_account_id: params.owner ? false : 'id',
+				owner: params.owner_account_id ? false : 'id',
+				address: 'strlen',
+				unit_number: false,
+				suite: false,
+				city: 'strlen',
+				province: 'strlen',
+				postal_code: RegExp.prototype.test.bind(/^[A-Z]\d[A-Z]\d[A-Z]\d$/),
+			}, params);
+			
+			//optional parameters
+			params.location && assertLatLong(params.location);
+			params.location = params.location || null;
+			
+			params.type_of_rental = params.type_of_rental || null;
+			params.listing_title = params.listing_title || `rental at ${params.address}`;
+			params.monthly_rent = params.monthly_rent || null;
+			params.location = params.location || null;
+			params.image = params.image || null;
+			
+			params.address = params.address || null;
+			params.city = params.city || null;
+			params.province = params.province || null;
+			params.postal_code && assertObjShape({ postal_code:RegExp.prototype.test.bind(/^[A-Z]\d[A-Z]\d[A-Z]\d$/) }, params);
+			params.postal_code = params.postal_code || null;
+			
+			//generated parameters
+			params.id = newDatabaseId();
+			params.owner_account_id = params.owner_account_id || params.owner;
+			params.unit_number = params.unit_number || params.suite || null;
+			
+			var initialRowsCreated = false;
+			return query(`
+				INSERT INTO listing_primary_info
+					(id,  owner_account_id, listing_title,  monthly_rent,  type_of_rental,  unit_number
+					${params.location ? `, location` : ``})
+				VALUES
+					(:id, :owner_account_id, :listing_title, :monthly_rent, :type_of_rental, :unit_number
+					${params.location ? `, ST_GeomFromText('POINT(${parseFloat(params.location.x)} ${parseFloat(params.location.y)})')` : ``} );
 			`, params)
-			.spread(rows => assertTruthy(rows[0]));
-		}
+			.then(ensureRowsAffected)
+			.then(()=>Promise.all([
+				query(`
+					INSERT INTO listing_application_documents (id) VALUES (:id);
+				`, params),
+				query(`
+					INSERT INTO listing_house_rules (id) VALUES (:id);
+				`, params),
+				query(`
+					INSERT INTO listing_lease_terms (id) VALUES (:id);
+				`, params),
+				query(`
+					INSERT INTO listing_amenities (id) VALUES (:id);
+				`, params),
+				query(`
+					INSERT INTO listing_address 
+						(id,     address,  city,  province,  postal_code) 
+					VALUES 
+						(:id, :address, :city, :province, :postal_code);
+				`, params),
+				query(`
+					INSERT INTO listing_desc (id) VALUES (:id);
+				`, params),
+				//fns.listing.addPicture(undo, {id:params.id, image:params.image}),
+			]))
+			.then(()=>params);
+		},
+		
+		addPicture: (undo, params) => {
+			throw new Error('TODO: adding pictures is not yet supported by this method');
+			//Should be a *proper* reimplementation of data-server.node.js:addPropertyPicture(), not just a port here. That function has some issues, such as not handling EXIF rotation data. Let's do it right with a library this time.
+		},
 	},
 };
