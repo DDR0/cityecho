@@ -787,8 +787,6 @@ const actions = Object.freeze({
 	shouldReload: conf.developmentMode ? {
 		POST: {authed:false, action:()=>(io.sockets.emit('dev-reload'),true)},
 	} : {},
-	
-	test: conf.developmentMode ? stateData.startAction().step.listing.getOrCreateWithQboByAddress : ()=>({}),
 });
 if('toString' in actions) {
 	throw new Error('Can\'t start server: The “actions” map contains some built-in properties, such as toString, which could probably be used to exfilterate data. Please make sure that window.actions has no prototype.');
@@ -2093,24 +2091,38 @@ function inviteTenantToPayForProperty(params, auth) {
 		assert(userRow[0].email, 'no email', "Sorry, we don't have an email on file for you. We need yours so we know where to send the receipts.");
 		assert(userRow[0].email_verified, 'email unverified', `You have not verified your email yet. We've sent a message with a button on it to your email address, ${userRow[0].email}.`);
 		
-		const qboVendorId = userRow[0].qbo_vendor_id;
-		const qboPropertyId = propRow[0].qbo_customer_id;
-		
 		return Promise.resolve()
-		.then(qboVendorId ? ()=>{} : () => {
+		.then(userRow[0].qbo_vendor_id ? ()=>{} : () => {
 			const action = stateData.startAction();
 			return action.step.account.registerVendorWithQBO(userRow[0])
 			.catch(action.revert);
 		})
-		.then(qboPropertyId ? ()=>{} : () => {
+		.then(propRow[0].qbo_customer_id ? ()=>{} : () => {
 			const action = stateData.startAction();
 			return action.step.echopay.registerPropertyWithQBO(propRow[0])
 			.catch(action.revert);
 		})
-		.then(()=>{
-			console.log('todo: email peeps here');
-			return {};
-		});
+		.then(()=>query({
+			
+		}, params))
+		.then(token => sendEmail(params.landlordEmail, "Echopay: Set up rent payment.", {
+			body: {
+				greeting: `Hello`,
+				name: "tenant",
+				//title: ` `,
+				intro: `You've been invited to set up an online rent payment for ${propRow.listing_title}.`,
+				action: {
+					//instructions: ` `,
+					button: {
+						color: 'green',
+						text: `Set Up Payment`,
+						link: `${conf.domain}/echopay?property=${propRow.id}`,
+					},
+				},
+				outro: `If you didn't request this email, you can just ignore it.`,
+				signature: `Cheers`,
+			},
+		}));
 	});
 }
 
