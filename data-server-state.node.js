@@ -307,6 +307,27 @@ const fns = {
 				throw new Error('account creation');
 			});
 		},
+		
+		getOrCreateWithQboByEmail: (undo, params) => 
+			query(`
+				SELECT id
+				FROM accounts
+				WHERE 
+					email = :landlordEmail AND
+					email_verified = true AND
+					qbo_vendor_id IS NOT NULL
+			`, assertObjShape({ //account
+				email: 'strlen',
+				legal_name: true,
+			}, params))
+			.spread(rows => rows[0]
+				? fns.account.create(undo, params)
+				: rows[0] )
+			.then(account => account.qbo_vendor_id 
+				? account 
+				: fns.account.registerVendorWithQBO(undo, account)
+					.then(idPair => account.qbo_vendor_id = idPair.qboId)
+					.then(()=>account) )
 	},
 	
 	draft: {

@@ -2252,18 +2252,14 @@ function addEchopayPayment(params, auth) {
 	
 	const action = stateData.startAction();
 	
-	return query(`
-		SELECT id
-		FROM accounts
-		WHERE 
-			email = :landlordEmail AND
-			email_verified = true AND
-			qbo_vendor_id IS NOT NULL
-	`, params)
-	.spread(landlordRow =>
+	return action.step.account.getOrCreateWithQboByEmail({ 
+		email: params.landlordEmail,
+		legal_name: params.landlordName,
+	})
+	.spread(landlord =>
 		action.step.draft.createRentPayment({
 			tenantId: auth.id,
-			landlordId: assertTruthy((landlordRow[0]||{}).id, `Could not find landlord '${params.landlordEmail}'.`),
+			landlordId: landlord.id,
 			paymentDetails: params,
 		})
 	)
@@ -2314,6 +2310,8 @@ function verifyEchopayPayment(params) { //TODO: The displayed message, in the br
 	`, token))
 	.spread(rows => {
 		draft = assertTruthy(rows[0], 'invalid payment to confirm');
+	})
+	.then(() => {
 		return action.step.echopay.createOrGetPreferredDepositMethod({
 			accountId: draft.landlordId,
 			legalName: draft.paymentDetails.landlordName,
