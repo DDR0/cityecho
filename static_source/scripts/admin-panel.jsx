@@ -36,6 +36,97 @@ document.querySelector('#disable-notifications').addEventListener('click', ()=>{
 
 
 
+//Master class to mount all the panels in.
+Promise.resolve().then(() => //DDR 2017-04-01: Let the rest of everything load, keep the tabs code together. This is an alternative to putting this line at the end of the file and splitting up the tab code. Putting the whole shebang at the end of the file would work too, but it's really nice to have the 'part under construction' of the file be the end. Easy to find as you jump around.
+	ReactDOM.render(<Tabs/>, document.querySelector('#tabs')) );
+class Tabs extends React.Component {
+	constructor(props) {
+		super(props);
+		this.state = {
+			selectedTab: location.hash[1] && location.hash.slice(1) || this.tabs[5].id,
+		};
+	}
+	
+	selectTabFromValue = event => {
+		this.setState({ selectedTab:event.target.value });
+		location.hash = event.target.value;
+	}
+	
+	tabs = Object.freeze([{ 
+		id: 'rop-emails',
+		name: <span>Rentopedia Email Signups.csv</span>,
+		html: <RentopediaSearches
+			apiEndpoint="/api/0.1/rentopediaEmailSignups" 
+			wsEvent="rentopediaEmailSignup"
+			notificationTitle="Email Signup"
+			notificationText="Someone signed up for search updates." />,
+	},{
+		id: 'rop-searches',
+		name: <span>Rentopedia Session Searches.csv</span>,
+		html: <RentopediaSearches 
+			apiEndpoint="/api/0.1/rentopediaPastSearches" 
+			wsEvent="rentopediaSearch"
+			notificationTitle="Rentopedia Search"
+			notificationText="A search criteria was changed on Rentopedia." />,
+	},{
+		id: 'newsletter',
+		name: <span>Newsletter Email Signups.csv</span>,
+		html: <NewsletterEmailSignups/>,
+	},{
+		id: 'chat',
+		name: <span>Chat Moderation</span>,
+		html: <ChatModeration/>,
+	},{
+		id: 'restart',
+		name: <span>Restart API</span>,
+		html: <RestartAPI/>,
+	},{
+		id: 'batch',
+		name: <span>Echopay Batch Processing</span>,
+		html: <EchopayBatch/>,
+	}])
+	
+	render = ()=>{
+		console.timeStamp("rendered tabs");
+		return <div>
+			<div id="tab-pane">
+				<h2 id="tabs-header">Tabs</h2>
+				<ol id="tab-list">
+					{this.tabs.map(tab => <li
+						key={tab.id}
+						className={tab.id===this.state.selectedTab?`active`:null} >
+						<label>
+							<input
+								type="radio"
+								name="tab-names"
+								value={tab.id}
+								checked={tab.id===this.state.selectedTab}
+								onChange={this.selectTabFromValue} />
+							{tab.name}
+						</label>
+					</li>)}
+				</ol>
+			</div>
+			<div id="active-tab-pane">
+				{this.tabs.map(tab => 
+					<div
+						key={tab.id}
+						id={tab.id}
+						className={`tab-pane${tab.id===this.state.selectedTab?` active`:``}`} >
+						{tab.html}
+					</div>
+				)}
+			</div>
+		</div>;
+	} 
+}
+
+
+
+///////////////////////
+// INDIVIDUAL PANELS //
+///////////////////////
+
 class RentopediaSearches extends React.Component {
 	static propTypes = {
 		apiEndpoint: React.PropTypes.string.isRequired,
@@ -87,7 +178,7 @@ class RentopediaSearches extends React.Component {
 	
 	render() {
 		if(this.state.netError) { return <div className="netError">Error: {this.state.netError}</div>; }
-		return <div id="rop-email-signups"> 
+		return <div className="rop-email-signups"> 
 			<table>
 				<thead>
 					<tr>
@@ -124,6 +215,7 @@ class RentopediaSearches extends React.Component {
 					)}
 				</tbody>
 			</table>
+				<span>&zwj;</span> {/*Select table when mouse dragged to bottom.*/}
 		</div>;
 	}
 }
@@ -173,7 +265,7 @@ class NewsletterEmailSignups extends React.Component {
 	
 	render() {
 		if(this.state.netError) { return null; }
-		return <div id="rop-email-signups"> 
+		return <div className="rop-email-signups"> 
 			<table>
 				<thead>
 					<tr>
@@ -188,6 +280,7 @@ class NewsletterEmailSignups extends React.Component {
 					)}
 				</tbody>
 			</table>
+			<span>&zwj;</span> {/*Select table when mouse dragged to bottom.*/}
 		</div>;
 	} 
 }
@@ -203,6 +296,8 @@ class ChatModeration extends React.Component {
 			filterPattern: '',
 			alertPattern: '',
 		};
+		
+		
 	}
 	
 	clearRecords = ()=>this.setState({ messages:[], chats:[] });
@@ -269,13 +364,16 @@ class RestartAPI extends React.Component {
 	}
 	
 	render() {
-		return <div> 
+		return <div id="restart-api"> 
 			<button 
 				disabled={!this.state.restartable}
 				onClick={this.restart}
 			>emergency restart</button>
-			<p>This button restarts the API. This will close all ongoing uploads, cause all requests to be stopped mid-processing. This may cause inconsistencies in the data, especially with Echopay. Additionally, restarting the API too quickly may trip a failsafe and cause it to remain off.</p>
-			<p>You have been warned.</p>
+			<div>
+				<p className="indented">This button restarts the API. This will close all ongoing uploads, cause all requests to be stopped mid-processing. This may cause inconsistencies in the data, especially with Echopay. Additionally, restarting the API too quickly may trip a failsafe and cause it to remain off.</p>
+				<br/>
+				<p>You have been warned.</p>
+			</div>
 		</div>;
 	} 
 }
@@ -287,7 +385,7 @@ class EchopayBatch extends React.Component {
 		super(props);
 		this.state = { 
 			previousBatchRuns: [],
-			scheduledInMinutes: -1,
+			numActiveBatches: -1,
 		};
 		
 		const getBatchHistory = () => 
@@ -298,8 +396,21 @@ class EchopayBatch extends React.Component {
 		setInterval(getBatchHistory, 1000*60*5);
 	}
 	
+	componentWillMount = () => {
+		ce.socket && ce.socket.on('batchStateChange', r=>this.setState(r)); //setState must be wrapped
+	}
+	
+	componentWillUnmount = () => {
+		ce.socket && ce.socket.off('batchStateChange', r=>this.setState(r));
+	}
+	
+	shortenDecimal = (value, places) => {
+		var bits = new RegExp(`(d*\.\d{0,${places}})\d*(.*)`).exec(value);
+		return bits[1] + bits[2];
+	}
+	
 	render() {
-		return <div>
+		return <div id="echopay-batch">
 			<div id='echopay-batch-history-table'>
 				<table>
 					<thead>
@@ -313,42 +424,20 @@ class EchopayBatch extends React.Component {
 						{this.state.previousBatchRuns.reverse().map(record=>
 							<tr key={record.start} className={record.error?'error':null}>
 								<td>{moment(record.start).format('YYYY-MM-DD h:mm a')} <span className="note">({moment(record.start).fromNow()})</span></td>
-								<td>{record.duration}</td>
+								<td>{this.shortenDecimal(record.duration, 2)}</td>
 								<td>{record.error||'-'}</td>
 							</tr>
 						)}
 					</tbody>
 				</table>
 			</div>
-			<p>The next payment is scheduled to be processed in {this.state.scheduledInMinutes} {this.state.scheduledInMinutes===1?'minute':'minutes'}.</p>
+			<p>
+				Batches are scheduled to run on the hour.
+				{this.state.numActiveBatches?` (${this.state.numActiveBatches} running)`:''}
+			</p>
 			<button onClick={()=>ce.base.getJsonPromise('post', '/api/0.1/triggerEchopayBatch')}>
-				process now
+				Run Now
 			</button>
 		</div>;
 	} 
 }
-
-
-
-
-
-ReactDOM.render(<RentopediaSearches 
-	apiEndpoint="/api/0.1/rentopediaEmailSignups" 
-	wsEvent="rentopediaEmailSignup"
-	notificationTitle="Email Signup"
-	notificationText="Someone signed up for search updates."
-/>, document.querySelector('#search-email-signups'));
-ReactDOM.render(<RentopediaSearches 
-	apiEndpoint="/api/0.1/rentopediaPastSearches" 
-	wsEvent="rentopediaSearch"
-	notificationTitle="Rentopedia Search"
-	notificationText="A search criteria was changed on Rentopedia."
-/>, document.querySelector('#search-sessions'));
-ReactDOM.render(<NewsletterEmailSignups 
-/>, document.querySelector('#newsletter-email-signups'));
-ReactDOM.render(<ChatModeration 
-/>, document.querySelector('#chat-moderation'));
-ReactDOM.render(<RestartAPI 
-/>, document.querySelector('#restart-api'));
-ReactDOM.render(<EchopayBatch 
-/>, document.querySelector('#echopay-batch'));

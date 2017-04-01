@@ -2149,7 +2149,7 @@ function inviteTenantToPayForProperty(params, auth) {
 //			- Make inactive any created vendors. Two active vendors can't share the same name.
 //			- Same for any created customers.
 //			- Wait about a minutes for these changes to take effect.
-/*	- Deletion Scripts:
+/*	- Deletion Scripts: (increment conf.devPrefix so external refs don't duplicate)
 		DELETE FROM draft_changes;
 		DELETE FROM draft_verifiers;
 		DELETE FROM drafts;
@@ -2262,13 +2262,19 @@ function addEchopayPayment(params, auth) {
 			landlordId: landlord.id,
 			paymentDetails: params,
 		})
+		.then(draft => Promise.all([
+			action.step.draft.markOkayedBy({
+				draft_id: draft.draft_id,
+				user_id: landlord.id,
+			}),
+			signedToken.encodeMediumTerm({ 
+				email: params.landlordEmail,
+				callback: 'verifyEchopayPayment',
+				draft_id: draft.draft_id,
+			}),
+		]))
 	)
-	.then(draftPaymentId => signedToken.encodeMediumTerm({ 
-		email: params.landlordEmail,
-		callback: 'verifyEchopayPayment',
-		draftId: draftPaymentId,
-	}))
-	.then(token => sendEmail(params.landlordEmail, 'Echopay: Acknowledge a Rent Payment', {
+	.spread((_, token) => sendEmail(params.landlordEmail, 'Echopay: Acknowledge a Rent Payment', {
 		body: {
 			greeting: `Hi`,
 			name: params.landlordName,
@@ -2289,7 +2295,7 @@ function addEchopayPayment(params, auth) {
 	.catch(action.revert);
 }
 
-function verifyEchopayPayment(params) { //TODO: The displayed message, in the browser, is all wrong for this confirmation.
+function verifyEchopayPayment(params, auth) { //TODO: The displayed message, in the browser, is all wrong for this confirmation.
 	log.info(params, 'create echopay payment with params');
 	signedToken.decode(params.token).then(dump.bind(0,'decodedParams'));
 	
@@ -2299,19 +2305,9 @@ function verifyEchopayPayment(params) { //TODO: The displayed message, in the br
 	const action = stateData.startAction();
 	return signedToken.decode(params.token)
 	.catch(()=>({verified:false, reason:'badToken', _http_status:400}))
-	.then(token => query(`
-		SELECT 
-			initial_state AS paymentDetails, 
-			target_id AS landlordId, 
-			initiator_id AS tenantId,
-			draft_id
-		FROM drafts
-		WHERE draft_id = :draftId
-	`, token))
-	.spread(rows => {
-		draft = assertTruthy(rows[0], 'invalid payment to confirm');
-	})
-	.then(() => {
+	.then(action.step.draft.getOpenRentPayment)
+	.spread(_draft => {
+		draft = _draft;
 		return action.step.echopay.createOrGetPreferredDepositMethod({
 			accountId: draft.landlordId,
 			legalName: draft.paymentDetails.landlordName,
@@ -2324,7 +2320,6 @@ function verifyEchopayPayment(params) { //TODO: The displayed message, in the br
 	})
 	.then(_depositMethod => {
 		depositMethod = _depositMethod;
-		log.info(draft);
 		
 		return action.step.account.setLegalName({
 			id: draft.tenantId,
@@ -2366,10 +2361,20 @@ function verifyEchopayPayment(params) { //TODO: The displayed message, in the br
 	})
 	.then(_paymentPart => {
 		paymentPart = _paymentPart;
-		return query(`DELETE FROM drafts WHERE draft_id = :draft_id`, draft);
+		return Promise.all([
+			action.step.echopay.markOkayedBy({
+				draft_id: draft.draft_id,
+				user_id: auth.id,
+			}),
+			action.step.echopay.finish(draft),
+		]);
 	})
-	.then(()=>stateData.startAction().step.echopay.preauthCreditCard(paymentPart))
-	.catch(action.revert);
+	.catch(action.revert)
+	.then(()=>{
+		const action = stateData.startAction();
+		return action.step.echopay.preauthCreditCard(paymentPart)
+		.catch(action.revert);
+	});
 }
 
 
@@ -2585,6 +2590,8 @@ function initialiseAdmin(socket, params, auth) {
 	recentChatMessages.then(chatMessages => 
 		chatMessages.forEach(chatMessage =>
 			socket.emit('loadUserChatMessage', chatMessage) ) );
+	
+	socket.emit('batchStateChange', { numActiveBatches, previousBatchRuns });
 }
 
 
@@ -2605,8 +2612,12 @@ const PREVIOUS_BATCH_RUNS_HISTORY_SIZE = 24;
 const MAX_BATCH_RUN_TIME = moment.duration(30, 's').as('ms'); //TODO: Should be 15 minutes.
 
 let previousBatchRuns = [];
+let numActiveBatches = 0;
 const runEchopayBatch = () => {
 	log.info('started echopay batch');
+	numActiveBatches++;
+	io.sockets.to('/admin/rentopedia-events')
+		.emit('batchStateChange', { numActiveBatches });
 	const startHrTime = process.hrtime();
 	const batchRecord = { start:moment().toISOString() };
 	const batch = execFile('nodejs', ['--harmony-async-await', 'batch-echopay-functions.js'], {}, (error, stdout, stderr)=>{
@@ -2617,6 +2628,9 @@ const runEchopayBatch = () => {
 		previousBatchRuns.push(batchRecord);
 		previousBatchRuns = previousBatchRuns.slice(-PREVIOUS_BATCH_RUNS_HISTORY_SIZE);
 		log.info('finished echopay batch', batchRecord);
+		numActiveBatches--;
+		io.sockets.to('/admin/rentopedia-events')
+			.emit('batchStateChange', { numActiveBatches, previousBatchRuns });
 	});
 	//Echo the ran output; it gets swallowed silently otherwise.
 	batch.stdout.on('data', data => process.stdout.write(data));

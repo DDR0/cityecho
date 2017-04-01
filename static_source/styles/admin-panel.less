@@ -5,6 +5,14 @@ html {
 	background-color: white;
 }
 
+body {
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+	width: 100vw;
+	height: 100vh; //This is needed or else the #tab-list won't scroll when it's longer than the page. Iä! Iä! Csshulhu fhtagn!
+}
+
 td, th { 
     padding: 2px 4px;
 }
@@ -13,37 +21,30 @@ th {
 	border-bottom: 1px solid rgba(0,0,0, 0.1);
 }
 
-body > h1 {
-	font-size: 1.5em;
-	font-weight: bold;
-	margin: 0.5rem 1rem;
-}
-
-body > h2 {
-	font-weight: bold;
-	padding: 0.25rem 1rem;
-}
-
-.data-table, #notifications-status, #chat-moderation, #restart-api, #echopay-batch {
-	padding: 0 1rem;
-}
-
-#rop-email-signups {
+table {
 	white-space: pre;
-	overflow: auto;
-	margin-bottom: 2rem;
-	max-height: calc(50vh - 100px ); //We have many emails.
+	.note {
+		.no-select;
+		font-size: 0.75em;
+		opacity: 0.5;
+	}
 }
 
-.note {
-	.no-select;
-	font-size: 0.75em;
-	opacity: 0.5;
+#admin-panel-subheader {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: space-between;
+	margin: 0.25cm 0.5cm;
+	
+	h1 {
+		font-size: 1.5em;
+		font-weight: bold;
+	}
 }
-
-
 
 #notifications-status {
+	text-align: right;
 	&[is="disabled"] {
 		#disable-notifications {
 			display: none;
@@ -56,11 +57,128 @@ body > h2 {
 	}
 }
 
-#echopay-batch {
-	#echopay-batch-history-table {
-		display: inline-block;
-		max-height: 10ch;
+.data-table {
+	padding: 0 1rem;
+}
+
+#tabs {
+	flex: 1 1 100vh;
+	min-height: 0;
+	display: flex;
+}
+
+#tabs > [data-reactroot] {
+	flex: 1 1 100vh;
+	display: flex;
+	flex-direction: row;
+	min-height: 0;
+	overflow: hidden;
+}
+
+#tab-pane {
+	flex: 0 0 7.5cm;
+	overflow-y: auto;
+}
+
+#tab-list {
+	display: flex;
+	flex-direction: column;
+	
+	> li {
+		.no-select;
+		background-color: transparent;
+		transition: all 150ms;
+		display: flex;
+		align-items: stretch;
+		> label { cursor: pointer; }
+	}
+	
+	> li:hover {
+		background-color: rgba(0,0,0, 0.1);
+	}
+	> li.active {
+		background-color: rgba(0,0,0, 0.2);
+		> label { cursor: auto; }
+	}
+	> li:active {
+		background-color: rgba(0,0,0, 0.25);
+	}
+	
+	label {
+		flex: 1;
+		padding: 0.25cm 0.5cm;
+	}
+}
+
+	
+#tabs-header {
+	font-size: @font-medium;
+	font-weight: @font-weight-bold;
+	padding: 0.5cm;
+	padding-bottom: 0.25cm;
+}
+
+#active-tab-pane {
+	flex: 1 1;
+	position: relative;
+	> * {
 		overflow: auto;
+		height: 100%;
+	}
+}
+
+.tab-pane {
+	position: absolute;
+	top: 0; left: 0;
+	width: 100%;
+	opacity: 0;
+	pointer-events: none;
+	transition: all 150ms;
+	padding: 0 0.25cm;
+	&.active {
+		opacity: 1;
+		pointer-events: auto;
+	}
+}
+
+.tab-pane#batch {
+	display: flex;
+}
+
+
+
+
+
+#restart-api {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: space-around;
+	height: 100%;
+	
+	button {
+		flex: 0 0 auto;
+		.lock(font-size, 15px, 300px, 30px, 500px, vertical);
+		padding: 0.3em 1.2em;
+		&:hover { color: red; }
+	}
+}
+
+
+
+#echopay-batch {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	
+	#echopay-batch-history-table {
+		flex: 0 1 auto;
+		display: inline-block;
+		overflow: auto;
+	}
+	
+	p, button {
+		flex: 0 0 auto;
 	}
 	
 	.error {

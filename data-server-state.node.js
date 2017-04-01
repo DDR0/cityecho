@@ -338,16 +338,16 @@ const fns = {
 				paymentDetails: 'obj',
 			}, params);
 			
-			const draftId = newDatabaseId();
+			const draft_id = newDatabaseId();
 			
 			return fns.chat.create(undo, { topic:"rent payment" })
 			.then(chatId => query(`
 				INSERT INTO drafts 
 					(draft_id, type,  initiator_id, target_id, initial_state, chat_id)
 				VALUES 
-					(:draftId, :type, :initiatorId, :targetId, :initialState, :chatId)
+					(:draft_id, :type, :initiatorId, :targetId, :initialState, :chatId)
 			`, {
-				draftId,
+				draft_id,
 				type: 'payment.1',
 				initiatorId: params.tenantId,
 				targetId: params.landlordId,
@@ -355,11 +355,62 @@ const fns = {
 				chatId,
 			}))
 			.then(ensureRowsAffected)
+			.then(()=>query(`
+				INSERT INTO draft_verifiers 
+					(draft_id, user_id)
+				VALUES
+					(:draft_id, :initiatorId),
+					(:draft_id, :targetId)
+			`, {
+				draft_id,
+				initiatorId: params.tenantId,
+				targetId: params.landlordId,
+			}))
 			.then(()=>{
 				undo.push(()=>{ throw new Error('undo draft create not implemented'); });
 			})
-			.then(()=>draftId);
-		}
+			.then(()=>({draft_id}));
+		},
+		
+		getOpenRentPayment: (undo, params) =>
+			query(`
+				SELECT 
+					initial_state AS paymentDetails, 
+					target_id AS landlordId, 
+					initiator_id AS tenantId,
+					draft_id
+				FROM drafts
+				WHERE draft_id = :draft_id
+					AND is_finished = false
+			`, assertObjShape({ draft_id:'id' }, params) )
+			.spread(rows => assertTruthy(rows[0], 'unknown or previously processed payment')),
+		
+		markOkayedBy: (undo, params) =>
+			query(`
+				UPDATE draft_verifiers 
+				SET has_okayed = true
+				WHERE draft_id = :draft_id 
+					AND user_id = :user_id
+			`, assertObjShape({
+				draft_id: 'id',
+				user_id: 'id',
+			}, params) )
+			.then(ensureRowsAffected)
+			.then(()=>undo.push(()=>
+				query(`
+					UPDATE draft_verifiers 
+					SET has_okayed = false
+					WHERE draft_id = :draft_id 
+						AND user_id = :user_id
+				`, params)
+			))
+			.then(r=>({})),
+			
+		finish: (undo, params) => 
+			query(
+				`UPDATE drafts SET is_finished = true WHERE draft_id = :draft_id`,
+				assertObjShape({ draft_id:'id' }, params)
+			).then(ensureRowsAffected),
 	},
 	
 	
@@ -721,7 +772,8 @@ const fns = {
 						a.charge_transaction_number,
 						b.moneris_vault_token,
 						b.expdate,
-						c.id as account_id
+						c.id as account_id,
+						c.qbo_vendor_id
 					FROM 
 						payment_parts a,
 						payment_methods b,
@@ -750,11 +802,11 @@ const fns = {
 								UnitPrice: paymentInfo.amount,
 								Qty: 1,
 								TaxCodeRef: { value:2 }
-							}
+							},
 						}],
 					}));
 				}).then(r => { //TODO DDR 2017-03-22: Should the salesReceipt be split up, or is that the payments side of things? (It seems like it should be the payments to me.)
-					log.info('created sales receipt', r);
+					log.info('created paid invoice', r);
 					assertTruthy(r.Id);
 					
 					return moneris({
@@ -828,6 +880,8 @@ const fns = {
 					ORDER BY creation_date DESC
 				`, params)
 			.spread(rows => {
+				log.info(`get or create by address found`, { existing_properties:rows.length });
+				
 				if (rows.length === 0) { return fns.listing.create(undo, params); }
 				if (rows.length === 1) { return rows[0]; }
 				

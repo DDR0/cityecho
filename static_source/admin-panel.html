@@ -9,31 +9,15 @@ ${file('_head_fields.html', { headerVersion:2 })}
 	
 	<body>
 ${file('_header-2.html', { title:'echopay' })}
-		<h1>Admin Panel</h1>
+		<div id="admin-panel-subheader">
+			<h1>Admin Panel</h1>
 		
-		<div id="notifications-status" is="disabled">
-			<button id="enable-notifications">Enable Notifications</button>
-			<button id="disable-notifications">Disable Notifications</button>
+			<div id="notifications-status" is="disabled">
+				<button id="enable-notifications">Enable Notifications</button>
+				<button id="disable-notifications">Disable Notifications</button>
+			</div>
 		</div>
 		
-		<h2>Rentopedia Email Signups.csv</h2>
-		<div class="data-table" id="search-email-signups"></div>
-		
-		<h2>Rentopedia Session Searches.csv</h2>
-		<div class="data-table" id="search-sessions"></div>
-		
-		<h2>Newsletter Email Signups.csv</h2>
-		<div class="data-table" id="newsletter-email-signups"></div>
-		
-		<h2>Chat Moderation</h2>
-		<div id="chat-moderation"></div>
-		
-		<h2>Restart API</h2>
-		<div id="restart-api"></div>
-		
-		<h2>Echopay Batch Processing</h2>
-		<div id="echopay-batch"></div>
-		
-		<span>&zwj;</span> <!-- Select table when mouse dragged to bottom. -->
+		<div id="tabs"></div>
 	</body>
 </html>
