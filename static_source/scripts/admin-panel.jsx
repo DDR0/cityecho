@@ -8,6 +8,8 @@ ce.flags.pageHandlesLogout = true;
 const joinAdminPanel = () => ce.socket && ce.socket.emit('subscribe', { group:'admin-panel' });
 joinAdminPanel(); ce.socket && ce.socket.on('connect', joinAdminPanel);
 
+const notifyAdmin = opts => ce.store.get('adminPanel/showNotifications') && ce.base.notify(opts) || Promise.resolve(null);
+
 
 
 ce.store.get('adminPanel/showNotifications') 
@@ -17,12 +19,11 @@ document.querySelector('#enable-notifications').addEventListener('click', ()=>{
 	Notification.requestPermission().then(status=>{
 		if(status !== 'granted') { return console.log('notifications not granted by user'); }
 		
-		var notification = new Notification("Notifications Enabled", {
+		notifyAdmin({
+			title: "Notifications Enabled",
 			body: "As long as the admin panel is loaded, events will pop up here as they happen.",
-			icon: '/images/temp-icon-black.svg',
+			timeout: 10000,
 		});
-		setTimeout(ce.bound(notification, 'close'), 10000);
-		notification.addEventListener('click', evt=>evt.target.close());
 		
 		ce.store.set('adminPanel/showNotifications', true);
 		document.querySelector('#notifications-status').setAttribute('is', 'enabled');
@@ -77,9 +78,9 @@ class Tabs extends React.Component {
 		name: <span>Chat Moderation</span>,
 		html: <ChatModeration/>,
 	},{
-		id: 'restart',
-		name: <span>Restart API</span>,
-		html: <RestartAPI/>,
+		id: 'api',
+		name: <span>API Status</span>,
+		html: <APIStatus/>,
 	},{
 		id: 'batch',
 		name: <span>Echopay Batch Processing</span>,
@@ -151,18 +152,11 @@ class RentopediaSearches extends React.Component {
 				.sort( (a,b)=>(a.creation_date<b.creation_date)*2-1 )
 		}));
 		ce.socket && ce.socket.on(this.props.wsEvent, data => 
-			(ce.store.get('adminPanel/showNotifications')
-			&& window.Notification
-			&& Notification.requestPermission() 
-			|| {then:()=>{}}
-			).then(status=>{
-				var notification = new Notification(this.props.notificationTitle, {
-					body: this.props.notificationText,
-					icon: '/images/temp-icon-black.svg',
-				});
-				setTimeout(ce.bound(notification, 'close'), 2000);
-				notification.addEventListener('click', evt=>evt.target.close());
-			}));
+			notifyAdmin({
+				title: this.props.notificationTitle,
+				body: this.props.notificationText,
+			})
+		);
 	}
 	
 	refreshRecords = ()=>{
@@ -238,18 +232,11 @@ class NewsletterEmailSignups extends React.Component {
 				.sort( (a,b)=>(a.creation_date<b.creation_date)*2-1 )
 		}));
 		ce.socket && ce.socket.on('newsletterEmailSignup', data => 
-			(ce.store.get('adminPanel/showNotifications')
-			&& window.Notification
-			&& Notification.requestPermission() 
-			|| {then:()=>{}}
-			).then(status=>{
-				var notification = new Notification("Newsletter Signup", {
-					body: "Someone signed up for the Cityecho newsletter.",
-					icon: '/images/temp-icon-black.svg',
-				});
-				setTimeout(ce.bound(notification, 'close'), 2000);
-				notification.addEventListener('click', evt=>evt.target.close());
-			}));
+			notifyAdmin({
+				title: "Newsletter Signup",
+				body: "Someone signed up for the Cityecho newsletter.",
+			})
+		);
 	}
 	
 	refreshRecords = ()=>{
@@ -342,21 +329,83 @@ class ChatModeration extends React.Component {
 
 
 
-class RestartAPI extends React.Component {
+class APIStatus extends React.Component {
 	constructor(props) {
 		super(props);
 		this.state = { 
-			restartable: false,
+			restartable: null, //don't know yet
+			haveSocket: ce.socket ? ce.socket.connected : false,
+			socketHasBeenDisconnected: false,
+			canLoadHtml: true,
+			numActiveBatches: -1,
 		};
 		
+		this.checkRestartability(true);
+	}
+	
+	recordSocketConnected = () => {
+		this.setState({
+			haveSocket: true,
+		});
+		this.checkRestartability();
+		this.testLoadingHTML();
+		this.state.socketHasBeenDisconnected ? notifyAdmin({ title:"CE API Connected" }) : null;
+	}
+	
+	recordSocketDisconnected = () => {
+		this.setState({
+			haveSocket: false,
+			socketHasBeenDisconnected: true,
+		});
+		this.checkRestartability();
+		this.testLoadingHTML();
+		this.state.socketHasBeenDisconnected ? notifyAdmin({ 
+			title: "CE API Connection Lost",
+			body: "The Cityecho API may be down, or this device may simply be offline.",
+			timeout: 10000,
+		}) : null;
+	}
+	
+	checkRestartability = quiet => {
+		quiet || this.setState({ restartable:null });
 		ce.base.getJsonPromise('get', '/api/0.1/restart')
-			.then(restartable=>this.setState({ restartable }));
+			.then(restartable=>this.setState({ restartable }))
+			.catch(err => this.state.restartable === null ? this.setState({ restartable:false }) : null);
+	}
+	
+	testLoadingHTMLTimeout
+	testLoadingHTML = () => {
+		if(this.state.haveSocket && this.state.canLoadHtml) { return; } //If we have a websocket, we should be able to load HTML too.
+		fetch('/ping', { method:'GET', credentials:'same-origin', timeout:5000 })
+		.then(ce.base.checkResponse)
+		.then(resp => {
+			if(resp.status < 200 || resp.status >= 300) { 
+				throw new Error(resp.statusText); }
+			this.setState({ canLoadHtml:true });
+		})
+		.catch(err => this.setState({ canLoadHtml:false }));
+	}
+	
+	componentWillMount() {
+		ce.socket && ce.socket.on('connect', this.recordSocketConnected);
+		ce.socket && ce.socket.on('disconnect', this.recordSocketDisconnected);
+		ce.socket && ce.socket.on('batchStateChange', r=>this.setState(r)); //setState must be wrapped
+		this.testLoadingHTMLTimeout = setInterval(this.testLoadingHTML, 15000);
+	}
+	
+	componentWillUnmount() {
+		ce.socket && ce.socket.off('connect', this.recordSocketConnected);
+		ce.socket && ce.socket.off('disconnect', this.recordSocketDisconnected);
+		ce.socket && ce.socket.off('batchStateChange', r=>this.setState(r));
+		clearInterval(this.testLoadingHTMLTimeout);
 	}
 	
 	restart = () => {
 		ce.base.modal({
 			title: "Restart API?",
-			text: "Restarting the API could really mess with something. It's not a graceful process.",
+			text: !this.state.numActiveBatches
+				? `Restarting the API could really mess with something. It's not a graceful process.`
+				: `Restarting the API will cancel ${this.state.numActiveBatches} running ${this.state.numActiveBatches===1?'batch':'batches'}. This risks desyncing and breaking CityEcho payments!`
 		}).then(()=>{
 			this.setState({ restartable: false });
 			return ce.base.getJsonPromise('post', '/api/0.1/restart');
@@ -364,7 +413,20 @@ class RestartAPI extends React.Component {
 	}
 	
 	render() {
-		return <div id="restart-api"> 
+		return <div id="restart-api">
+			<p>Status: {
+				this.state.restartable
+					? <span>The API {<span className="success">is connected</span>} and {<span className="success">restartable</span>}.</span>
+					: this.state.haveSocket
+						? <span>The API {<span className="success">is connected</span>} but not restartable, probably due to ongoing batch processing.</span>
+						: <span>The API {<span className="error">is disconnected</span>}, and cannot be restarted.</span>
+			} {
+				this.state.numActiveBatches ? <span>However, it is running {this.state.numActiveBatches} {this.state.numActiveBatches===1?'batch':'batches'} and <b>should not be restarted</b>.</span> : null
+			} {
+				this.state.canLoadHtml
+					? <span>The HTTP server {<span className="success">is responding</span>} to requests.</span>
+					: <span>The HTTP server {<span className="error">is not responding</span>} to requests.</span>
+			}</p>
 			<button 
 				disabled={!this.state.restartable}
 				onClick={this.restart}

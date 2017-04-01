@@ -2396,7 +2396,7 @@ function restartApi(params, auth) {
 	return {};
 }
 function canRestartApi(params, auth) {
-	return !!(1+conf.adminIds.indexOf(auth.id));
+	return 1+conf.adminIds.indexOf(auth.id) && !numActiveBatches;
 }
 
 

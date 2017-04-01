@@ -40,6 +40,7 @@ var ce = {
 		// arrayToMap([map], key) => map. Converts an array of objects to a map of objects. For example, ce.base.arrayToMap([{id:1}, {id:2}], 'id') → { 1:{id:1}, 2:{id:2} }.
 		// sortBy(property string) => sorting function for [].sort
 		// reactifySubstate(reactObj) => obj. //Returns a React state object that "just works", ie, you don't have to have a reference to this.setState. Child objects, but not grandchild objects, "just work" as well.
+		// notify({ title:'a', text:'foo'[, icon:'/images/temp-icon-black.svg'[, timeout:2000]] }) => Promise(notification)
 	},
 	store: {}, //This has some pretty henious lookup penalties, it seems - use a proper webStorage solution, probably with service workers.
 	socket: window.io?window.io():null,
@@ -515,7 +516,8 @@ function parseJsonOrElse(json, fallback) {
 	};
 
 
-
+	
+	//Internal, checks response HTTP status is OK and response is valid JSON.
 	function checkResponse(response) {
 		if(response.status < 200 || response.status >= 300) { 
 			throw new Error(response.statusText); }
@@ -713,5 +715,22 @@ function parseJsonOrElse(json, fallback) {
 			});
 		});
 		return writableSubstate;
+	};
+	
+	//notify({ title:'a', text:'foo'[, icon:'/images/temp-icon-black.svg'[, timeout:2000]] }) => Promise(notification)
+	ce.base.notify = opts => {
+		(window.Notification && Notification.requestPermission() || {then:()=>{}})
+		.then(()=>{
+			if(!opts.title) { throw new Error('notify needs title'); }
+			
+			var notification = new Notification(opts.title, {
+				body: opts.text || opts.body,
+				icon: opts.icon || '/images/temp-icon-black.svg',
+			});
+			setTimeout(ce.bound(notification, 'close'), opts.timeout || 2000);
+			notification.addEventListener('click', evt=>evt.target.close());
+			
+			return notification;
+		});
 	};
 })();
