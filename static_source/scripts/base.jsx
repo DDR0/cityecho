@@ -39,6 +39,7 @@ var ce = {
 		// mergeMaps(map 1, map 2) => map 1. Adds all key/value pairs to map 1, in place, and returns map 1.
 		// arrayToMap([map], key) => map. Converts an array of objects to a map of objects. For example, ce.base.arrayToMap([{id:1}, {id:2}], 'id') → { 1:{id:1}, 2:{id:2} }.
 		// sortBy(property string) => sorting function for [].sort
+		// sortDescBy(property string) => sorting function for [].sort
 		// reactifySubstate(reactObj) => obj. //Returns a React state object that "just works", ie, you don't have to have a reference to this.setState. Child objects, but not grandchild objects, "just work" as well.
 		// notify({ title:'a', text:'foo'[, icon:'/images/temp-icon-black.svg'[, timeout:2000]] }) => Promise(notification)
 	},
@@ -675,7 +676,8 @@ function parseJsonOrElse(json, fallback) {
 		return r;
 	};
 		
-	ce.base.sortBy = key => (a,b)=>(a[key]<b[key])*2-1;
+	ce.base.sortBy = key => (a,b)=>(a[key]>b[key])*2-1;
+	ce.base.sortDescBy = key => (a,b)=>(a[key]<b[key])*2-1;
 	
 	//Define some getters and setters so we can just use a react state object like a normal object.
 	//Works *one* child deep.

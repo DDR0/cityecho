@@ -832,9 +832,117 @@ const fns = {
 					`, params);
 				})
 			);
-			
-			//upload charge info to qbo
 		},
+		
+		//params: An object containing at most one of payment_part_id, payment_id, tenant_account_id, landlord_account_id, or listing_id.
+		//        Otherwise, defaults to listing all.
+		//Returns a list of payment objects.
+		getPaymentPartStatus: (undo, params) =>
+			query(`
+				SELECT 
+					a.payment_part_id,
+					a.payment_id,
+					a.payment_method_id,
+					a.qbo_sub_customer_id,
+					a.name AS payment_part_name,
+					a.amount AS payment_part_amount,
+					a.recurring AS payment_part_recurring,
+					a.status AS payment_part_status,
+					a.creation_date AS payment_part_creation_date,
+					a.preauth_date AS payment_part_preauth_date,
+					a.charge_date AS payment_part_charge_date,
+					a.charged_date AS payment_part_charged_date,
+					a.accepted_date AS payment_part_accepted_date,
+					a.charge_transaction_number,
+					b.payment_id,
+					b.listing_id,
+					b.amount as payment_total,
+					b.recurring,
+					b.due_on,
+					b.deposit_cheque_id,
+					b.deposit_direct_id,
+					c.payment_method_id,
+					c.moneris_vault_token,
+					c.masked_pan AS tenant_cc_masked_pan,
+					c.expdate AS tenant_cc_expdate,
+					d.id AS tenant_account_id,
+					d.creation_date AS tenant_creation_date,
+					d.email AS tenant_email,
+					d.email_verified AS tenant_email_verified,
+					d.name AS tenant_username,
+					d.legal_name AS tenant_legal_name,
+					d.qbo_vendor_id AS tenant_qbo_vendor_id,
+					d.preferred_payment_method_id AS tenant_preferred_payment_method_id,
+					d.preferred_deposit_method_id AS tenant_preferred_deposit_method_id,
+					e.id AS landlord_account_id,
+					e.creation_date AS landlord_creation_date,
+					e.email AS landlord_email,
+					e.email_verified AS landlord_email_verified,
+					e.name AS landlord_username,
+					e.legal_name AS landlord_legal_name,
+					e.qbo_vendor_id AS landlord_qbo_vendor_id,
+					e.preferred_payment_method_id AS landlord_preferred_payment_method_id,
+					e.preferred_deposit_method_id AS landlord_preferred_deposit_method_id,
+					f.id AS listing_id,
+					f.creation_date AS listing_creation_date,
+					f.modification_date AS listing_modification_date,
+					f.monthly_rent AS listing_monthly_rent,
+					f.listing_title,
+					f.listing_description_summary,
+					f.location AS listing_location,
+					f.qbo_customer_id,
+					g.modification_date AS listing_address_modification_date,
+					g.address AS listing_address,
+					g.city AS listing_city,
+					g.province AS listing_province,
+					g.postal_code AS listing_postal_code,
+					h.picture_id,
+					i.deposit_cheque_id, 
+					j.deposit_direct_id,
+					COALESCE(i.display_name, j.display_name) AS deposit_name,
+					COALESCE(i.legal_name, j.legal_name) AS deposit_legal_name,
+					COALESCE(
+						COALESCE(i.modification_date, i.creation_date),
+						COALESCE(j.modification_date, j.creation_date)
+					) AS deposit_modification_date,
+					i.address AS deposit_address,
+					i.suite AS deposit_suite,
+					i.city AS deposit_city,
+					i.province AS deposit_province,
+					i.postal_code AS deposit_postal_code,
+					j.transit_number AS deposit_transit_number,
+					j.institution_number AS deposit_institution_number,
+					j.account_number AS deposit_account_number
+				FROM 
+					payment_parts AS a,
+					payments AS b
+					LEFT JOIN deposit_chequing i
+						ON i.deposit_cheque_id = b.deposit_cheque_id
+					LEFT JOIN deposit_direct j
+						ON j.deposit_direct_id = b.deposit_direct_id,
+					payment_methods as c,
+					accounts as d, #tenant
+					accounts as e, #landlord
+					listing_primary_info AS f,
+					listing_address AS g,
+					listing_pictures AS h
+				WHERE
+					b.payment_id = a.payment_id
+					AND c.payment_method_id = a.payment_method_id
+					AND d.id = c.account_id
+					AND e.id = f.owner_account_id
+					AND f.id = b.listing_id
+					AND g.id = f.id
+					AND h.id = f.id
+					${params.payment_part_id ? `AND a.payment_part_id = :payment_part_id` : ``}
+					${params.payment_id ? `AND b.payment_id = :payment_id` : ``}
+					${params.tenant_account_id ? `AND d.id = :tenant_account_id` : ``}
+					${params.landlord_account_id ? `AND e.id = :landlord_account_id` : ``}
+					${params.listing_id ? `AND f.id = :listing_id` : ``}
+				ORDER BY a.creation_date DESC
+				LIMIT 100
+			`, params)
+			.spread(r=>r),
 	},
 	
 	

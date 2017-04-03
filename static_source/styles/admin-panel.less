@@ -13,23 +13,6 @@ body {
 	height: 100vh; //This is needed or else the #tab-list won't scroll when it's longer than the page. Iä! Iä! Csshulhu fhtagn!
 }
 
-td, th { 
-    padding: 2px 4px;
-}
-
-th {
-	border-bottom: 1px solid rgba(0,0,0, 0.1);
-}
-
-table {
-	white-space: pre;
-	.note {
-		.no-select;
-		font-size: 0.75em;
-		opacity: 0.5;
-	}
-}
-
 #admin-panel-subheader {
 	display: flex;
 	flex-direction: row;
@@ -57,150 +40,333 @@ table {
 	}
 }
 
-.data-table {
-	padding: 0 1rem;
-}
+#tabs { //Isolate the tabs-pane styles so they don't spill over to the header menus.
+	h2 {
+		font-size: @font-medium;
+		font-weight: @font-weight-bold;
+		padding: 0.5cm;
+		padding-bottom: 0.25cm;
+	}
 
-#tabs {
-	flex: 1 1 100vh;
-	min-height: 0;
-	display: flex;
-}
+	td, th { 
+	    padding: 2px 4px;
+	}
 
-#tabs > [data-reactroot] {
-	flex: 1 1 100vh;
-	display: flex;
-	flex-direction: row;
-	min-height: 0;
-	overflow: hidden;
-}
+	th {
+		border-bottom: 1px solid rgba(0,0,0, 0.1);
+	}
 
-#tab-pane {
-	flex: 0 0 7.5cm;
-	overflow-y: auto;
-}
+	table {
+		white-space: pre;
+		.note {
+			.no-select;
+			font-size: 0.75em;
+			opacity: 0.5;
+		}
+		.comma {
+			font-size: 0;
+		}
+	}
 
-#tab-list {
-	display: flex;
-	flex-direction: column;
-	
-	> li {
-		.no-select;
-		background-color: transparent;
-		transition: all 150ms;
+	.data-table {
+		padding: 0 1rem;
+	}
+
+	& {
+		flex: 1 1 100vh;
+		min-height: 0;
 		display: flex;
-		align-items: stretch;
-		> label { cursor: pointer; }
+	}
+
+	& > [data-reactroot] {
+		flex: 1 1 100vh;
+		display: flex;
+		flex-direction: row;
+		min-height: 0;
+		overflow: hidden;
+	}
+
+	#tab-pane {
+		flex: 0 0 7.5cm;
+		overflow-y: auto;
+	}
+
+	#tab-list {
+		display: flex;
+		flex-direction: column;
+		
+		> li {
+			.no-select;
+			background-color: transparent;
+			transition: all 150ms;
+			display: flex;
+			align-items: stretch;
+			> label { cursor: pointer; }
+		}
+		
+		> li:hover {
+			background-color: rgba(0,0,0, 0.1);
+		}
+		> li.active {
+			background-color: rgba(0,0,0, 0.2);
+			> label { cursor: default; }
+		}
+		> li:active {
+			background-color: rgba(0,0,0, 0.25);
+		}
+		
+		label {
+			flex: 1;
+			padding: 0.25cm 0.5cm;
+		}
+	}
+
+		
+	#pane-header {
+		padding-left: 4px;
+	}
+
+	#active-tab-pane-container {
+		flex: 1 1;
+		display: flex;
+		flex-direction: column;
+		padding: 0 0.25cm;
 	}
 	
-	> li:hover {
-		background-color: rgba(0,0,0, 0.1);
+	#active-tab-pane {
+		flex: 1 1;
+		position: relative;
+		> * {
+			overflow: auto;
+			height: 100%;
+		}
 	}
-	> li.active {
-		background-color: rgba(0,0,0, 0.2);
-		> label { cursor: auto; }
-	}
-	> li:active {
-		background-color: rgba(0,0,0, 0.25);
-	}
-	
-	label {
-		flex: 1;
-		padding: 0.25cm 0.5cm;
-	}
-}
 
-	
-#tabs-header {
-	font-size: @font-medium;
-	font-weight: @font-weight-bold;
-	padding: 0.5cm;
-	padding-bottom: 0.25cm;
-}
-
-#active-tab-pane {
-	flex: 1 1;
-	position: relative;
-	> * {
-		overflow: auto;
-		height: 100%;
-	}
-}
-
-.tab-pane {
-	position: absolute;
-	top: 0; left: 0;
-	width: 100%;
-	opacity: 0;
-	pointer-events: none;
-	transition: all 150ms;
-	padding: 0 0.25cm;
-	&.active {
-		opacity: 1;
-		pointer-events: auto;
-	}
-}
-
-.tab-pane#batch {
-	display: flex;
-}
-
-
-
-
-
-#restart-api {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	justify-content: space-around;
-	height: 100%;
-	
-	button {
-		flex: 0 0 auto;
-		.lock(font-size, 15px, 300px, 30px, 500px, vertical);
-		padding: 0.3em 1.2em;
-		&:hover { color: red; }
-	}
-	
-	.error {
-		color: red;
-	}
-	
-	.success {
-		color: green;
-	}
-	
-	p, div {
+	.tab-pane {
+		position: absolute;
+		top: 0; left: 0;
 		width: 100%;
+		opacity: 0;
+		pointer-events: none;
+		&.active {
+			opacity: 1;
+			pointer-events: auto;
+		}
+		&:not(.active) {
+			.no-select;
+		}
 	}
-}
+
+	.tab-pane#batch {
+		display: flex;
+	}
 
 
 
-#echopay-batch {
-	display: flex;
-	flex-direction: column;
-	align-items: flex-start;
-	
-	#echopay-batch-history-table {
-		flex: 0 1 auto;
-		display: inline-block;
-		overflow: auto;
-		td:nth-child(2) {
-			text-align: right;
+
+
+	#restart-api {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: space-around;
+		height: 100%;
+		
+		button {
+			flex: 0 0 auto;
+			.lock(font-size, 15px, 300px, 30px, 500px, vertical);
+			padding: 0.3em 1.2em;
+			&:hover { color: red; }
+		}
+		
+		.error {
+			color: red;
+		}
+		
+		.success {
+			color: green;
+		}
+		
+		p, div {
+			width: 100%;
+		}
+	}
+
+
+
+	#echopay-batch {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		
+		#echopay-batch-history-table {
+			flex: 0 1 auto;
+			display: inline-block;
+			overflow: auto;
+			td:nth-child(2) {
+				text-align: right;
+			}
+		}
+		
+		p, button {
+			flex: 0 0 auto;
+		}
+		
+		button {
+			margin-bottom: 1cm;
+		}
+		
+		.error {
+			color: red;
 		}
 	}
 	
-	p, button {
-		flex: 0 0 auto;
-	}
+	#transactions {
+		overflow: hidden;
+		
+		*[title]:not(button):not(a:not(.disabled)) {
+			cursor: help;
+		}
+		
+		a {
+			transition: filter, opacity 200ms linear;
+		}
+		a.disabled {
+			filter: grayscale(100%);
+			opacity: 75%;
+			cursor: default;
+		}
+		
+		.link-icon {
+			.no-select;
+			cursor: pointer;
+			width: 5mm;
+			height: 5mm;
+		}
+		
+		.link-icon.tiny {
+			width: 3mm;
+			height: 3mm;
+			margin-bottom: 0.75mm;
+			vertical-align: middle;
+		}
+		
+		.button-bar {
+			display: block;
+			flex-direction: row;
+			align-items: center;
+			a, span { 
+				display: flex;
+				flex-direction: row;
+				align-items: center;
+				float: right;
+			}
+			a {
+				margin-right: 1mm;
+			}
+		}
+		
+		> div {
+			display: flex;
+			align-items: stretch;
+			flex: 1 1 auto;
+			height: 100%;
+		}
+		
+		.left-column {
+			flex: 1 1 auto;
+			overflow: hidden; //Make the table scroll.
+			margin-right: 5mm;
+		}
+		
+		.right-column {
+			flex: 0 0 7.5cm;
+			> * { 
+				flex: 1 1 auto; 
+				overflow-y: auto;
+				overflow-x: hidden;
+			}
+		}
+		
+		.left-column .top-row {
+			flex: 1 1 auto;
+			margin-bottom: 5mm;
+		}
+		
+		.left-column .bottom-row {
+			flex: 0 0 auto;
+			margin-bottom: 2.5mm;
+		}
+		
+		tbody > tr {
+			background-color: transparent;
+			//transition: all 150ms;
+		}
+		tbody > tr:hover {
+			background-color: fade(@admin, 20%);
+		}
+		tbody > tr:active {
+			background-color: darken(fade(@admin, 25%), 20%);
+		}
+		.selected {
+			background-color: fade(@admin, 85%);
+		}
+		.selected:hover {
+			background-color: fade(@admin, 100%);
+		}
+		.selected:active {
+			background-color: darken(fade(@admin, 100%), 5%);
+		}
 	
-	button {
-		margin-bottom: 1cm;
-	}
-	
-	.error {
-		color: red;
+		#echopay-transactions-payments {
+			flex: 1 1 auto;
+			overflow-x: auto;
+			overflow-y: scroll;
+			font-size: 80%;
+		}
+		
+		#echopay-transactions-listing-header {
+			display: flex;
+			flex-direction: row;
+			width: 100%;
+			> * { 
+				flex: 1 0 auto;
+				display: inline;
+				white-space: nowrap;
+			}
+			> span {
+				flex: 0 1 auto;
+				text-align: right;
+				margin-left: 5mm;
+				overflow: hidden;
+				text-overflow: ellipsis;
+			}
+		}
+		
+		#echopay-transactions-flow-arrow-down {
+			display: block;
+			flex: 1 99999 auto;
+			align-self: center;
+			overflow: hidden;
+		}
+		
+		.email {
+			text-decoration: underline;
+			&.verified { color: green; }
+			&.verified::after {
+				color: green; 
+				content: ' ✔';
+			}
+			&.unverified { color: yellow; }
+			&.unverified::after {
+				color: yellow; 
+				content: '?';
+			}
+		}
+		
+		.account-display {
+			font-size: 80%;
+			flex: 1 0 auto;
+		}
 	}
 }

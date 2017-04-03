@@ -40,7 +40,7 @@ class ChatOverlay extends React.Component {
 		
 		ce.socket.on('loadSubscribedChats', this.loadSubscribedChats = chats => this.setState({
 			chats: ce.base.mergeArrays(this.state.chats, chats, 'chat_id')
-				.sort(ce.base.sortBy('creation_date')),
+				.sort(ce.base.sortDescBy('creation_date')),
 		}));
 		
 		ce.socket.on('loadChatHistory', this.loadChatHistory = history => this.setState({

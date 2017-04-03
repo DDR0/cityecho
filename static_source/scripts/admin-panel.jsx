@@ -1,8 +1,9 @@
 /* eslint-env browser */
-/* global ce, Promise, google, moment, DOMContentLoadedPromise, GoogleMapLoadedPromise, loggedIn, loggedInAs, Pikaday, React, ReactDOM */
+/* global ce, Promise, google, moment, DOMContentLoadedPromise, GoogleMapLoadedPromise, loggedIn, loggedInAs, Pikaday, React, ReactDOM, Map */
 "use strict";
 ce.flags.pageHandlesLogout = true;
-
+const qbo_customer_link_part = "https://sandbox.qbo.intuit.com/app/customerdetail?nameId=";
+const qbo_vendor_link_part = "https://sandbox.qbo.intuit.com/app/vendordetail?nameId=";
 
 
 const joinAdminPanel = () => ce.socket && ce.socket.emit('subscribe', { group:'admin-panel' });
@@ -46,6 +47,9 @@ class Tabs extends React.Component {
 		this.state = {
 			selectedTab: location.hash[1] && location.hash.slice(1) || this.tabs[5].id,
 		};
+		
+		addEventListener('hashchange', ()=>
+			location.hash[1] && this.setState({ selectedTab:location.hash.slice(1) }));
 	}
 	
 	selectTabFromValue = event => {
@@ -85,10 +89,13 @@ class Tabs extends React.Component {
 		id: 'batch',
 		name: <span>Echopay Batch Processing</span>,
 		html: <EchopayBatch/>,
-	}])
+	},{
+		id: 'transactions',
+		name: <span>Echopay Transactions</span>,
+		html: <EchopayTransactions/>,
+	}].sort((a,b)=>(a.name.props.children>b.name.props.children)*2-1))
 	
 	render = ()=>{
-		console.timeStamp("rendered tabs");
 		return <div>
 			<div id="tab-pane">
 				<h2 id="tabs-header">Tabs</h2>
@@ -108,20 +115,25 @@ class Tabs extends React.Component {
 					</li>)}
 				</ol>
 			</div>
-			<div id="active-tab-pane">
-				{this.tabs.map(tab => 
-					<div
-						key={tab.id}
-						id={tab.id}
-						className={`tab-pane${tab.id===this.state.selectedTab?` active`:``}`} >
-						{tab.html}
-					</div>
-				)}
+			<div id="active-tab-pane-container">
+				<h2 id="pane-header">{this.tabs.find(t=>t.id===this.state.selectedTab).name}</h2>
+				<div id="active-tab-pane">
+					{this.tabs.map(tab => 
+						<div
+							key={tab.id}
+							id={tab.id}
+							className={`tab-pane${tab.id===this.state.selectedTab?` active`:``}`} >
+							{tab.html}
+						</div>
+					)}
+				</div>
 			</div>
 		</div>;
 	} 
 }
 
+
+const Comma = () => <span className="comma">,</span>;
 
 
 ///////////////////////
@@ -176,40 +188,40 @@ class RentopediaSearches extends React.Component {
 			<table>
 				<thead>
 					<tr>
-						<th>User ID</th>
-						<th>Email</th>
-						<th>Creation Date</th>
-						<th>Rent</th>
-						<th>Address</th>
-						<th>Lat</th>
-						<th>Lng</th>
-						<th>Bedrooms</th>
-						<th>Full Bathrooms</th>
-						<th>Half Bathrooms</th>
-						<th>Furnishings</th>
+						<th>User ID<Comma/></th>
+						<th>Email<Comma/></th>
+						<th>Creation Date<Comma/></th>
+						<th>Rent<Comma/></th>
+						<th>Address<Comma/></th>
+						<th>Lat<Comma/></th>
+						<th>Lng<Comma/></th>
+						<th>Bedrooms<Comma/></th>
+						<th>Full Bathrooms<Comma/></th>
+						<th>Half Bathrooms<Comma/></th>
+						<th>Furnishings<Comma/></th>
 						<th>Targeted At</th>
 					</tr>
 				</thead>
 				<tbody>
 					{this.state.records.map(record=>
 						<tr key={record.user_id + '@' + record.creation_date}>{/*user_id as opposed to email, because email might not exist for the auto-saved session searches*/}
-							<td>{record.user_id}</td>
-							<td>{record.email}</td>
-							<td>{moment(record.creation_date).format('YYYY-MM-DD h:mm a')} <span className="note">({moment(record.creation_date).fromNow()})</span></td>
-							<td>{record.rent}</td>
-							<td>{record.address}</td>
-							<td>{record.location && record.location.y.toString(10).slice(0,6)}</td>
-							<td>{record.location && record.location.x.toString(10).slice(0,8)}</td>
-							<td>{record.bedrooms}</td>
-							<td>{record.full_bathrooms}</td>
-							<td>{record.half_bathrooms}</td>
-							<td>{record.furnishings}</td>
+							<td>{record.user_id}<Comma/></td>
+							<td>{record.email}<Comma/></td>
+							<td>{moment(record.creation_date).format('YYYY-MM-DD h:mm a')} <span className="note">({moment(record.creation_date).fromNow()})</span><Comma/></td>
+							<td>{record.rent}<Comma/></td>
+							<td>{record.address}<Comma/></td>
+							<td>{record.location && record.location.y.toString(10).slice(0,6)}<Comma/></td>
+							<td>{record.location && record.location.x.toString(10).slice(0,8)}<Comma/></td>
+							<td>{record.bedrooms}<Comma/></td>
+							<td>{record.full_bathrooms}<Comma/></td>
+							<td>{record.half_bathrooms}<Comma/></td>
+							<td>{record.furnishings}<Comma/></td>
 							<td>{record.targeted_at}</td>
 						</tr>
 					)}
 				</tbody>
 			</table>
-				<span>&zwj;</span> {/*Select table when mouse dragged to bottom.*/}
+			<span>&zwj;</span> {/*Select table when mouse dragged to bottom.*/}
 		</div>;
 	}
 }
@@ -458,12 +470,14 @@ class EchopayBatch extends React.Component {
 		setInterval(getBatchHistory, 1000*60*5);
 	}
 	
+	updateBatchState = r => this.setState(r); //setState must be wrapped
+	
 	componentWillMount = () => {
-		ce.socket && ce.socket.on('batchStateChange', r=>this.setState(r)); //setState must be wrapped
+		ce.socket && ce.socket.on('batchStateChange', this.updateBatchState);
 	}
 	
 	componentWillUnmount = () => {
-		ce.socket && ce.socket.off('batchStateChange', r=>this.setState(r));
+		ce.socket && ce.socket.off('batchStateChange', this.updateBatchState);
 	}
 	
 	shortenDecimal = (value, places) => {
@@ -504,4 +518,218 @@ class EchopayBatch extends React.Component {
 			</button>
 		</div>;
 	} 
+}
+
+
+
+class EchopayTransactions extends React.Component {
+	constructor(props) {
+		super(props);
+		this.state = { 
+			statusLines: [],
+			selectedRecord: {},
+			filter: ()=>true,
+		};
+	}
+	
+	updateEchopayTransactions = statusLines => {
+		if(!statusLines.length) { return; }
+		if(!this.state.statusLines.length) {
+			//Initial load.
+			this.setState({
+				statusLines: statusLines,
+				selectedRecord: statusLines[0],
+			});
+		} else {
+			//Subsequent loads. Merge lines and update selected record to point to the new data.
+			const newStatusLines = 
+				statusLines.concat(
+					this.state.statusLines.filter(oldLine => 
+						!statusLines.find(newLine => 
+							oldLine.payment_part_id === newLine.payment_part_id ) )
+				).sort(ce.base.sortDescBy('payment_part_creation_date'));
+			this.setState({
+				statusLines: newStatusLines,
+				selectedRecord: newStatusLines.find(line => line.payment_part_id === this.state.selectedRecord.payment_part_id),
+			});
+		}
+	}
+	
+	setFilter = (property, value) => {
+		this.setState({ filter:line=>line[property]===value });
+		ce.base.getJsonPromise('GET', `/api/0.1/paymentPartStatus?${property}=${value}`).then(this.updateEchopayTransactions); //Both values are URL-safe.
+	}
+	
+	componentWillMount = () => {
+		ce.base.getJsonPromise('GET', '/api/0.1/paymentPartStatus').then(this.updateEchopayTransactions);
+		
+		ce.socket && ce.socket.on('echapayTransactionUpdate', r=>this.updateEchopayTransactions);
+	}
+	
+	componentWillUnmount = () => {
+		ce.socket && ce.socket.off('echapayTransactionUpdate', r=>this.updateEchopayTransactions);
+	}
+	
+	render() {
+		return <div className="column-holder">
+			<div className="row-holder left-column">
+				<div className="row-holder top-row">
+					<h3>Payments.csv</h3>
+					
+					<div id="echopay-transactions-payments">
+						<table>
+							<thead>
+								<tr>
+									<th title="payment_part_id">Payment Part Id<Comma/></th>
+									<th title="payment_part_status">Status<Comma/></th>
+									<th title="qbo_sub_customer_id">QBO ID<Comma/></th>
+									<th title="payment_part_amount">PP Amount<Comma/></th>
+									<th title="payment_part_name">PP Name<Comma/></th>
+									<th title="recurring">Recurring<Comma/></th>
+									<th title="payment_part_recurring">💵̅<Comma/></th>
+									<th title="payment_part_creation_date">PP Creation date<Comma/></th>
+									<th title="payment_part_preauth_date">PP Preauth date<Comma/></th>
+									<th title="payment_part_charge_date">PP Charge date<Comma/></th>
+									<th title="payment_part_charged_date">PP Charged date<Comma/></th>
+									<th title="payment_part_accepted_date">PP Accepted date<Comma/></th>
+									<th title="due_on">Due On<Comma/></th>
+									<th title="moneris_vault_token">Moneris Vault Token<Comma/></th>
+									<th title="charge_transaction_number">Moneris Trans.<Comma/></th>
+									<th title="masked_pan">Masked Pan<Comma/></th>
+									<th title="expdate">Expdate<Comma/></th>
+									<th title="deposit_direct_id">Deposit Direct Id<Comma/></th>
+									<th title="deposit_cheque_id">Deposit Cheque Id<Comma/></th>
+								</tr>
+							</thead>
+							<tbody>
+								{this.state.statusLines.filter(this.state.filter).map(line =>
+									<tr 
+										key={line.payment_part_id} 
+										className={ line===this.state.selectedRecord ? "selected" : null }
+										onClick={()=>this.setState({ selectedRecord:line })} >
+										<td>{line.payment_part_id}<Comma/></td>
+										<td>{line.payment_part_status}<Comma/></td>
+										<td><a href={qbo_customer_link_part+line.qbo_sub_customer_id} target="qbo_sub_customer" title="view this payment in QuickBooks"><img src="/images/icons/quickbooks.min.svg" className="tiny link-icon" />{line.qbo_sub_customer_id}</a><Comma/></td>
+										<td>{line.payment_part_amount}<Comma/></td>
+										<td>{line.payment_part_name}<Comma/></td>
+										<td>{line.recurring}<Comma/></td>
+										<td title={line.payment_part_recurring ? `This payment repeats ${line.recurring}.` : `This payment is one-time only.`}>{line.payment_part_recurring?'✔':'✗'}<Comma/></td>
+										{!line.payment_part_creation_date ? <td>-</td> : <td                                                          >{moment(line.payment_part_creation_date).format('YYYY-MM-DD h:mm a')}<Comma/> <span className="note">({moment(line.payment_part_creation_date).fromNow()})</span></td>}
+										{!line.payment_part_preauth_date  ? <td>-</td> : <td title={moment(line.payment_part_preauth_date ).fromNow()}>{moment(line.payment_part_preauth_date ).format('YYYY-MM-DD h:mm a')}<Comma/></td>}
+										{!line.payment_part_charge_date   ? <td>-</td> : <td title={moment(line.payment_part_charge_date  ).fromNow()}>{moment(line.payment_part_charge_date  ).format('YYYY-MM-DD h:mm a')}<Comma/></td>}
+										{!line.payment_part_charged_date  ? <td>-</td> : <td title={moment(line.payment_part_charged_date ).fromNow()}>{moment(line.payment_part_charged_date ).format('YYYY-MM-DD h:mm a')}<Comma/></td>}
+										{!line.payment_part_accepted_date ? <td>-</td> : <td title={moment(line.payment_part_accepted_date).fromNow()}>{moment(line.payment_part_accepted_date).format('YYYY-MM-DD h:mm a')}<Comma/></td>}
+										{!line.due_on                     ? <td>-</td> : <td title={moment(line.due_on                    ).fromNow()}>{moment(line.due_on                    ).format('YYYY-MM-DD h:mm a')}<Comma/></td>}
+										<td>{line.moneris_vault_token}<Comma/></td>
+										<td>{line.charge_transaction_number}<Comma/></td>
+										<td>{line.masked_pan}<Comma/></td>
+										<td>{line.expdate}<Comma/></td>
+										<td>{line.deposit_direct_id}<Comma/></td>
+										<td>{line.deposit_cheque_id}<Comma/></td>
+										{/*<td>{line.location && line.location.y.toString(10).slice(0,6)}<Comma/></td>*/}
+										{/*<td>{line.location && line.location.x.toString(10).slice(0,8)}<Comma/></td>*/}
+									</tr>
+								)}
+							</tbody>
+						</table>
+					</div>
+					<div className="button-bar">
+						<button onClick={()=>this.setState({ filter:()=>true })}>
+							Show all payments.
+						</button>
+						<span>Showing {this.state.statusLines.length}/{this.state.statusLines.length} payments.</span>
+					</div>
+				</div>
+				<div className="row-holder bottom-row">
+					<div id="echopay-transactions-listing-header">
+						<h3>Property</h3>
+						<span title="listing title">{this.state.selectedRecord.listing_title}</span>
+					</div>
+					<div className="button-bar">
+						<button onClick={()=>this.setFilter('listing_id', this.state.selectedRecord.listing_id)}>
+							Show only payments for this property.
+						</button>
+						<a 
+							href={ qbo_customer_link_part+this.state.selectedRecord.qbo_customer_id } 
+							title="view this property in QuickBooks" 
+							target="qbo_customer" >
+							<img src="/images/icons/quickbooks.min.svg" className="link-icon" />
+						</a>
+						<a 
+							href={"/property-details?id="+this.state.selectedRecord.listing_id} 
+							title="view this property in Cityecho" 
+							target="cityecho_listing" >
+							<img src="/images/temp-icon-black.svg" className="link-icon" />
+						</a>
+					</div>
+				</div>
+			</div>
+			<div className="row-holder right-column">
+				<div className="row-holder top-row">
+					<h3>Tenant</h3>
+					<ul className="row-holder account-display">
+						<li>Account ID: {this.state.selectedRecord.tenant_account_id}</li>
+						<li>User Name: {this.state.selectedRecord.tenant_username}</li>
+						<li>Legal Name: {this.state.selectedRecord.tenant_legal_name}</li>
+						<li>Email: <a 
+							href={'mailto:'+this.state.selectedRecord.tenant_email} 
+							className={this.state.selectedRecord.tenant_email_verified?'email verified':'email unverified'} >
+							{this.state.selectedRecord.tenant_email}
+						</a></li>
+						<li title={this.state.selectedRecord.tenant_creation_date}>Joined: {moment(this.state.selectedRecord.tenant_creation_date).fromNow()}</li>
+					</ul>
+					<div className="button-bar">
+						<button onClick={()=>this.setFilter('tenant_account_id', this.state.selectedRecord.tenant_account_id)}>
+							Show all from this tenant.
+						</button>
+						<a 
+							href={this.state.selectedRecord.tenant_qbo_vendor_id?qbo_vendor_link_part+this.state.selectedRecord.tenant_qbo_vendor_id:null} 
+							className={!this.state.selectedRecord.tenant_qbo_vendor_id?'disabled':null} 
+							title={this.state.selectedRecord.tenant_qbo_vendor_id?"view this tenant in QuickBooks":"This tenant is not a landlord, and therefore has no quickbooks profile."} 
+							target="qbo_supplier" >
+							<img src="/images/icons/quickbooks.min.svg" className="link-icon" />
+						</a>
+						<a 
+							href={"/profile?id="+this.state.selectedRecord.tenant_account_id} 
+							title="view this account in Cityecho" 
+							target="cityecho_tenant" >
+							<img src="/images/temp-icon-black.svg" className="link-icon" />
+						</a>
+					</div>
+				</div>
+				<span id="echopay-transactions-flow-arrow-down">↓</span>
+				<div className="row-holder bottom-row">
+					<h3>Landlord</h3>
+					<ul className="row-holder account-display">
+						<li>Account ID: {this.state.selectedRecord.landlord_account_id}</li>
+						<li>User Name: {this.state.selectedRecord.landlord_username}</li>
+						<li>Legal Name: {this.state.selectedRecord.landlord_legal_name}</li>
+						<li>Email: <a 
+							href={'mailto:'+this.state.selectedRecord.landlord_email} 
+							className={this.state.selectedRecord.landlord_email_verified?'email verified':'email unverified'} >
+							{this.state.selectedRecord.landlord_email}
+						</a></li>
+						<li title={this.state.selectedRecord.landlord_creation_date}>Joined: {moment(this.state.selectedRecord.landlord_creation_date).fromNow()}</li>
+					</ul>
+					<div className="button-bar">
+						<button onClick={()=>this.setFilter('landlord_account_id', this.state.selectedRecord.landlord_account_id)}>
+							Show all to this landlord.
+						</button>
+						<a 
+							href={qbo_vendor_link_part+this.state.selectedRecord.landlord_qbo_vendor_id} 
+							title="view this landlord in QuickBooks" 
+							target="qbo_supplier" >
+							<img src="/images/icons/quickbooks.min.svg" className="link-icon" />
+						</a>
+						<a 
+							href={"/profile?id="+this.state.selectedRecord.landlord_account_id} 
+							title="view this account in Cityecho" 
+							target="cityecho_landlord" >
+							<img src="/images/temp-icon-black.svg" className="link-icon" />
+						</a>
+					</div>
+				</div>
+			</div>
+		</div>;
+	}
 }

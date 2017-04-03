@@ -781,6 +781,10 @@ const actions = Object.freeze({
 	verifyEchopayPayment: {
 		POST: {authed:true, action:verifyEchopayPayment},
 	},
+	paymentPartStatus: {
+		GET: {authed:true, action:getPaymentPartStatus},
+	},
+	
 	
 	
 	
@@ -2372,9 +2376,22 @@ function verifyEchopayPayment(params, auth) { //TODO: The displayed message, in 
 	.catch(action.revert)
 	.then(()=>{
 		const action = stateData.startAction();
+		
+		action.step.echopay.getPaymentPartStatus({ payment_part_id:paymentPart.payment_part_id }).then(record =>
+			io.sockets.to('/admin/rentopedia-events').emit('echapayTransactionUpdate', record) );
+		
 		return action.step.echopay.preauthCreditCard(paymentPart)
 		.catch(action.revert);
 	});
+}
+
+
+
+function getPaymentPartStatus(params, auth) {
+	const authed = 1+conf.adminIds.indexOf(auth.id);
+	assert(authed, 'authenticationError', 'You are not an admin.');
+	
+	return stateData.startAction().step.echopay.getPaymentPartStatus(params);
 }
 
 
