@@ -467,7 +467,7 @@ class EchopayBatch extends React.Component {
 	}
 	
 	shortenDecimal = (value, places) => {
-		var bits = new RegExp(`(d*\.\d{0,${places}})\d*(.*)`).exec(value);
+		var bits = new RegExp(`(\\d*\\.\\d{0,${places}})\\d*(\\w*)`).exec(value);
 		return bits[1] + bits[2];
 	}
 	
@@ -483,11 +483,13 @@ class EchopayBatch extends React.Component {
 						</tr>
 					</thead>
 					<tbody>
-						{this.state.previousBatchRuns.reverse().map(record=>
+						{this.state.previousBatchRuns.slice(0).reverse().map(record=>
 							<tr key={record.start} className={record.error?'error':null}>
 								<td>{moment(record.start).format('YYYY-MM-DD h:mm a')} <span className="note">({moment(record.start).fromNow()})</span></td>
-								<td>{this.shortenDecimal(record.duration, 2)}</td>
-								<td>{record.error||'-'}</td>
+								<td className={parseFloat(record.duration, 10) > 60 ? 'error' : null}>
+									{this.shortenDecimal(record.duration, 2)}
+								</td>
+								<td className={record.error ? 'error' : null}>{record.error||'-'}</td>
 							</tr>
 						)}
 					</tbody>
