@@ -2378,7 +2378,8 @@ function verifyEchopayPayment(params, auth) { //TODO: The displayed message, in 
 		const action = stateData.startAction();
 		
 		action.step.echopay.getPaymentPartStatus({ payment_part_id:paymentPart.payment_part_id }).then(record =>
-			io.sockets.to('/admin/rentopedia-events').emit('echapayTransactionUpdate', record) );
+			io.sockets.to('/admin/rentopedia-events')
+				.emit('echapayTransactionUpdate', record) );
 		
 		return action.step.echopay.preauthCreditCard(paymentPart)
 		.catch(action.revert);
@@ -2646,8 +2647,14 @@ const runEchopayBatch = () => {
 		previousBatchRuns = previousBatchRuns.slice(-PREVIOUS_BATCH_RUNS_HISTORY_SIZE);
 		log.info('finished echopay batch', batchRecord);
 		numActiveBatches--;
+		
 		io.sockets.to('/admin/rentopedia-events')
 			.emit('batchStateChange', { numActiveBatches, previousBatchRuns });
+		
+		const action = stateData.startAction();
+		action.step.echopay.getPaymentPartStatus({}).then(records =>
+			io.sockets.to('/admin/rentopedia-events')
+				.emit('echapayTransactionUpdate', records) );
 	});
 	//Echo the ran output; it gets swallowed silently otherwise.
 	batch.stdout.on('data', data => process.stdout.write(data));
