@@ -1,0 +1,1 @@
+sudo journalctl -u ce-api -o cat --no-pager | jq -R 'fromjson? | select(type == "object")' | jq  -c "select(.durationMs != null) | {durationMs, url}" > durations.json

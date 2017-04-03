@@ -21,7 +21,7 @@ apt-get --assume-yes --quiet --option Dpkg::Options::="--force-confdef" \
 	--option Dpkg::Options::="--force-confold" dist-upgrade
 apt-get --assume-yes --quiet --option Dpkg::Options::="--force-confdef" \
 	--option Dpkg::Options::="--force-confold" install \
-	fail2ban needrestart nginx mysql-client sudo vim rsync unattended-upgrades #ufw is not needed, amazon has security groups
+	fail2ban needrestart nginx mysql-client sudo vim rsync unattended-upgrades jq #ufw is not needed, amazon has security groups. jq lets us parse the jsonl API logs.
 echo
 
 
