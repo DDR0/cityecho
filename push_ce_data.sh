@@ -14,11 +14,12 @@ ssh ce1 'cd cityecho && nodejs patcher.node.js --no-rewind && cd ../ \
 echo "(re)started api"
 echo
 
-echo -n "sending ssl keys…"
+echo "sending ssl keys"
 rsync --checksum --ignore-times --update \
 	ssl/domain.*.key ssl/signed.*.chained.crt \
 	ce1:~/cityecho/ssl/
-echo " done"
+ssh ce1 'sudo service nginx start && sudo service nginx reload'
+echo "(re)loaded nginx"
 echo
 
 echo "sending static website assets"

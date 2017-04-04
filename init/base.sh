@@ -1,5 +1,5 @@
-#cloud-boothook
 #!/bin/bash
+#cloud-boothook #move this line to the top for AWS User Data to run it. It breaks the script if we try to run it manually.
 #output in /var/log/cloud*
 set -eu         #errors (non-zero returns) are fatal, non-existing env vars are fatal. (Use ||: 'or true' to work around this if needed.) 
 set -o pipefail #misspelled commands before pipe are fatal
@@ -80,7 +80,7 @@ echo "configuring nginx"
 echo CE_INCLUDE_NGINX_CONF_B64 | base64 -d > /etc/nginx/sites-available/ce
 rm --force /etc/nginx/sites-enabled/default
 ln --symbolic --force /etc/nginx/sites-available/ce /etc/nginx/sites-enabled/ce
-service nginx reload
+#service nginx reload #Not enabled; can't be reloaded until we push the SSL certs.
 echo
 
 

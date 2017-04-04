@@ -1,0 +1,15 @@
+Cityecho Server Launch & Update Proceedure
+
+- Clone existing ubuntu machine on AWS EC2.
+- If that fails, create a new one. Pay attention to the security groups
+	- use best-guess and default
+- Don't upload the user data. It doesn't work any more.
+- SSH to the server.
+- Upload the user data to a file, make it executable.
+- Run the file.
+	- It should reboot.
+- Run ./push_ce_data.
+- Swap around machines on the AWS ELBs.
+- Stop the old machine.
+	- Don't terminate it, in case we need to roll back.
+	- In which case, don't forget to run patcher.
