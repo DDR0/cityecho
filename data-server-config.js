@@ -138,6 +138,8 @@ conf.qbo = {
 	consumerKey: 'qyprdC4vLf1vanTSW046HIT17gXOoX', //Copied from https://developer.intuit.com/v2/ui#/app/appdetail/b7rrkf8bfm/b7rrkf8bj2/development?anchor=development.keys
 	consumerSecret: 'FDTXgshYNIHU9GxaoTaIpldAuxalf2nDi1JU4II7', //' ' '
 	devPrefix: conf.devPrefix,
+	sandbox: true,
+	debugging: true,
 };
 
 conf.scraperKey = 'kYquo Q1LV kGPttb_a1fCqal';

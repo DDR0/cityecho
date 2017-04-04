@@ -9,6 +9,7 @@ const Promise = require('bluebird'); Promise.config(conf.bluebird);
 const sql = require('mysql2');
 const sqlPool = require('mysql2/promise').createPool(conf.db.credentials);
 const crypto = require('crypto');
+const scrypt = require('scrypt');
 const fs = require('fs');
 const spawn = require('child_process').spawn;
 const AWS = conf.developmentMode ? null : require('aws-sdk');
@@ -308,26 +309,71 @@ const fns = {
 			});
 		},
 		
-		getOrCreateWithQboByEmail: (undo, params) => 
-			query(`
-				SELECT id
-				FROM accounts
-				WHERE 
-					email = :landlordEmail AND
-					email_verified = true AND
-					qbo_vendor_id IS NOT NULL
-			`, assertObjShape({ //account
+		getOrCreateWithQboByEmail: (undo, params) => {
+			assertObjShape({ //account
 				email: 'strlen',
 				legal_name: true,
-			}, params))
-			.spread(rows => rows[0]
-				? fns.account.create(undo, params)
-				: rows[0] )
+			}, params);
+			
+			params.email = params.email.normalize().toLowerCase();
+			
+			return query(`
+				SELECT *
+				FROM accounts
+				WHERE 
+					email = :email AND
+					email_verified = true AND
+					qbo_vendor_id IS NOT NULL
+			`, params)
+			.spread(rows => rows[0] || fns.account.create(undo, params))
 			.then(account => account.qbo_vendor_id 
 				? account 
 				: fns.account.registerVendorWithQBO(undo, account)
 					.then(idPair => account.qbo_vendor_id = idPair.qboId)
-					.then(()=>account) )
+					.then(()=>account) );
+		},
+			
+		//Ported from data-server.
+		//TODO: Add in createLogin here. Don't forget to check if the user already exists, and, if they do, log them in to that account instead. Also, email verification.
+		create: (undo, params) => {
+			checkRequiredParamsExist(params, {
+				email: true, 
+				password: false, 
+				name: false, 
+			});
+			
+			params.email = params.email.normalize().toLowerCase();
+			
+			return query(
+				`SELECT id, email, password, name FROM accounts WHERE email=:email;`,
+				params
+			).then(accounts => {
+				//If the account exists, email a password reset link instead of an email confirmation email.
+				//Password reset links should include the hash of the new password, as specified on the form, to be persisted to the DB.
+				if(accounts.length) { 
+					throw new Error(`Password resets unimplimented. (email: ${params.email})`);
+				}
+				const newAccount = {
+					newId: newDatabaseId(),
+					email: params.email,
+					name: params.name || 'Anonymous',
+				};
+				return (params.password ? scrypt.kdf(params.password, conf.scrypt.paramsObj) : Promise.resolve(null))
+				.then(maybeHashedPass => 
+					query(`
+						INSERT INTO accounts 
+							(id,     creation_date, name,  email,  password)
+						VALUES 
+							(:newId, :now,          :name, :email, :password)
+					`, {
+						newId: newAccount.newId,
+						email: newAccount.email,
+						name: newAccount.name,
+						password: maybeHashedPass,
+					} ) )
+				.then(()=>newAccount);
+			});
+		},
 	},
 	
 	draft: {
@@ -357,7 +403,7 @@ const fns = {
 			.then(ensureRowsAffected)
 			.then(()=>query(`
 				INSERT INTO draft_verifiers 
-					(draft_id, user_id)
+					(draft_id, account_id)
 				VALUES
 					(:draft_id, :initiatorId),
 					(:draft_id, :targetId)
@@ -390,7 +436,7 @@ const fns = {
 				UPDATE draft_verifiers 
 				SET has_okayed = true
 				WHERE draft_id = :draft_id 
-					AND user_id = :user_id
+					AND account_id = :user_id
 			`, assertObjShape({
 				draft_id: 'id',
 				user_id: 'id',
@@ -401,7 +447,7 @@ const fns = {
 					UPDATE draft_verifiers 
 					SET has_okayed = false
 					WHERE draft_id = :draft_id 
-						AND user_id = :user_id
+						AND account_id = :user_id
 				`, params)
 			))
 			.then(r=>({})),
@@ -531,6 +577,7 @@ const fns = {
 		},
 		
 		createPayment: (undo, params) => {
+			log.info('creating payment with params', params);
 			assertObjShape({ 
 				property: assertObjShape.bind(0, {
 					listing_id: 'id',
@@ -923,9 +970,10 @@ const fns = {
 					payment_methods as c,
 					accounts as d, #tenant
 					accounts as e, #landlord
-					listing_primary_info AS f,
-					listing_address AS g,
-					listing_pictures AS h
+					listing_primary_info AS f
+                    LEFT JOIN listing_pictures h
+						ON h.id = f.id,
+					listing_address AS g
 				WHERE
 					b.payment_id = a.payment_id
 					AND c.payment_method_id = a.payment_method_id
@@ -933,7 +981,6 @@ const fns = {
 					AND e.id = f.owner_account_id
 					AND f.id = b.listing_id
 					AND g.id = f.id
-					AND h.id = f.id
 					${params.payment_part_id ? `AND a.payment_part_id = :payment_part_id` : ``}
 					${params.payment_id ? `AND b.payment_id = :payment_id` : ``}
 					${params.tenant_account_id ? `AND d.id = :tenant_account_id` : ``}

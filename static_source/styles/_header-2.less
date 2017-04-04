@@ -20,6 +20,7 @@
 		align-items: center;
 		margin: 0 1.65rem;
 		padding: 0.65rem 0;
+		width: calc(100% - 1.65rem * 2); //Cover for the case where the body flexbox is set to horizontally center its contents, which shrinks them as much as possible.
 		flex: 0 0 auto;
 		
 		background-image: @white-pixel;

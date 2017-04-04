@@ -15,10 +15,7 @@ var monerisCardProcessingResponseCodes = {
 
 
 
-var capitalizePostalCode = (updateSpecificField, event) => {
-	event.target.value = event.target.value.toUpperCase(); //Canadian postal codes are not a locale-aware system, so don't use String.toLocaleUpperCase().
-	updateSpecificField(event);
-};
+var capitalizePostalCode = postalCode => postalCode.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0,6);
 
 
 
@@ -181,41 +178,10 @@ class Steps extends React.Component {
 				moneris: null,
 				bank: null,
 			},
-			
-			//paymentHistory: [{
-			//	id: 'd7a4932',
-			//	dueOn: moment('2016/12/26', 'YYYY/MM/DD'),
-			//	confirmedOn: null,
-			//	withdrawnOn: null,
-			//	collectedOn: null,
-			//	rent: '1233.48',
-			//	card: { brand:'Visa', sum:'0500' },
-			//	status: 'queued', //queued, processing, in the mail, awaiting confirmation, rejected, paid, incomplete, on hold, cancelled, unpaid, etc.
-			//	error: null, //card error, undeliverable, insufficient funds, etc.
-			//},{
-			//	id: 'e7a4932',
-			//	dueOn: moment('2016/11/26', 'YYYY/MM/DD'),
-			//	confirmedOn: moment('2016/11/22', 'YYYY/MM/DD'),
-			//	withdrawnOn: moment('2016/11/26', 'YYYY/MM/DD'),
-			//	collectedOn: moment('2016/11/26', 'YYYY/MM/DD'),
-			//	rent: '1233.48',
-			//	card: { brand:'Visa', sum:'0500' },
-			//	status: 'paid',
-			//	error: null,
-			//},{
-			//	id: 'f7a4932',
-			//	dueOn: moment('2015/11/25', 'YYYY/MM/DD'),
-			//	confirmedOn: moment('2015/11/24', 'YYYY/MM/DD'),
-			//	withdrawnOn: moment('2015/11/24', 'YYYY/MM/DD'),
-			//	collectedOn: moment('2015/11/28', 'YYYY/MM/DD'),
-			//	rent: '1190.00',
-			//	card: { brand:'Visa', sum:'1191' },
-			//	status: 'paid',
-			//	error: null,
-			//}].sort((a,b) => a.dueOn - b.dueOn),
 		};
 		this.vals = ce.base.reactifyState(this);
 		
+		/*Testing values, because it's reeeeally convenient not to have to key in everything again.
 		this.state.newPayment.rent = 1200;
 		this.state.newPayment.frequency = "monthly";
 		this.state.newPayment.email = "info+test1r@cityecho.ca";
@@ -233,6 +199,7 @@ class Steps extends React.Component {
 		this.state.newPayment.chequeSrcProvince = "BCL";
 		this.state.newPayment.chequeSrcPostalCode = "G1K1X5";
 		this.state.newPayment.preferredPaymentMethodId = "8XQogZqQfn2M6N76jQIf";
+		//*/
 		
 		document.addEventListener('ceGeneralUpdate', ()=>this.setState({ loggedIn:ce.auth.loggedIn() }) );
 		document.body.setAttribute('step', getDisplayPage());
@@ -243,7 +210,10 @@ class Steps extends React.Component {
 		});
 	}
 	
-	setPage = pageName => location.hash = pageName;
+	setPage = pageName => {
+		location.hash = pageName;
+		scrollTo(pageXOffset, 60); //scroll to top, below header
+	};
 	
 	updateField = (field, event) => {
 		var newState = this.state.newPayment;
@@ -543,7 +513,7 @@ class RentDestination extends React.Component {
 						<input 
 							placeholder="postal code"
 							value={this.props.paymentDetails.chequeDestPostalCode||''}
-						onChange={event => this.props.paymentDetails.chequeDestPostalCode = event.target.value} />
+						onChange={event => this.props.paymentDetails.chequeDestPostalCode = capitalizePostalCode(event.target.value)} />
 					</span>
 				</div>
 			</div>
@@ -601,7 +571,7 @@ class RentSource extends React.Component {
 						<input 
 							placeholder="postal code" 
 							value={this.props.paymentDetails.chequeSrcPostalCode||''} 
-							onChange={event => this.props.paymentDetails.chequeSrcPostalCode = event.target.value} />
+							onChange={event => this.props.paymentDetails.chequeSrcPostalCode = capitalizePostalCode(event.target.value)} />
 					</span>
 				</div>
 			</div>

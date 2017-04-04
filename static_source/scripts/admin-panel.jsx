@@ -637,7 +637,7 @@ class EchopayTransactions extends React.Component {
 						<button onClick={()=>this.setState({ filter:()=>true })}>
 							Show all payments.
 						</button>
-						<span>Showing {this.state.statusLines.length}/{this.state.statusLines.length} payments.</span>
+						<span>Showing {this.state.statusLines.filter(this.state.filter).length}/{this.state.statusLines.length} payments.</span>
 					</div>
 				</div>
 				<div className="row-holder bottom-row">

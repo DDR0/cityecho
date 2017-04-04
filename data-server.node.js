@@ -341,17 +341,14 @@ function getQbo() {
 				return reject(new Error('QuickBooks is not set up.'));
 			}
 			
-			auth.sandbox = true;
-			auth.debugging = true;
-			
 			_qboObj = Promise.promisifyAll(new QuickBooks(
 				auth.consumer_key,
 				auth.consumer_secret,
 				auth.oauth_token,
 				auth.oauth_token_secret,
 				auth.realm,
-				auth.sandbox,
-				auth.debugging ));
+				conf.qbo.sandbox,
+				conf.qbo.debugging ));
 			
 			resolve(_qboObj);
 		}) );
@@ -1245,7 +1242,7 @@ function getLogoutToken() {
 //TODO: Add in createLogin here. Don't forget to check if the user already exists, and, if they do, log them in to that account instead. Also, email verification.
 function createAccount(params) {
 	checkRequiredParamsExist(params, {'email':true, 'password':true});
-	params.email = params.email.toLowerCase();
+	params.email = params.email.normalize().toLowerCase();
 	
 	return psrExec(
 		`SELECT id, email, password, name FROM accounts WHERE email=:email;`,
@@ -2260,7 +2257,7 @@ function addEchopayPayment(params, auth) {
 		email: params.landlordEmail,
 		legal_name: params.landlordName,
 	})
-	.spread(landlord =>
+	.then(landlord =>
 		action.step.draft.createRentPayment({
 			tenantId: auth.id,
 			landlordId: landlord.id,
@@ -2310,7 +2307,7 @@ function verifyEchopayPayment(params, auth) { //TODO: The displayed message, in 
 	return signedToken.decode(params.token)
 	.catch(()=>({verified:false, reason:'badToken', _http_status:400}))
 	.then(action.step.draft.getOpenRentPayment)
-	.spread(_draft => {
+	.then(_draft => {
 		draft = _draft;
 		return action.step.echopay.createOrGetPreferredDepositMethod({
 			accountId: draft.landlordId,
@@ -2366,11 +2363,11 @@ function verifyEchopayPayment(params, auth) { //TODO: The displayed message, in 
 	.then(_paymentPart => {
 		paymentPart = _paymentPart;
 		return Promise.all([
-			action.step.echopay.markOkayedBy({
+			action.step.draft.markOkayedBy({
 				draft_id: draft.draft_id,
 				user_id: auth.id,
 			}),
-			action.step.echopay.finish(draft),
+			action.step.draft.finish(draft),
 		]);
 	})
 	.catch(action.revert)

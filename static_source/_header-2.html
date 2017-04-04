@@ -1,7 +1,7 @@
 			<div id="header-bar">
 				<div id="header-tagline">
 					<a href="${params.a||'/'}"><h1>${params.title}</h1></a>
-					<span>by <a href="/">cityecho.ca</a></span>
+					${params.title === 'Cityecho' ? '' : '<span>by <a href="/">cityecho.ca</a></span>'}
 				</div>
 				<div id="header-buttons">
 					<span id="sharing-buttons">

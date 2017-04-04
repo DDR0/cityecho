@@ -7,7 +7,7 @@ DOMContentLoadedPromise.then(function() {
 	var params = parseQueryUrl();
 	var callback = (detokenizeJwt(params.token)||{}).callback;
 	if(!callback) {
-		output.innerHTML = 'Sorry, something\'s wrong - there is nothing to confirm here. If this problem keeps happening, please email us at <a href="mailto:info@cityecho.ca">info@cityecho.ca</a>.';
+		output.innerHTML = '<span>Sorry, something\'s wrong - there is nothing to confirm here. If this problem keeps happening, please email us at <a href="mailto:info@cityecho.ca">info@cityecho.ca</a>.</span>';
 		throw new Error('missing callback param');
 	}
 	if(!(1+[
@@ -18,15 +18,15 @@ DOMContentLoadedPromise.then(function() {
 		'verifyNewsletterSubscriptionAndCreateAccount',
 		'verifyEchopayPayment',
 	].indexOf(callback))) {
-		output.innerHTML = 'Someone has tampered with this verification link and broke it. If this keeps happening, please email us at <a href="mailto:info@cityecho.ca">info@cityecho.ca</a>.';
+		output.innerHTML = '<span>This verification link is valid, but is not something we should verify. If this keeps happening, please email us at <a href="mailto:info@cityecho.ca">info@cityecho.ca</a>.</span>';
 		throw new Error('invalid callback param \''+callback+'\'');
 	}
 	
 	getJsonPromise('post', '/api/0.1/'+callback, params)
 	.then(function(resp) {
-		output.innerHTML = 'Confirmed. Have a nice day.';
+		output.innerHTML = '<span>Confirmed. Have a nice day.</span>';
 	})
 	.catch(function(resp) {
-		output.innerHTML = 'Sorry, we could not confirm. If this problem keeps happening, please email us at <a href="mailto:info@cityecho.ca">info@cityecho.ca</a>.';
+		output.innerHTML = '<span>Error: Sorry, we could not confirm due to an unknown server error. If this problem keeps happening, please email us at <a href="mailto:info@cityecho.ca">info@cityecho.ca</a>.</span>';
 	});
 });
