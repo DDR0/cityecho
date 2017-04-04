@@ -1032,8 +1032,6 @@ function create3rdPartyListing(params) {
 		if(!matches) { throw new Error('unauthed 3rd party listing'); }
 		checkRequiredParamsExist(params, { '3rd_party_source':true, 'monthly_rent':true });
 		
-		log.info('adding 3rd party listing');
-		
 		params.third_party_source = params['3rd_party_source']; //can't sub in starting with a numeral
 		
 		//optional parameters
@@ -1071,6 +1069,8 @@ function create3rdPartyListing(params) {
 		params.ownerId = null;
 		params.now = new Date();
 		
+		
+		
 		var initialRowsCreated = false;
 		return psrExec(`
 			SELECT 
@@ -1086,7 +1086,7 @@ function create3rdPartyListing(params) {
 		.then(existing => {
 			if(existing.length) {
 				params.id = existing[0].id;
-				log.info({params}, 'updating 3rd party listing');
+				log.info({ id:existing[0].id }, 'updating 3rd party listing');
 				return Promise.all([
 					pswExec(`
 						UPDATE listing_primary_info
@@ -1141,7 +1141,7 @@ function create3rdPartyListing(params) {
 				])
 				.then(()=>({ _allowCors:true, id:params.id, exists:true }) );
 			} else {
-				log.info({params}, 'creating 3rd party listing');
+				log.info('creating 3rd party listing');
 				return pswExec(`
 					INSERT INTO listing_primary_info
 						(id,     owner_account_id, 3rd_party_source,    creation_date, listing_title,  monthly_rent,  type_of_rental,  listing_description_summary,  available_on,  available_until, pictures, available_not_taken
