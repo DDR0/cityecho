@@ -225,7 +225,7 @@ class Steps extends React.Component {
 		id: null, //Set to an ID string of existing payment record, or null to create new payment record.
 		rent: null,
 		dueOn: moment().add(4, 'days').endOf('month'),
-		frequency: null,
+		frequency: 'monthly',
 		email: null,
 		name: null, //TODO: Pull this from the account legal name.
 		landlordName: null,
