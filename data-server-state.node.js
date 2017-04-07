@@ -347,11 +347,11 @@ const fns = {
 			return query(
 				`SELECT id, email, password, name FROM accounts WHERE email=:email;`,
 				params
-			).then(accounts => {
+			).spread(accounts => {
 				//If the account exists, email a password reset link instead of an email confirmation email.
 				//Password reset links should include the hash of the new password, as specified on the form, to be persisted to the DB.
 				if(accounts.length) { 
-					throw new Error(`Password resets unimplimented. (email: ${params.email})`);
+					throw new Error(`can't create ${params.email} - it already exists`);
 				}
 				const newAccount = {
 					newId: newDatabaseId(),
@@ -637,6 +637,8 @@ const fns = {
 				recurring: 'defined',
 				paymentMethodId: 'id',
 			}, params);
+			
+			params.payerAccount.email = params.payerAccount.email.normalize().toLowerCase();
 			
 			log.info('due on date', params.payment.due_on);
 			
