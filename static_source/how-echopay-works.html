@@ -1,0 +1,58 @@
+<!doctype html>
+<html>
+	<head>
+${file('_head_fields.html', { headerVersion:2, pikaday:1 })}
+		<title>How Echopay Works - Cityecho Demo</title>
+		<link rel="stylesheet" type="text/css" href="/styles/how-echopay-works.css">
+	</head>
+	<body>
+${file('_header-2.html', { title:'echopay' })}
+		
+		<div id="content-pane">
+			<input id="tenant-details" type="radio" name="details" checked>
+			<label for="tenant-details">I am Paying</label>
+			<input id="landlord-details" type="radio" name="details">
+			<label for="landlord-details">I am Getting Paid</label>
+			
+			<div for="tenant-details">
+				<h1>About Echopay</h1>
+				<p>It lets you pay rent with your credit card. It's good for being lazy; you don't have to write out a dozen cheques by hand or pay bounce fees if you mess up. It's easy, we'll take care of everything and email you to let you know how it's going. … It's really good for reward points.</p>
+
+				<h1>How It Works:</h1>
+
+				<h2>1. You sign up.</h2>
+
+				<h2>2. We preauthorise your credit card, so you can't accidentally spend your rent money.</h2>
+					<p>- Your credit card will be preauthorised two weeks before your rent is due. We'll let you know if it doesn't work; we have plenty of time here so it's no big deal.</p>
+					<p>- You can cancel at any time before the next step.</p>
+
+				<h2>3. A few days before rent is due, we charge your credit card and mail the rent cheque to your landlord.</h2>
+					<p>- We have to charge a small fee here, 2.75% of the total payment, to cover the costs of processing the credit card.</p>
+					<p>- The impact of the charge can be about halved with a 1% cashback card, or even spun to your advantage with a good airmiles program.</p>
+
+				<h2>If the payment should repeat, go to step 2.</h2>
+			</div>
+			
+			<div for="landlord-details">
+				<h1>About Echopay</h1>
+				<p>Collect rent with a credit card. Have us bug your tenant for you if something goes wrong.</p>
+
+				<h1>How It Works:</h1>
+
+				<h2>1. You sign up.</h2>
+					<p>- You can opt to receive payment via cheque, or have it directly deposited into your bank account.</p>
+
+				<h2>2. Send the invite link to your tenant.</h2>
+					<p>- Their credit card will be preauthorised two weeks before your rent is due. We'll let them know if it doesn't work so they'll have plenty of time to fix it.</p>
+					<p>- We will never incur 'bounced cheque' fees for a tenant if they can't pay. We'll just email you instead.</p>
+
+				<h2>3. A few days before rent is due, we charge your tenant's credit card and start to transfer the money to you.</h2>
+					<p>- We have to charge the tenant a small fee here, 2.75% of the total payment, to cover the costs of processing the credit card. You yourself don't have to pay anything.</p>
+					<p>- We'll email you as things progress to keep you in the loop.</p>
+
+				<h2>If the payment should repeat, go to step 2.</h2>
+					<p>- You can change or cancel any rent that hasn't been charged in step 3 yet.</p>
+			</div>
+		</div>
+	</body>
+</html>
