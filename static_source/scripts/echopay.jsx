@@ -15,7 +15,8 @@ var monerisCardProcessingResponseCodes = {
 
 
 
-var capitalizePostalCode = postalCode => postalCode.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0,6);
+var formatPostalCode = postalCode => 
+	postalCode.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0,6);
 
 
 
@@ -181,24 +182,24 @@ class Steps extends React.Component {
 		};
 		this.vals = ce.base.reactifyState(this);
 		
-		/*Testing values, because it's reeeeally convenient not to have to key in everything again.
+		//*Testing values, because it's reeeeally convenient not to have to key in everything again.
 		this.state.newPayment.rent = 1200;
 		this.state.newPayment.frequency = "monthly";
-		this.state.newPayment.email = "info+test1r@cityecho.ca";
-		this.state.newPayment.name = "Real McCoy";
-		this.state.newPayment.landlordName = "Honest John";
-		this.state.newPayment.landlordEmail = "info+test1l@cityecho.ca";
-		this.state.newPayment.chequeDestAddress = "96 Truthy Way";
-		this.state.newPayment.chequeDestSuite = "3207";
-		this.state.newPayment.chequeDestCity = "Vancouverish";
-		this.state.newPayment.chequeDestProvince = "BCR";
-		this.state.newPayment.chequeDestPostalCode = "V7A 1D6";
-		this.state.newPayment.chequeSrcAddress = "97 Truthy Way";
-		this.state.newPayment.chequeSrcSuite = "12";
-		this.state.newPayment.chequeSrcCity = "Vancouver";
-		this.state.newPayment.chequeSrcProvince = "BCL";
-		this.state.newPayment.chequeSrcPostalCode = "G1K1X5";
-		this.state.newPayment.preferredPaymentMethodId = "8XQogZqQfn2M6N76jQIf";
+		this.state.newPayment.email = "info+test2r@cityecho.ca";
+		this.state.newPayment.name = "Renter #2";
+		this.state.newPayment.landlordName = "Landlord #2";
+		this.state.newPayment.landlordEmail = "info+test2l@cityecho.ca";
+		this.state.newPayment.chequeDestAddress = "a";
+		this.state.newPayment.chequeDestSuite = "";
+		this.state.newPayment.chequeDestCity = "b";
+		this.state.newPayment.chequeDestProvince = "c";
+		this.state.newPayment.chequeDestPostalCode = "A1A1A1";
+		this.state.newPayment.chequeSrcAddress = "d";
+		this.state.newPayment.chequeSrcSuite = "";
+		this.state.newPayment.chequeSrcCity = "e";
+		this.state.newPayment.chequeSrcProvince = "f";
+		this.state.newPayment.chequeSrcPostalCode = "B2B2B2";
+		this.state.newPayment.preferredPaymentMethodId = "dhfpet3kVAwVaPud5x0Y";
 		//*/
 		
 		document.addEventListener('ceGeneralUpdate', ()=>this.setState({ loggedIn:ce.auth.loggedIn() }) );
@@ -513,7 +514,7 @@ class RentDestination extends React.Component {
 						<input 
 							placeholder="postal code"
 							value={this.props.paymentDetails.chequeDestPostalCode||''}
-						onChange={event => this.props.paymentDetails.chequeDestPostalCode = capitalizePostalCode(event.target.value)} />
+						onChange={event => this.props.paymentDetails.chequeDestPostalCode = formatPostalCode(event.target.value)} />
 					</span>
 				</div>
 			</div>
@@ -571,7 +572,7 @@ class RentSource extends React.Component {
 						<input 
 							placeholder="postal code" 
 							value={this.props.paymentDetails.chequeSrcPostalCode||''} 
-							onChange={event => this.props.paymentDetails.chequeSrcPostalCode = capitalizePostalCode(event.target.value)} />
+							onChange={event => this.props.paymentDetails.chequeSrcPostalCode = formatPostalCode(event.target.value)} />
 					</span>
 				</div>
 			</div>

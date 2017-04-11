@@ -240,7 +240,7 @@ const fns = {
 			assertObjShape({ id:'id' }, params);
 			return query(`SELECT * FROM accounts WHERE id = :id`, params);
 		},
-			
+		
 		setLegalName: (undo, params) => {
 			assertObjShape({ id:'id', legal_name:'defined'}, params);
 			
@@ -261,6 +261,30 @@ const fns = {
 			`, {
 				id: params.id,
 				oldLegalName: oldAccountRecord.legal_name,
+			})))
+			.then(()=>newAccountRecord);
+		},
+		
+		markEmailVerified: (undo, params) => {
+			assertObjShape({ id:'id' }, params);
+			
+			let oldAccountRecord;
+			let newAccountRecord = {};
+			return fns.account.getByAccountId(undo, params)
+			.spread(rows => {
+				oldAccountRecord = assertTruthy(rows[0], 'could not find account ${params.id}');
+				Object.assign(newAccountRecord, oldAccountRecord);
+				newAccountRecord.email_verified = true;
+			})
+			.then(()=>query(`
+				UPDATE accounts SET email_verified = true WHERE id = :id
+			`, params))
+			.then(ensureRowsAffected)
+			.then(()=>undo.push(query.bind(0,`
+				UPDATE accounts SET email_verified = :email_verifed WHERE id = :id
+			`, {
+				id: params.id,
+				email_verifed: oldAccountRecord.email_verifed,
 			})))
 			.then(()=>newAccountRecord);
 		},
@@ -309,6 +333,19 @@ const fns = {
 			});
 		},
 		
+		getOrCreateByEmail: (undo, params) => {
+			assertObjShape({ //account
+				email: 'strlen',
+				legal_name: true,
+			}, params);
+			
+			params.email = params.email.normalize().toLowerCase();
+			
+			return query(`SELECT * FROM accounts WHERE email = :email`, params)
+			.spread(rows => rows[0] || fns.account.create(undo, params));
+		},
+		
+		/* //This just becomes registereVendorWithQbo(account)
 		getOrCreateWithQboByEmail: (undo, params) => {
 			assertObjShape({ //account
 				email: 'strlen',
@@ -317,21 +354,21 @@ const fns = {
 			
 			params.email = params.email.normalize().toLowerCase();
 			
-			return query(`
-				SELECT *
-				FROM accounts
-				WHERE 
-					email = :email AND
-					email_verified = true AND
-					qbo_vendor_id IS NOT NULL
-			`, params)
+			return query(`SELECT * FROM accounts WHERE email = :email`, params)
 			.spread(rows => rows[0] || fns.account.create(undo, params))
-			.then(account => account.qbo_vendor_id 
-				? account 
-				: fns.account.registerVendorWithQBO(undo, account)
-					.then(idPair => account.qbo_vendor_id = idPair.qboId)
-					.then(()=>account) );
+			.then(account => {
+				if(!account.email_verified) {
+					throw new Error('landlord_email_unverified');
+				}
+				
+				return account.qbo_vendor_id 
+					? account 
+					: fns.account.registerVendorWithQBO(undo, account)
+						.then(idPair => account.qbo_vendor_id = idPair.qboId)
+						.then(()=>account);
+			});
 		},
+		*/
 			
 		//Ported from data-server.
 		//TODO: Add in createLogin here. Don't forget to check if the user already exists, and, if they do, log them in to that account instead. Also, email verification.
@@ -344,8 +381,8 @@ const fns = {
 			
 			params.email = params.email.normalize().toLowerCase();
 			
-			return query(
-				`SELECT id, email, password, name FROM accounts WHERE email=:email;`,
+			return query( //DDR 2017-04-09 This has saved me at least 4 times so far. It's not a redundant check.
+				`SELECT 1 FROM accounts WHERE email=:email;`,
 				params
 			).spread(accounts => {
 				//If the account exists, email a password reset link instead of an email confirmation email.
@@ -354,7 +391,7 @@ const fns = {
 					throw new Error(`can't create ${params.email} - it already exists`);
 				}
 				const newAccount = {
-					newId: newDatabaseId(),
+					id: newDatabaseId(),
 					email: params.email,
 					name: params.name || 'Anonymous',
 				};
@@ -362,11 +399,11 @@ const fns = {
 				.then(maybeHashedPass => 
 					query(`
 						INSERT INTO accounts 
-							(id,     creation_date, name,  email,  password)
+							(id,     name,  email,  password)
 						VALUES 
-							(:newId, :now,          :name, :email, :password)
+							(:id, :name, :email, :password)
 					`, {
-						newId: newAccount.newId,
+						id: newAccount.id,
 						email: newAccount.email,
 						name: newAccount.name,
 						password: maybeHashedPass,

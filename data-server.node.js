@@ -1232,6 +1232,10 @@ function getLoginToken(params) {
 				}
 			});
 		}
+	})
+	.then(resp => {
+		log.info({ email:params.email, success:resp.success }, 'user logged in');
+		return resp;
 	});
 }
 
@@ -2237,12 +2241,12 @@ function addEchopayPayment(params, auth) {
 		landlordName: true,
 		landlordEmail: true,
 		chequeDestAddress: true,
-		chequeDestSuite: true,
+		chequeDestSuite: 'defined',
 		chequeDestCity: true,
 		chequeDestProvince: true,
 		chequeDestPostalCode: true,
 		chequeSrcAddress: true,
-		chequeSrcSuite: true,
+		chequeSrcSuite: 'defined',
 		chequeSrcCity: true,
 		chequeSrcProvince: true,
 		chequeSrcPostalCode: true,
@@ -2253,7 +2257,7 @@ function addEchopayPayment(params, auth) {
 	
 	const action = stateData.startAction();
 	
-	return action.step.account.getOrCreateWithQboByEmail({ 
+	return action.step.account.getOrCreateByEmail({ 
 		email: params.landlordEmail,
 		legal_name: params.landlordName,
 	})
@@ -2296,7 +2300,9 @@ function addEchopayPayment(params, auth) {
 	.catch(action.revert);
 }
 
-function verifyEchopayPayment(params, auth) { //TODO: The displayed message, in the browser, is all wrong for this confirmation.
+function verifyEchopayPayment(params, auth) {
+	//This function marks the landlord's email as verified, since it should be only accessible through the link we email to them.
+	
 	log.info(params, 'create echopay payment with params');
 	signedToken.decode(params.token).then(dump.bind(0,'decodedParams'));
 	
@@ -2309,7 +2315,11 @@ function verifyEchopayPayment(params, auth) { //TODO: The displayed message, in 
 	.then(action.step.draft.getOpenRentPayment)
 	.then(_draft => {
 		draft = _draft;
-		return action.step.echopay.createOrGetPreferredDepositMethod({
+		return action.step.account.markEmailVerified({ id:draft.landlordId })
+		.then(landlord=>landlord.qbo_vendor_id 
+			? { id:landlord.id, qboId:landlord.qbo_vendor_id }
+			: action.step.account.registerVendorWithQBO(landlord))
+		.then(()=>action.step.echopay.createOrGetPreferredDepositMethod({
 			accountId: draft.landlordId,
 			legalName: draft.paymentDetails.landlordName,
 			address: draft.paymentDetails.chequeDestAddress,
@@ -2317,7 +2327,7 @@ function verifyEchopayPayment(params, auth) { //TODO: The displayed message, in 
 			city: draft.paymentDetails.chequeDestCity,
 			province: draft.paymentDetails.chequeDestProvince,
 			postalCode: draft.paymentDetails.chequeDestPostalCode,
-		});
+		}));
 	})
 	.then(_depositMethod => {
 		depositMethod = _depositMethod;
