@@ -656,7 +656,7 @@ const actions = Object.freeze({
 	},
 	
 	login: {
-		POST: {authed:false, action:getLoginToken},
+		POST: {authed:false, action:getLoginTokenFromEmail},
 	},
 	logout: {
 		POST: {authed:false, action:getLogoutToken},
@@ -776,7 +776,7 @@ const actions = Object.freeze({
 		POST: {authed:true, action:addEchopayPayment},
 	},
 	verifyEchopayPayment: {
-		POST: {authed:true, action:verifyEchopayPayment},
+		POST: {authed:false, action:verifyEchopayPayment}, //acts as login link, as invitee may not have a password set up yet
 	},
 	paymentPartStatus: {
 		GET: {authed:true, action:getPaymentPartStatus},
@@ -1197,46 +1197,59 @@ function create3rdPartyListing(params) {
 }
 
 
-function getLoginToken(params) {
+function getLoginTokenFromEmail(params) {
 	checkRequiredParamsExist(params, {'email':true, 'password':true});
 	params.email = params.email.toLowerCase(); //Emails are suppose to be case-sensitive, but in practise they're not.
 
-	return psrExec(
+	return query(
 		`SELECT id, email, password, name FROM accounts WHERE email=:email;`,
-		params
-	)
-	.then(accounts=>{
-		if(!accounts.length) {
-			return new Promise((resolve)=>
-				setTimeout( //This will still allow timing the response to tell you whether an account email exists or not, but it's a start.
-					resolve.bind(this, ({ success: false })), 
-					conf.scrypt.executionTime)); 
-		} else {
-			return Promise.all([
-				Promise.resolve(accounts[0]),
-				scrypt.verifyKdf(accounts[0].password, params.password),
-			]).then(i=>{ //Future syntax: ([account, correctPassword])=>{
-				const account = i[0];
-				const correctPassword = i[1];
-				if(correctPassword) { 
-					return signedToken.login({id:account.id, role:'user'})
-						.then(cred=>({
-							success: true, 
-							_authTokenCookie: cred,
-							id: account.id,
-							email: account.email,
-							name: account.name,
-						}));
-				} else {
-					return { success: false };
-				}
-			});
+		params )
+	.spread(accounts => {
+		const account = accounts[0];
+		
+		if(!account) {
+			return new Promise(resolve => setTimeout( //Timing should be roughly the same as with scrypt.verifyKdf for feel.
+				() => resolve({ success:false }), 
+				conf.scrypt.executionTime
+			) ); 
 		}
+		
+		if(!account.password) {
+			log.info('this account has no password and must use an email link'); //TODO: Should we send out an email link here? Only if they've got no password?
+			return new Promise(resolve => setTimeout(
+				() => resolve({ success:false }),
+				conf.scrypt.executionTime
+			) ); 
+		}
+		
+		return scrypt.verifyKdf(account.password, params.password)
+		.then(correctPassword => correctPassword
+			? getLoginToken(account)
+			: { success:false } );
 	})
 	.then(resp => {
 		log.info({ email:params.email, success:resp.success }, 'user logged in');
 		return resp;
 	});
+}
+
+function getLoginToken(params) {
+	assertObjShape({
+		id: 'id',
+		email: 'strlen',
+		name: 'strlen',
+	}, params); //params is an account
+	params.role = params.role || 'user';
+	
+	return signedToken.login({id:params.id, role:'user'})
+	.then(cred => ({
+		action: 'login',
+		success: true,
+		_authTokenCookie: cred,
+		id: params.id,
+		email: params.email,
+		name: params.name,
+	}));
 }
 
 function getLogoutToken() {
@@ -1270,7 +1283,7 @@ function createAccount(params) {
 					password: hashedPass,
 					now: new Date(),
 				} ) )
-			.then(()=>getLoginToken(params))
+			.then(()=>getLoginTokenFromEmail(params))
 			.then(loginToken => {
 				loginToken._http_status = loginToken._http_status || 201;
 				return loginToken;
@@ -2139,7 +2152,7 @@ function inviteTenantToPayForProperty(params, auth) {
 //Credit Card Credentials: Use 4761739012345603 1234 123 or another card from https://developer.moneris.com/en/More/Testing/E-Fraud%20Simulator
 //Users:
 //  - Setup:
-//		- Create info+test1r@cityecho.ca and info+test1l@cityecho.ca. These are our renter and landlord, respectively.
+//		- Create info+test3r@cityecho.ca and info+test3l@cityecho.ca. These are our renter and landlord, respectively.
 //		- Confirm their email addresses. (Copy the email links from the server logs.)
 //		- test1l: Create a property and invite info+test1r@cityecho.ca. (Start here if reapplying patch 19.)
 //		- test1r: Open the email link.
@@ -2290,7 +2303,7 @@ function addEchopayPayment(params, auth) {
 				button: {
 					color: 'green',
 					text: `Confirm Payment`,
-					link: `${conf.domain}/confirm-email-address?token=${encodeURIComponent(token)}`,
+					link: `${conf.domain}/confirm-echopay-payment?token=${encodeURIComponent(token)}`,
 				},
 			},
 			outro: `If you didn't request this email, you can just ignore it.`,
@@ -2300,7 +2313,7 @@ function addEchopayPayment(params, auth) {
 	.catch(action.revert);
 }
 
-function verifyEchopayPayment(params, auth) {
+function verifyEchopayPayment(params) {
 	//This function marks the landlord's email as verified, since it should be only accessible through the link we email to them.
 	
 	log.info(params, 'create echopay payment with params');
@@ -2308,18 +2321,23 @@ function verifyEchopayPayment(params, auth) {
 	
 	if(!params.token) { return {verified:false, reason:'noToken', _http_status:400}; }
 	
-	let paymentPart, draft, depositMethod, property, payerAccount;
+	let paymentPart, draft, depositMethod, property, tenantAccount, landlordAccount;
 	const action = stateData.startAction();
 	return signedToken.decode(params.token)
 	.catch(()=>({verified:false, reason:'badToken', _http_status:400}))
 	.then(action.step.draft.getOpenRentPayment)
 	.then(_draft => {
 		draft = _draft;
-		return action.step.account.markEmailVerified({ id:draft.landlordId })
-		.then(landlord=>landlord.qbo_vendor_id 
-			? { id:landlord.id, qboId:landlord.qbo_vendor_id }
-			: action.step.account.registerVendorWithQBO(landlord))
-		.then(()=>action.step.echopay.createOrGetPreferredDepositMethod({
+		return action.step.account.markEmailVerified({ id:draft.landlordId });
+	})
+	.then(_landlord => {
+		landlordAccount = _landlord;
+		return landlordAccount.qbo_vendor_id 
+			? { id:landlordAccount.id, qboId:landlordAccount.qbo_vendor_id }
+			: action.step.account.registerVendorWithQBO(landlordAccount);
+	})
+	.then(()=>{
+		return action.step.echopay.createOrGetPreferredDepositMethod({
 			accountId: draft.landlordId,
 			legalName: draft.paymentDetails.landlordName,
 			address: draft.paymentDetails.chequeDestAddress,
@@ -2327,18 +2345,17 @@ function verifyEchopayPayment(params, auth) {
 			city: draft.paymentDetails.chequeDestCity,
 			province: draft.paymentDetails.chequeDestProvince,
 			postalCode: draft.paymentDetails.chequeDestPostalCode,
-		}));
+		});
 	})
 	.then(_depositMethod => {
 		depositMethod = _depositMethod;
-		
 		return action.step.account.setLegalName({
 			id: draft.tenantId,
 			legal_name: draft.paymentDetails.name,
 		});
 	})	
-	.then(_payerAccount=>{
-		payerAccount = _payerAccount;
+	.then(_tenantAccount=>{
+		tenantAccount = _tenantAccount;
 		return action.step.listing.getOrCreateWithQboByAddress({
 			owner: draft.landlordId,
 			address: draft.paymentDetails.chequeSrcAddress,
@@ -2364,7 +2381,7 @@ function verifyEchopayPayment(params, auth) {
 		return action.step.echopay.createPaymentPart({
 			listing: property,
 			payment: payment,
-			payerAccount,
+			tenantAccount,
 			paymentPartAmount: draft.paymentDetails.rent,
 			recurring: draft.paymentDetails.frequency !== 'once',
 			paymentMethodId: draft.paymentDetails.preferredPaymentMethodId,
@@ -2375,7 +2392,7 @@ function verifyEchopayPayment(params, auth) {
 		return Promise.all([
 			action.step.draft.markOkayedBy({
 				draft_id: draft.draft_id,
-				user_id: auth.id,
+				user_id: landlordAccount.id,
 			}),
 			action.step.draft.finish(draft),
 		]);
@@ -2390,7 +2407,8 @@ function verifyEchopayPayment(params, auth) {
 		
 		return action.step.echopay.preauthCreditCard(paymentPart)
 		.catch(action.revert);
-	});
+	})
+	.then(()=>getLoginToken(landlordAccount));
 }
 
 

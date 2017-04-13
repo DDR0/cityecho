@@ -185,10 +185,10 @@ class Steps extends React.Component {
 		//*Testing values, because it's reeeeally convenient not to have to key in everything again.
 		this.state.newPayment.rent = 1200;
 		this.state.newPayment.frequency = "monthly";
-		this.state.newPayment.email = "info+test2r@cityecho.ca";
+		this.state.newPayment.email = "info+test3r@cityecho.ca";
 		this.state.newPayment.name = "Renter #2";
 		this.state.newPayment.landlordName = "Landlord #2";
-		this.state.newPayment.landlordEmail = "info+test2l@cityecho.ca";
+		this.state.newPayment.landlordEmail = "info+test3l@cityecho.ca";
 		this.state.newPayment.chequeDestAddress = "a";
 		this.state.newPayment.chequeDestSuite = "";
 		this.state.newPayment.chequeDestCity = "b";
@@ -199,7 +199,7 @@ class Steps extends React.Component {
 		this.state.newPayment.chequeSrcCity = "e";
 		this.state.newPayment.chequeSrcProvince = "f";
 		this.state.newPayment.chequeSrcPostalCode = "B2B2B2";
-		this.state.newPayment.preferredPaymentMethodId = "dhfpet3kVAwVaPud5x0Y";
+		this.state.newPayment.preferredPaymentMethodId = "9VZBafRgbQqiqfIjBhWW";
 		//*/
 		
 		document.addEventListener('ceGeneralUpdate', ()=>this.setState({ loggedIn:ce.auth.loggedIn() }) );

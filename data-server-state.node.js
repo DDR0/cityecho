@@ -8,6 +8,7 @@ const log = require('bunyan').createLogger(conf.bunyan); log.level('debug');
 const Promise = require('bluebird'); Promise.config(conf.bluebird);
 const sql = require('mysql2');
 const sqlPool = require('mysql2/promise').createPool(conf.db.credentials);
+const jwt = require('jsonwebtoken'); //Use signedToken.encode/decode instead of jwt directly. They have some additional asserts which make it harder to mess up auth.
 const crypto = require('crypto');
 const scrypt = require('scrypt');
 const fs = require('fs');
@@ -49,6 +50,7 @@ const newDatabaseId = (()=>{
 })();
 
 const regexTest = Function.prototype.bind.bind(RegExp.prototype.test);
+
 
 const ensureRowsAffected = r => {
 	if(!r.affectedRows && !(r[0]||{}).affectedRows) { throw new Error('database error'); }
@@ -104,6 +106,51 @@ const transactionalQuery = (undo, callback) => {
 	);
 };
 
+
+
+//Default parameters for JWT. Get a cryptographically signed authentication token for CE. TODO: Unit tests.
+//Using this over the standard 'send a random token', since this is functionally a database row for the login state stored by the user's session.
+const signedToken = {
+	encode: data => new Promise(resolve=>jwt.sign(
+		data,
+		conf.jwtSecret, 
+		{ algorithm: 'HS256' },
+		resolve
+	)),
+	encodeShortTerm: data => new Promise(resolve=>jwt.sign(
+		data,
+		conf.jwtSecret, 
+		{ algorithm: 'HS256', expiresIn: '2 hours' },
+		resolve
+	)),
+	encodeMediumTerm: data => new Promise(resolve=>jwt.sign(
+		data,
+		conf.jwtSecret, 
+		{ algorithm: 'HS256', expiresIn: '4 days' }, //Leave enough time from Friday for Monday to roll around.
+		resolve
+	)),
+	encodeLongTerm: data => new Promise(resolve=>jwt.sign(
+		data,
+		conf.jwtSecret, 
+		{ algorithm: 'HS256' },
+		resolve
+	)),
+	login: data => new Promise(resolve=>jwt.sign( //Provide some asserts for id/role, since they're rather important.
+		{ id: assertTruthy(data.id), role: assertTruthy(data.role) }, //Role can probably be one of 'user' or 'admin', with a few categories perhaps denoting whether the user has a verified email or something.
+		conf.jwtSecret, 
+		{ algorithm: 'HS256', expiresIn: '48 hours' }, //If this gets left somewhere unintentional, it won't remain volatile forever.
+		resolve
+	)),
+	
+	decode: token => new Promise((resolve, reject) => jwt.verify(
+		token, conf.jwtSecret, 
+		{ algorithms: ['HS256'] }, 
+		(err, data)=>err?reject(err):resolve(data)
+	)),
+};
+
+
+
 let _qboObj;
 function getQbo() {
 	return _qboObj
@@ -116,17 +163,14 @@ function getQbo() {
 				return reject('QuickBooks is not set up.');
 			}
 			
-			auth.sandbox = true;
-			auth.debugging = true;
-			
 			_qboObj = Promise.promisifyAll(new QuickBooks(
 				auth.consumer_key,
 				auth.consumer_secret,
 				auth.oauth_token,
 				auth.oauth_token_secret,
 				auth.realm,
-				auth.sandbox,
-				auth.debugging ));
+				conf.qbo.sandbox,
+				conf.qbo.debugging ));
 			
 			resolve(_qboObj);
 		}) );
@@ -318,7 +362,7 @@ const fns = {
 					UPDATE accounts 
 					SET qbo_vendor_id = :qboId
 					WHERE id = :id
-						AND qbo_vendor_id = NULL;
+						AND qbo_vendor_id IS NULL;
 				`, idPair)
 				.then(ensureRowsAffected)
 				.then(()=>undo.push(()=>{ throw new Error('undo note property registration with qbo not implemented'); }))
@@ -333,7 +377,7 @@ const fns = {
 			});
 		},
 		
-		getOrCreateByEmail: (undo, params) => {
+		getOrCreateByEmail: (undo, params) => { //Created account does not have a password.
 			assertObjShape({ //account
 				email: 'strlen',
 				legal_name: true,
@@ -344,31 +388,6 @@ const fns = {
 			return query(`SELECT * FROM accounts WHERE email = :email`, params)
 			.spread(rows => rows[0] || fns.account.create(undo, params));
 		},
-		
-		/* //This just becomes registereVendorWithQbo(account)
-		getOrCreateWithQboByEmail: (undo, params) => {
-			assertObjShape({ //account
-				email: 'strlen',
-				legal_name: true,
-			}, params);
-			
-			params.email = params.email.normalize().toLowerCase();
-			
-			return query(`SELECT * FROM accounts WHERE email = :email`, params)
-			.spread(rows => rows[0] || fns.account.create(undo, params))
-			.then(account => {
-				if(!account.email_verified) {
-					throw new Error('landlord_email_unverified');
-				}
-				
-				return account.qbo_vendor_id 
-					? account 
-					: fns.account.registerVendorWithQBO(undo, account)
-						.then(idPair => account.qbo_vendor_id = idPair.qboId)
-						.then(()=>account);
-			});
-		},
-		*/
 			
 		//Ported from data-server.
 		//TODO: Add in createLogin here. Don't forget to check if the user already exists, and, if they do, log them in to that account instead. Also, email verification.
@@ -617,7 +636,7 @@ const fns = {
 			log.info('creating payment with params', params);
 			assertObjShape({ 
 				property: assertObjShape.bind(0, {
-					listing_id: 'id',
+					id: 'id',
 					qbo_customer_id: false,
 				}),
 				amount: num => typeof num === 'number' && num > 0,
@@ -629,7 +648,7 @@ const fns = {
 			
 			const newPaymentRecord = {
 				payment_id: newDatabaseId(),
-				listing_id: params.property.listing_id,
+				listing_id: params.property.id,
 				amount: params.amount,
 				recurring: params.recurring,
 				due_on: params.dueOn,
@@ -663,7 +682,7 @@ const fns = {
 					recurring: 'defined',
 					due_on: date => assertTruthy(date, "You can't pay towards a rent that is never due."),
 				}),
-				payerAccount: assertObjShape.bind(0, {
+				tenantAccount: assertObjShape.bind(0, {
 					id: 'id',
 					email: 'strlen',
 					email_verified: true,
@@ -675,7 +694,7 @@ const fns = {
 				paymentMethodId: 'id',
 			}, params);
 			
-			params.payerAccount.email = params.payerAccount.email.normalize().toLowerCase();
+			params.tenantAccount.email = params.tenantAccount.email.normalize().toLowerCase();
 			
 			log.info('due on date', params.payment.due_on);
 			
@@ -685,7 +704,7 @@ const fns = {
 				payment_id: params.payment.payment_id,
 				payment_method_id: params.paymentMethodId,
 				qbo_sub_customer_id: undefined, //filled in from createCustomerAsync
-				name: params.payerAccount.legal_name,
+				name: params.tenantAccount.legal_name,
 				amount: params.paymentPartAmount,
 				recurring: params.recurring,
 				status: 'scheduled',
@@ -695,9 +714,9 @@ const fns = {
 				DisplayName: `${conf.qbo.devPrefix}${`$${(+params.paymentPartAmount).toFixed(2)} for ${params.listing.listing_title || `a listing`}`.slice(0,100-23)} (${newPaymentPartRecord.payment_part_id})`, 
 				//.replace('"', '“').replace(':', '꞉'), //"Account.Name attribute must not contain double quotes (") or colon (:)." -https://developer.intuit.com/docs/api/accounting/account
 				BillWithParent: false,
-				PrintOnCheckName: params.payerAccount.legal_name,
-				PrimaryEmailAddr: { Address: params.payerAccount.email },
-				WebAddr: { URI: `https://cityecho.ca/profile?id=${params.payerAccount.id}` },
+				PrintOnCheckName: params.tenantAccount.legal_name,
+				PrimaryEmailAddr: { Address: params.tenantAccount.email },
+				WebAddr: { URI: `https://cityecho.ca/profile?id=${params.tenantAccount.id}` },
 				Notes: `Due On: ${params.payment.due_on}`,
 				Job: true,
 				ParentRef: {value: params.listing.qbo_customer_id},

@@ -1,6 +1,7 @@
 /* eslint-env browser */
-/* global Promise, eventPromise, DOMContentLoadedPromise, detokenizeJwt, loggedInAs, store, parseQueryUrl, getJsonPromise, ceResizeImageForUpload, google, getPlaceComponent */
+/* global ce, Promise, eventPromise, DOMContentLoadedPromise, detokenizeJwt, loggedInAs, store, parseQueryUrl, getJsonPromise, ceResizeImageForUpload, google, getPlaceComponent */
 "use strict";
+ce.flags.devRefresh = false;
 
 DOMContentLoadedPromise.then(function() {
 	var output = document.querySelector('#output');
@@ -16,17 +17,22 @@ DOMContentLoadedPromise.then(function() {
 		'verifyRentopediaSubscriptionAndCreateAccount',
 		'verifyNewsletterSubscription',
 		'verifyNewsletterSubscriptionAndCreateAccount',
-		'verifyEchopayPayment',
 	].indexOf(callback))) {
-		output.innerHTML = '<span>This verification link is valid, but is not something we should verify. If this keeps happening, please email us at <a href="mailto:info@cityecho.ca">info@cityecho.ca</a>.</span>';
+		output.innerHTML = '<span>This verification link is not for an email. If this keeps happening, please email us at <a href="mailto:info@cityecho.ca">info@cityecho.ca</a>.</span>';
 		throw new Error('invalid callback param \''+callback+'\'');
 	}
 	
 	getJsonPromise('post', '/api/0.1/'+callback, params)
 	.then(function(resp) {
-		output.innerHTML = '<span>Confirmed. Have a nice day.</span>';
+		if(typeof resp === 'object' && resp.action === 'login') {
+			ce.auth.storeLogin(resp);
+		}
+		return resp;
+	})
+	.then(function(resp) {
+		output.innerHTML = '<span>Email confirmed. Have a nice day.</span>';
 	})
 	.catch(function(resp) {
-		output.innerHTML = '<span>Error: Sorry, we could not confirm due to an unknown server error. If this problem keeps happening, please email us at <a href="mailto:info@cityecho.ca">info@cityecho.ca</a>.</span>';
+		output.innerHTML = '<span>Error: Sorry, we could not confirm your email due to an unknown server error. If this problem keeps happening, please email us at <a href="mailto:info@cityecho.ca">info@cityecho.ca</a>.</span>';
 	});
 });

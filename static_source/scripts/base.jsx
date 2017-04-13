@@ -5,7 +5,8 @@
 
 var ce = {
 	flags: { //In general, avoid behaviour flags like this. It's for hacks around bugs, and they should be fixed instead of worked around.
-		pageHandlesLogout: false //Set to true to not reload the page on logout. Some pages, mostly the property search pane, have some bugs that crop up when you log out. React.js should help solve these, but the page will have to be ported over first.
+		pageHandlesLogout: false, //Set to true to not reload the page on logout. Some pages, mostly the property search pane, have some bugs that crop up when you log out. React.js should help solve these, but the page will have to be ported over first.
+		devRefresh: true, //Set to false to disable the 'thing changed, page should reload' thing in development mode. Useful for confirmation links like confirm-email-address.
 	},
 	auth: {
 		detokenizeJwt: detokenizeJwt,
@@ -525,6 +526,7 @@ function parseJsonOrElse(json, fallback) {
 		return response.json();
 	}
 	
+	ce.auth.storeLogin = storeLogin;
 	function storeLogin(response) {
 		if(response.success) {
 			store
@@ -533,7 +535,7 @@ function parseJsonOrElse(json, fallback) {
 				.set('my/login/authedUntil', Date.now() + 2*24*60*60*1000) //two days
 				.set('my/login/email', response.email);
 			ce.socket && ce.socket.disconnect();
-			ce.socket && ce.socket.connect({'forceNew': true });
+			ce.socket && ce.socket.connect({ 'forceNew':true });
 			document.dispatchEvent(new Event('ceGeneralUpdate'));
 		}
 		return response;
@@ -542,7 +544,7 @@ function parseJsonOrElse(json, fallback) {
 	function storeLogout(response) {
 		localStorage.clear(); //get rid of potentially sensitive session data, takes with it the cache though. :(
 		ce.socket && ce.socket.disconnect();
-		ce.socket && ce.socket.connect({'forceNew': true });
+		ce.socket && ce.socket.connect({ 'forceNew':true });
 		document.dispatchEvent(new Event('ceGeneralUpdate'));
 		return response;
 	}
