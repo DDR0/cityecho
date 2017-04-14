@@ -1,8 +1,6 @@
 /* eslint-env browser */
 /* global ce, Promise, eventPromise, DOMContentLoadedPromise, detokenizeJwt, loggedInAs, store, parseQueryUrl, getJsonPromise, ceResizeImageForUpload, google, getPlaceComponent */
 "use strict";
-ce.flags.devRefresh = false;
-
 DOMContentLoadedPromise.then(function() {
 	var output = document.querySelector('#output');
 	var params = parseQueryUrl();

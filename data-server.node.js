@@ -786,7 +786,7 @@ const actions = Object.freeze({
 	
 	
 	shouldReload: conf.developmentMode ? {
-		POST: {authed:false, action:()=>(io.sockets.emit('dev-reload'),true)},
+		POST: {authed:false, action:p=>(io.sockets.emit('dev-reload',p),true)},
 	} : {},
 });
 if('toString' in actions) {

@@ -6,7 +6,6 @@
 var ce = {
 	flags: { //In general, avoid behaviour flags like this. It's for hacks around bugs, and they should be fixed instead of worked around.
 		pageHandlesLogout: false, //Set to true to not reload the page on logout. Some pages, mostly the property search pane, have some bugs that crop up when you log out. React.js should help solve these, but the page will have to be ported over first.
-		devRefresh: true, //Set to false to disable the 'thing changed, page should reload' thing in development mode. Useful for confirmation links like confirm-email-address.
 	},
 	auth: {
 		detokenizeJwt: detokenizeJwt,

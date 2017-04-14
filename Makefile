@@ -26,9 +26,10 @@ CSS_DEST = $(patsubst static_source/%.less,static/%.css,$(LESS_SRC))
 static/styles/%.css: static_source/styles/%.less static_source/styles/_*.less
 	@#rm -f $@ #Work around Nginx not seeing file modifications on VirtualBox.
 	lessc ${LESSC_OPTS} $< $@
-	chmod o=+r $@ #2017-02-09 DDR: Fix yui-reset.less always compiling to be non-world-readable.
-	-curl --max-time 1 -X POST 127.000.000.001:8003/api/0.1/shouldReload >>/dev/null 2>&1 || true #trigger local watcher
-	-curl --max-time 1 -X POST 192.168.056.101:8003/api/0.1/shouldReload >>/dev/null 2>&1 || true #trigger vm watcher, if it's on :101.
+	@#2017-02-09 DDR: Fix yui-reset.less always compiling to be non-world-readable.
+	chmod o=+r $@
+	-curl --max-time 0.01 --data "{\"file\":\"$(@)\"}" -X POST 127.000.000.001:8003/api/0.1/shouldReload >>/dev/null 2>&1 || true #trigger local watcher
+	-curl --max-time 0.01 --data "{\"file\":\"$(@)\"}" -X POST 192.168.056.101:8003/api/0.1/shouldReload >>/dev/null 2>&1 || true #trigger vm watcher, if it's on :101.
 css: $(CSS_DEST)
 
 ALL_HTML = $(wildcard static_source/*.html)
@@ -38,8 +39,8 @@ HTML_DEST = $(patsubst static_source/%,static/%,$(HTML_SRC))
 static/%.html: static_source/%.html static_source/_*.html
 	@#rm -f $@
 	cat $< | node compile_html.node.js $(RELEASE) > $@
-	-curl --max-time 1 -X POST 127.000.000.001:8003/api/0.1/shouldReload >>/dev/null 2>&1 || true
-	-curl --max-time 1 -X POST 192.168.056.101:8003/api/0.1/shouldReload >>/dev/null 2>&1 || true
+	-curl --max-time 0.01 --data "{\"file\":\"$(@)\"}" -X POST 127.000.000.001:8003/api/0.1/shouldReload >>/dev/null 2>&1 || true
+	-curl --max-time 0.01 --data "{\"file\":\"$(@)\"}" -X POST 192.168.056.101:8003/api/0.1/shouldReload >>/dev/null 2>&1 || true
 html: $(HTML_DEST)
 
 ALL_JS = $(shell find static_source/scripts/*.js static_source/scripts/**/*.js)
@@ -55,8 +56,8 @@ else
 	@#cp is ~75x faster than babel.
 	cp $< $@
 endif
-	-curl --max-time 1 -X POST 127.000.000.001:8003/api/0.1/shouldReload >>/dev/null 2>&1 || true
-	-curl --max-time 1 -X POST 192.168.056.101:8003/api/0.1/shouldReload >>/dev/null 2>&1 || true
+	-curl --max-time 0.01 --data "{\"file\":\"$(@)\"}" -X POST 127.000.000.001:8003/api/0.1/shouldReload >>/dev/null 2>&1 || true
+	-curl --max-time 0.01 --data "{\"file\":\"$(@)\"}" -X POST 192.168.056.101:8003/api/0.1/shouldReload >>/dev/null 2>&1 || true
 
 #Compile jsx for React.
 ALL_JSX = $(shell find static_source/scripts/*.jsx)
@@ -66,8 +67,8 @@ static/scripts/%.js: static_source/scripts/%.jsx
 	@#rm -f $@
 	babel $< --out-file $@ --presets react ${BABEL_OPTS}
 	perl -pi.bak -e 's|\Q../../\E|file://$(PWD)/|g' $@.map && rm $@.map.bak
-	-curl --max-time 1 -X POST 127.000.000.001:8003/api/0.1/shouldReload >>/dev/null 2>&1 || true
-	-curl --max-time 1 -X POST 192.168.056.101:8003/api/0.1/shouldReload >>/dev/null 2>&1 || true
+	-curl --max-time 0.01 --data "{\"file\":\"$(@)\"}" -X POST 127.000.000.001:8003/api/0.1/shouldReload >>/dev/null 2>&1 || true
+	-curl --max-time 0.01 --data "{\"file\":\"$(@)\"}" -X POST 192.168.056.101:8003/api/0.1/shouldReload >>/dev/null 2>&1 || true
 js: $(JS_DEST) $(JSX_DEST)
 
 #$(info ${CSS_DEST} ${HTML_DEST} ${JS_DEST})	
@@ -122,6 +123,7 @@ dev:
 	+ls $(ALL_HTML) | entr make -j html &
 	+ls $(ALL_JSX) | entr make -j js &
 	+ls $(ALL_JS) | entr make -j js &
-	find patches/*.+.js | entr node patcher.node.js & #Only watch positive patches so that if you save the negative patch first and then the positive they are both applied.
+	@#Only watch positive patches so that if you save the negative patch first and then the positive they are both applied.
+	find patches/*.+.js | entr node patcher.node.js &
 	ls data-server.node.js data-server-config.js data-server-state.node.js | entr -r node --inspect data-server.node.js | bunyan -o short &
 	sleep infinity
