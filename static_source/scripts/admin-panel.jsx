@@ -461,13 +461,6 @@ class EchopayBatch extends React.Component {
 			previousBatchRuns: [],
 			numActiveBatches: -1,
 		};
-		
-		const getBatchHistory = () => 
-			ce.base.getJsonPromise('get', '/api/0.1/triggerEchopayBatch')
-				.then(batchHistory=>this.setState(batchHistory));
-				
-		getBatchHistory();
-		setInterval(getBatchHistory, 1000*60*5);
 	}
 	
 	updateBatchState = r => this.setState(r); //setState must be wrapped
