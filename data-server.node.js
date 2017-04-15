@@ -471,7 +471,7 @@ function respondToHttpRequest(req, res) {
 		.catch(reason=>{
 			if(reason.message === 'logged out') {
 				log.info({reqId}, 'user action failed; logged out');
-				shortResponse({status:403, msg:reason.message});
+				shortResponse({status:reason._http_status||403, msg:reason.message});
 			} else {
 				log.error({
 					reqId, 
@@ -479,7 +479,7 @@ function respondToHttpRequest(req, res) {
 					err:reason, //see reason.stack for error stack?
 					durationMs:requestDuration(),
 				}, 'response promise failed'); 
-				shortResponse({status:500, msg:reason._report||''});
+				shortResponse({status:reason._http_status||500, msg:reason._report||''});
 			}
 			return {};
 		});
@@ -487,10 +487,10 @@ function respondToHttpRequest(req, res) {
 	} catch (err) {
 		if(err.message === 'logged out') {
 			log.info({reqId}, 'user action failed; logged out');
-			shortResponse({status:403, msg:err.message});
+			shortResponse({status:err._http_status||403, msg:err.message});
 		} else {
 			log.error({reqId, err, durationMs:requestDuration()}, 'response preparation failed');
-			shortResponse({status:500, msg:err._report||''});
+			shortResponse({status:err._http_status||500, msg:err._report||''});
 		}
 	}
 }
@@ -2207,12 +2207,15 @@ function savePaymentToken(params, auth) {
 		
 		log.info('resolve data', r.ResolveData);
 		
-		if(1+r.ResSuccess.indexOf('true')) { 
-			if(!(1+r.PaymentType.indexOf('cc'))) {
-				throw new Error('payment type not credit card');
-			}
-		} else {
-			return { _http_status:400, messages:r.Message, additionalMessages:responseMessages };
+		if(!(1+r.ResSuccess.indexOf('true'))) { 
+			const err = new Error('payment not successful');
+			err._report = [].concat(r.message, responseMessages);
+			err._http_status = 400;
+			throw err;
+		}
+		
+		if(1+r.PaymentType.indexOf('null')) {
+			throw new Error('payment type not credit card');
 		}
 		
 		
