@@ -383,7 +383,7 @@ const fns = {
 				legal_name: true,
 			}, params);
 			
-			params.email = params.email.normalize().toLowerCase();
+			params.email = params.email.trim().normalize().toLowerCase();
 			
 			return query(`SELECT * FROM accounts WHERE email = :email`, params)
 			.spread(rows => rows[0] || fns.account.create(undo, params));
@@ -398,7 +398,7 @@ const fns = {
 				name: false, 
 			});
 			
-			params.email = params.email.normalize().toLowerCase();
+			params.email = params.email.trim().normalize().toLowerCase();
 			
 			return query( //DDR 2017-04-09 This has saved me at least 4 times so far. It's not a redundant check.
 				`SELECT 1 FROM accounts WHERE email=:email;`,
@@ -694,7 +694,7 @@ const fns = {
 				paymentMethodId: 'id',
 			}, params);
 			
-			params.tenantAccount.email = params.tenantAccount.email.normalize().toLowerCase();
+			params.tenantAccount.email = params.tenantAccount.email.trim().normalize().toLowerCase();
 			
 			log.info('due on date', params.payment.due_on);
 			
@@ -766,7 +766,7 @@ const fns = {
 					AND a.status = 'scheduled'
 					AND b.payment_method_id = a.payment_method_id
 					AND c.payment_id = a.payment_id
-					AND c.due_on < NOW() + INTERVAL 2 MONTH #TODO: Change this to WEEK for release.
+					AND c.due_on < NOW() + INTERVAL 2 WEEK
 					AND c.due_on > NOW()
 			`)
 			.spread(rows=>rows),
@@ -784,7 +784,7 @@ const fns = {
 					AND a.status = 'scheduled'
 					AND b.payment_method_id = a.payment_method_id
 					AND c.payment_id = a.payment_id
-					AND c.due_on < NOW() + INTERVAL 4 MONTH #TODO: Change this to DAY for release.
+					AND c.due_on < NOW() + INTERVAL 4 DAY
 					AND c.due_on > NOW()
 			`)
 			.spread(rows=>rows),

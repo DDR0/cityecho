@@ -42,6 +42,8 @@ var ce = {
 		// sortDescBy(property string) => sorting function for [].sort
 		// reactifySubstate(reactObj) => obj. //Returns a React state object that "just works", ie, you don't have to have a reference to this.setState. Child objects, but not grandchild objects, "just work" as well.
 		// notify({ title:'a', text:'foo'[, icon:'/images/temp-icon-black.svg'[, timeout:2000]] }) => Promise(notification)
+		// inRange(min, value, max) => true if value is between min and max.
+		// constrain(min, value, max) => Clamped to between min and max, or the average of both if max is less than min.
 	},
 	store: {}, //This has some pretty henious lookup penalties, it seems - use a proper webStorage solution, probably with service workers.
 	socket: window.io?window.io():null,
@@ -51,6 +53,7 @@ var ce = {
 	//Debugging functions should be easily accessible.
 	dump: dump,
 	pdump: pdump,
+	//developmentMode: True if not deployed on cityecho.ca.
 };
 
 
@@ -736,4 +739,13 @@ function parseJsonOrElse(json, fallback) {
 			return notification;
 		});
 	};
+	
+	ce.base.inRange = (min, x, max) => x >= min && x <= max;
+	ce.base.constrain = (min, x, max) => 
+		min > max
+		? (min + max) / 2
+		: Math.min(max, Math.max(min, x));
 })();
+
+
+ce.developmentMode = !ce.base.inRange(0, location.href.indexOf('cityecho.ca'), 10);

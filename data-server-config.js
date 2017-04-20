@@ -29,6 +29,8 @@ conf.accessorDomainWhitelist = [
 	/^https?:\/\/renthello\.com/,
 	/^https?:\/\/www\.kijiji\.ca/,
 	/^https?:\/\/www\.padmapper\.com/,
+	
+	/^https:\/\/appcenter\.intuit\.com\/Connect\//, //Allow QBO to call back to us to authenticate.
 ];
 
 conf.socketio = developmentMode ? {
@@ -132,28 +134,37 @@ conf.mailgen = {
 };
 
 //Note: qbo is currently running in SANDBOX MODE, set in the main app in getQbo().
-conf.qbo = {
+conf.qbo = developmentMode ? {
 	accessKey: 'zp{hKQ)R8_pfD}X`l(Y|_>A4n', //This goes in the key field on /qbo, where it says "QuickBooks Key".
 	callbackKey: `D/KEWaLeAD{'=c*%dQ9}K' '~`, //This is for internal use, for the callback.
-	consumerKey: 'qyprdC4vLf1vanTSW046HIT17gXOoX', //Copied from https://developer.intuit.com/v2/ui#/app/appdetail/b7rrkf8bfm/b7rrkf8bj2/development?anchor=development.keys
+	consumerKey: 'qyprdC4vLf1vanTSW046HIT17gXOoX', //from https://developer.intuit.com/v2/ui#/app/appdetail/b7rrkf8bfm/b7rrkf8bj2/development?anchor=development.keys
 	consumerSecret: 'FDTXgshYNIHU9GxaoTaIpldAuxalf2nDi1JU4II7', //' ' '
 	devPrefix: conf.devPrefix,
 	sandbox: true,
 	debugging: true,
+} : {
+	accessKey: ',:@W4>v1E#1f$su{75T6',
+	callbackKey: 'p;mV.)|uV+mUsU#@EJ-6',
+	consumerKey: 'qyprdKkioSmEVx1GPxXaegqK1xIX7N', //from https://developer.intuit.com/v2/ui#/app/appdetail/b7rrkf8bfm/b7rrkf8bj2/production
+	consumerSecret: 'pyCEgTIvg1z96nCcospjFVJ7VoD6b2xHWA5WT4CN', //' ' '
+	devPrefix: conf.devPrefix,
+	sandbox: false,
+	debugging: false,
 };
 
 conf.scraperKey = 'kYquo Q1LV kGPttb_a1fCqal';
 
 conf.moneris = {};
-conf.moneris.credentials = developmentMode ? {
+conf.moneris.credentials = developmentMode ? { //HPPtoken/index.php?id=… needs to be filled in too, in the JS.
 	store_id: 'store2',
 	api_token: 'yesguy',
 	test: true,
 	debug_xml: true,
 } : {
-	store_id: 'store2', //no real credentials ye.t
-	api_token: 'yesguy',
-	test: true,
+	store_id: 'monca89803',
+	api_token: 'd1BAYvQ9s1JatJC2wvCK', //from https://www3.moneris.com/mpg/admin/storeinfo/index.php
+	country_code: 'CA',
+	test: false,
 	debug_xml: true,
 };
 

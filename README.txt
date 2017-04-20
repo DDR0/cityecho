@@ -40,6 +40,7 @@ DEV INSTALL NOTES:
 			- Set the root password to that of "ce mysql testing db users" when prompted.
 			- In an interactive session, configure as in the password notes of "ce mysql testing db users".
 		- In project ~, sudo ln -s $(pwd)/init/CityEcho.cnf /etc/mysql/conf.d/CityEcho.cnf
+			> sudo service mysql reload
 			- This gives utf8mb4 connection support, so we can use our utf8mb4 tables.
 	- install nodejs 5.2.0 #If not set up by gen_init.
 - Make deps

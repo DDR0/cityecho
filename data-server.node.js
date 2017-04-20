@@ -5,7 +5,9 @@
 
 const conf = require('./data-server-config.js');
 const stateData = require('./data-server-state.node.js');
-const log = require('bunyan').createLogger(conf.bunyan); log.level('debug');
+const log = require('bunyan').createLogger(conf.bunyan); 
+      log.level('debug'); 
+      conf.moneris.credentials.logger = log.info.bind(log);
 const url = require('url');
 const http = require('http');
 const srv = http.createServer(respondToHttpRequest);
@@ -370,28 +372,28 @@ function respondToHttpRequest(req, res) {
 	const reqId = newDatabaseId();
 		
 	function shortResponse(cfg) {
-		checkRequiredParamsExist(cfg, {status:true, msg:'defined'});
+		checkRequiredParamsExist(cfg, {status:true, data:'defined'});
 		res.writeHead(cfg.status, {'Content-Type':'application/json'}),
-		res.write(JSON.stringify(cfg.msg)),
+		res.write(JSON.stringify(cfg.data)),
 		res.end();
 	}
 		
 	try {
 		if(!haveDBReadConnection || !haveDBWriteConnection) { 
 			log.error({read:haveDBReadConnection?'up':'down', write:haveDBWriteConnection?'up':'down'}, 'DB connection error');
-			return shortResponse({status:500, msg:'{"reason": "database connection error"}'});
+			return shortResponse({status:500, data:{"reason": "database connection error"}});
 		}
 		
 		//Should be set to null by nginx.
 		if(req.domain !== null) {
 			log.warn({reqId}, 'API accessor domain not null');
-			return shortResponse({status:403, msg:'{"reason": "incorrect API accessor"}'});
+			return shortResponse({status:403, data:{"reason": "incorrect API accessor"}});
 		}
 		
 		//Weak csrf check. Probably can be removed if causes troubles… or just skipped if undefined.
 		if(req.headers.referer && !conf.accessorDomainWhitelist.find(regex=>regex.test(req.headers.referer))) {
 			log.warn({reqId, referer:req.headers.referer}, `unknown API referrer ${req.headers.referer}`);
-			return shortResponse({status:403, msg:'{"reason": "unknown referrer"}'});
+			return shortResponse({status:403, data:{"reason": "unknown referrer"}});
 		}
 		
 		const parsedUrl = parseQueryUrl(req.url);
@@ -402,13 +404,13 @@ function respondToHttpRequest(req, res) {
 		}
 		if(!(parsedUrl.action in actions)) { 
 			log.info({reqId, action:parsedUrl.action}, `unknown API action ${parsedUrl.action}`);
-			return shortResponse({status:500, msg:'{"reason": "unknown action"}'});
+			return shortResponse({status:500, data:{"reason": "unknown action"}});
 		}
 		const actionData = actions[parsedUrl.action];
 		
 		if(!actionData[req.method]) {
 			log.info({reqId, action:parsedUrl.action, method:req.method}, 'unsupported HTTP method for action');
-			return shortResponse({status:405, msg:'{"reason": "unsupported HTTP method"}'});
+			return shortResponse({status:405, data:{"reason": "unsupported HTTP method"}});
 		}
 		
 		log.info({
@@ -444,7 +446,7 @@ function respondToHttpRequest(req, res) {
 					'Location': data._redirect,
 				});
 			} else if(data._allowCors) {
-				log.info('allowing cors');
+				log.info({reqId}, 'allowing cors');
 				res.writeHead(data._http_status||200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*'});
 			} else{
 				res.writeHead(data._http_status||200, { 'Content-Type': 'application/json', });
@@ -471,7 +473,7 @@ function respondToHttpRequest(req, res) {
 		.catch(reason=>{
 			if(reason.message === 'logged out') {
 				log.info({reqId}, 'user action failed; logged out');
-				shortResponse({status:reason._http_status||403, msg:reason.message});
+				shortResponse({status:reason._http_status||403, data:{message:reason.message}});
 			} else {
 				log.error({
 					reqId, 
@@ -479,7 +481,7 @@ function respondToHttpRequest(req, res) {
 					err:reason, //see reason.stack for error stack?
 					durationMs:requestDuration(),
 				}, 'response promise failed'); 
-				shortResponse({status:reason._http_status||500, msg:reason._report||''});
+				shortResponse({status:reason._http_status||500, data:{message:reason._report||''}});
 			}
 			return {};
 		});
@@ -487,10 +489,10 @@ function respondToHttpRequest(req, res) {
 	} catch (err) {
 		if(err.message === 'logged out') {
 			log.info({reqId}, 'user action failed; logged out');
-			shortResponse({status:err._http_status||403, msg:err.message});
+			shortResponse({status:err._http_status||403, data:{message:'logged out'}});
 		} else {
 			log.error({reqId, err, durationMs:requestDuration()}, 'response preparation failed');
-			shortResponse({status:err._http_status||500, msg:err._report||''});
+			shortResponse({status:err._http_status||500, data:{message:err._report||''}});
 		}
 	}
 }
@@ -2152,7 +2154,7 @@ function inviteTenantToPayForProperty(params, auth) {
 //Credit Card Credentials: Use 4761739012345603 1234 123 or another card from https://developer.moneris.com/en/More/Testing/E-Fraud%20Simulator
 //Users:
 //  - Setup:
-//		- Create info+test3r@cityecho.ca and info+test3l@cityecho.ca. These are our renter and landlord, respectively.
+//		- Create info+test17r@cityecho.ca and info+test17l@cityecho.ca. These are our renter and landlord, respectively.
 //		- Confirm their email addresses. (Copy the email links from the server logs.)
 //		- test1l: Create a property and invite info+test1r@cityecho.ca. (Start here if reapplying patch 19.)
 //		- test1r: Open the email link.

@@ -182,7 +182,7 @@ class Steps extends React.Component {
 		};
 		this.vals = ce.base.reactifyState(this);
 		
-		//*Testing values, because it's reeeeally convenient not to have to key in everything again.
+		/*Testing values, because it's reeeeally convenient not to have to key in everything again.
 		this.state.newPayment.rent = 1200;
 		this.state.newPayment.frequency = "monthly";
 		this.state.newPayment.email = "info+test3r@cityecho.ca";
@@ -392,7 +392,7 @@ class Pitch extends React.Component {
 					<label><h3>rent</h3></label>
 					<span><MonetaryInput 
 						rent={this.props.paymentDetails.rent||''} 
-						update={event => this.props.paymentDetails.rent = +event.target.value} 
+						update={event => this.props.paymentDetails.rent = +event.target.value} //TODO DDR 2017-04-14: This is preventing the input of decimal places, because +"10." is 10, and 10 is "10".
 						placeholder="enter your monthly rent here"
 					/></span>{/*Gotta have spans here, because they're the table cell which the content is vertically centered in. No span, no center.*/}
 					<span><h3>/month</h3></span>
@@ -595,6 +595,11 @@ class CreditCard extends React.Component {
 		nextPage: React.PropTypes.func.isRequired,
 	}
 	
+	//From https://developer.moneris.com/Documentation/NA/E-Commerce%20Solutions/Hosted%20Solutions/Hosted%20Tokenization
+	//Make sure to update the CSP with these too, if they change.
+	static _monerisUrl = ce.developmentMode ? 'https://esqa.moneris.com' : 'https://www3.moneris.com';
+	
+	//Holds a reference to the moneris iFrame when we have one.
 	_monerisWindow = null
 	
 	componentWillMount = () =>
@@ -605,16 +610,14 @@ class CreditCard extends React.Component {
 	
 	onNextPage = () => {
 		this.props.nextPage();
-		this._monerisWindow.postMessage('','https://esqa.moneris.com/HPPtoken/index.php'); //dev/prod: Change link according to table in https://developer.moneris.com/Documentation/NA/E-Commerce%20Solutions/Hosted%20Solutions/Hosted%20Tokenization#temptoken
+		this._monerisWindow.postMessage('',this.constructor._monerisUrl+'/HPPtoken/index.php');
 		this.props.paymentState.ccInFlight = 'moneris';
 	}
 	
 	//Handle the callback containing the moneris token, or the error message.
 	monerisTokenCallback = e => {
 		var origin = e.origin || e.originalEvent.origin;
-		if(origin !== 'https://esqa.moneris.com' && origin !== 'https://www3.moneris.com') {
-			return;
-		}
+		if(origin !== this.constructor._monerisUrl) { return; }
 		
 		this.props.paymentState.ccInFlight = 'no';
 		var responseData = JSON.parse(e.data);
@@ -674,15 +677,17 @@ class CreditCard extends React.Component {
 				width="200px" 
 				height="30px" 
 				src={[
-					"https://esqa.moneris.com/HPPtoken/index.php?id=htH8O594N6IE8HL", //This contains the store ID, and is generated in the store admin panel → hosted tokenization. See the second paragraph of https://developer.moneris.com/Documentation/NA/E-Commerce%20Solutions/Hosted%20Solutions/Hosted%20Tokenization
-					"enable_exp=1",
-					"enable_cvd=1",
-					"display_labels=2",
-					"cvd_label=CCV",
-					"css_body=css_textbox=border-width:2px;",
-					"css_textbox_pan=width:140px;", //We can't set the background colour on error, because it would refresh the whole iframe and clear all the fields.
-					"css_textbox_exp=width:70px;",
-					"css_textbox_cvd=width:70px;",
+					ce.developmentMode 
+						? this.constructor._monerisUrl+'/HPPtoken/index.php?id=htH8O594N6IE8HL' //This contains the store ID, and is generated in the store admin panel → hosted tokenization. See the second paragraph of https://developer.moneris.com/Documentation/NA/E-Commerce%20Solutions/Hosted%20Solutions/Hosted%20Tokenization
+						: this.constructor._monerisUrl+'/HPPtoken/index.php?id=htGPSI6FZTDZ14V',
+					'enable_exp=1',
+					'enable_cvd=1',
+					'display_labels=2',
+					'cvd_label=CCV',
+					'css_body=css_textbox=border-width:2px;',
+					'css_textbox_pan=width:140px;', //We can't set the background colour on error, because it would refresh the whole iframe and clear all the fields.
+					'css_textbox_exp=width:70px;',
+					'css_textbox_cvd=width:70px;',
 				].join('&')} />
 			{this.props.paymentState.ccTokenizationErrors && this.props.paymentState.ccTokenizationErrors.length ?
 				<div id="moneris-response">
