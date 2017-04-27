@@ -182,7 +182,7 @@ class Steps extends React.Component {
 		};
 		this.vals = ce.base.reactifyState(this);
 		
-		/*Testing values, because it's reeeeally convenient not to have to key in everything again.
+		//*Testing values, because it's reeeeally convenient not to have to key in everything again.
 		this.state.newPayment.rent = 1200;
 		this.state.newPayment.frequency = "monthly";
 		this.state.newPayment.email = "info+test3r@cityecho.ca";

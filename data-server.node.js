@@ -2154,7 +2154,7 @@ function inviteTenantToPayForProperty(params, auth) {
 //Credit Card Credentials: Use 4761739012345603 1234 123 or another card from https://developer.moneris.com/en/More/Testing/E-Fraud%20Simulator
 //Users:
 //  - Setup:
-//		- Create info+test17r@cityecho.ca and info+test17l@cityecho.ca. These are our renter and landlord, respectively.
+//		- Create info+test18r@cityecho.ca and info+test18l@cityecho.ca. These are our renter and landlord, respectively.
 //		- Confirm their email addresses. (Copy the email links from the server logs.)
 //		- test1l: Create a property and invite info+test1r@cityecho.ca. (Start here if reapplying patch 19.)
 //		- test1r: Open the email link.
@@ -2406,12 +2406,15 @@ function verifyEchopayPayment(params) {
 	.then(()=>{
 		const action = stateData.startAction();
 		
-		action.step.echopay.getPaymentPartStatus({ payment_part_id:paymentPart.payment_part_id }).then(record =>
+		action.step.echopay.getPaymentPartStatus({ 
+			payment_part_id: paymentPart.payment_part_id 
+		}).then(record =>
 			io.sockets.to('/admin/rentopedia-events')
 				.emit('echapayTransactionUpdate', record) );
 		
-		return action.step.echopay.preauthCreditCard(paymentPart)
-		.catch(action.revert);
+		//[DIRECT PAYMENT]
+		//return action.step.echopay.preauthCreditCard(paymentPart)
+		//.catch(action.revert);
 	})
 	.then(()=>getLoginToken(landlordAccount));
 }

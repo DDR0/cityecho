@@ -766,7 +766,7 @@ const fns = {
 					AND a.status = 'scheduled'
 					AND b.payment_method_id = a.payment_method_id
 					AND c.payment_id = a.payment_id
-					AND c.due_on < NOW() + INTERVAL 2 WEEK
+					AND c.due_on < NOW() + INTERVAL 10 DAY
 					AND c.due_on > NOW()
 			`)
 			.spread(rows=>rows),
@@ -935,6 +935,93 @@ const fns = {
 						SET charge_date = NOW() 
 						WHERE payment_part_id = :payment_part_id
 					`, params);
+				})
+			);
+		},
+		
+		//[DIRECT PAYMENT]
+		purchaseWithCreditCard: (undo, params) => {
+			//The FOR UPDATE part of the select below, along with the transactional query, should ensure that we can't be processing the credit card twice at once. (Note, we still have to check if it's already been processed.)
+			
+			assertObjShape({ payment_part_id:'id' }, params);
+			log.debug('charging credit card', params.payment_part_id);
+			
+			let paymentInfo;
+			return transactionalQuery(undo, query => 
+				query(`
+					SELECT 
+						a.payment_id,
+						a.payment_method_id,
+						a.qbo_sub_customer_id,
+						a.charge_date,
+						a.amount,
+						a.amount_currency,
+						a.charge_transaction_number,
+						b.moneris_vault_token,
+						b.expdate,
+						c.id as account_id,
+						c.qbo_vendor_id
+					FROM 
+						payment_parts a,
+						payment_methods b,
+						accounts c
+					WHERE 
+						a.payment_part_id = :payment_part_id
+						AND b.payment_method_id = a.payment_method_id
+						AND c.id = b.account_id
+					FOR UPDATE
+				`, params)
+				.spread(rows => assertTruthy(rows[0]))
+				.then(res => {
+					paymentInfo = res;
+					console.warn('is in future?', paymentInfo.expdate);
+					assertTruthy(!paymentInfo.charge_date, 'Credit card has already been charged.');
+					
+					return getQbo().then(qbo=>qbo.createSalesReceiptAsync({
+						CustomerRef: { value:paymentInfo.qbo_sub_customer_id },
+						Line: [{
+							LineNum: 1,
+							Description: `Rent Payment, $${paymentInfo.amount} (Credit Card)`,
+							Amount: paymentInfo.amount,
+							DetailType: "SalesItemLineDetail",
+							SalesItemLineDetail: {
+								UnitPrice: paymentInfo.amount,
+								Qty: 1,
+								TaxCodeRef: { value:2 }
+							},
+						}],
+					}));
+				}).then(r => { //TODO DDR 2017-03-22: Should the salesReceipt be split up, or is that the payments side of things? (It seems like it should be the payments to me.)
+					log.info('created paid invoice', r);
+					assertTruthy(r.Id);
+					
+					return moneris({
+						type: 'res_purchase_cc',
+						crypt_type: '7',
+						order_id: conf.qbo.devPrefix + params.payment_part_id,
+						data_key: paymentInfo.moneris_vault_token,
+						cust_id: paymentInfo.account_id,
+						amount: paymentInfo.amount,
+					});
+				}).then(r => {
+					log.info('moneris RPuC response', r);
+					if(!(parseInt(r.ResponseCode[0], 10) < 50)) { //cc preauth failure - 'null' is an option, so parseInt may return NaN in case of failure, which is why we negate the comparison so it all works out.
+						const err = new Error('cc preauth failure');
+						err._report = (conf.moneris.financialResponseCodes[r.ResponseCode[0]]||{description:"Unknown financial response code "+r.ResponseCode[0]}).description;
+						throw err;
+					}
+					
+					assertTruthy(r.TransID[0], 'Moneris transaction completed without giving a required transaction ID.');
+					
+					return query(`
+						UPDATE payment_parts 
+						SET charge_date = NOW(),
+							charge_transaction_number = :charge_transaction_number
+						WHERE payment_part_id = :payment_part_id
+					`, {
+						payment_part_id: params.payment_part_id,
+						charge_transaction_number: r.TransID[0], //This gets fed into the txn_number field when completing the pre-authorized transaction.
+					});
 				})
 			);
 		},

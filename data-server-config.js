@@ -11,7 +11,7 @@ conf.version = '0.1';
 
 const developmentMode = !!((process.env.CE_ENV||'').indexOf('development')+1);
 conf.developmentMode = developmentMode;
-conf.devPrefix = developmentMode ? '9-' : '', //If in dev mode, this prefixes external names created to avoid duplicates. Duplicates, after being marked inactive, seems to take a while to get removed from the QBO system so you can create another one with the same name. Also useful for repeat runs with Moneris' Vault.
+conf.devPrefix = developmentMode ? '12-' : '', //If in dev mode, this prefixes external names created to avoid duplicates. Duplicates, after being marked inactive, seems to take a while to get removed from the QBO system so you can create another one with the same name. Also useful for repeat runs with Moneris' Vault.
 
 conf.publicHttpPort = 8003;
 conf.secretHttpPort = 8005; //used by test_init.frag.node.js
