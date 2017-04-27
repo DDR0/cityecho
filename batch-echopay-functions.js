@@ -170,17 +170,23 @@ function checkRequiredParamsExist(paramsObj, typedef, overflow) {
 
 
 (async function batchFunctions() {
+	let errorCount = 0;
 	const readEchopay = stateData.startAction().step.echopay;
 	
 	
 	
 	//preauth credit card
-	await Promise.mapSeries(readEchopay.getDueToBePreauthedRentPayments(), async rentPayment => {
-		const action = stateData.startAction();
-		try {
-			return await action.step.echopay.preauthCreditCard(rentPayment);
-		} catch (e) { action.undo(e); }
-	});
+	//[DIRECT PAYMENT]
+	//await Promise.mapSeries(readEchopay.getDueToBePreauthedRentPayments(), async rentPayment => {
+	//	const action = stateData.startAction();
+	//	try {
+	//		return await action.step.echopay.preauthCreditCard(rentPayment);
+	//	} catch(e) { 
+	//		log.error(e, 'preauthing rent payment');
+	//		errorCount++;
+	//		action.undo(e);
+	//	}
+	//});
 	
 	
 	
@@ -188,11 +194,17 @@ function checkRequiredParamsExist(paramsObj, typedef, overflow) {
 	await Promise.mapSeries(readEchopay.getDueToBeChargedRentPayments(), async rentPayment => {
 		const action = stateData.startAction();
 		try {
-			return await action.step.echopay.chargeCreditCard(rentPayment);
-		} catch (e) { action.undo(e); }
+			return await action.step.echopay.purchaseWithCreditCard(rentPayment); //[DIRECT PAYMENT]
+		} catch(e) { 
+			log.error(e, 'charging rent payment');
+			errorCount++;
+			action.undo(e);
+		}
 	});
 	
 	
 	
 	sqlPool.end();
-})().then(()=>process.exit(0)); //The event loop seems to never be drained, so call exit explicitly.
+	if(errorCount) { log.error(errorCount, 'errors encountered running batch'); }
+	return !!errorCount;
+})().then(e=>process.exit(-e)); //The event loop seems to never be drained, so call exit explicitly.
