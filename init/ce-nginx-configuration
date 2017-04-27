@@ -26,6 +26,7 @@ server {
 	add_header X-XSS-Protection "1; mode=block";
 	add_header Content-Security-Policy "default-src 'none'; script-src 'self' 'unsafe-eval' https://maps.googleapis.com https://www.google-analytics.com https://unpkg.com https://appcenter.intuit.com https://ajax.googleapis.com; connect-src 'self' ws: wss:; img-src 'self' data: https://s3-us-west-2.amazonaws.com https://placekitten.com https://csi.gstatic.com https://maps.googleapis.com https://maps.gstatic.com https://www.google.com/maps https://www.google-analytics.com https://stats.g.doubleclick.net/r; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; child-src https://esqa.moneris.com https://www3.moneris.com; report-uri /api/0.1/cspReport";
 	add_header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"; #enable hsts (one year duration); don't enable cert pinning because we don't have cert renewal working yet
+	add_header Referrer-Policy: strict-origin-when-cross-origin;
 
 	
 	location / {
