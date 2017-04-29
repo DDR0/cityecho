@@ -21,25 +21,24 @@ server {
 	gzip_vary on;
 	
 	server_tokens off;
+	add_header Cache-Control no-cache;
 	add_header X-Frame-Options SAMEORIGIN;
 	add_header X-Content-Type-Options nosniff;
 	add_header X-XSS-Protection "1; mode=block";
 	add_header Content-Security-Policy "default-src 'none'; script-src 'self' 'unsafe-eval' https://maps.googleapis.com https://www.google-analytics.com https://unpkg.com https://appcenter.intuit.com https://ajax.googleapis.com; connect-src 'self' ws: wss:; img-src 'self' data: https://s3-us-west-2.amazonaws.com https://placekitten.com https://csi.gstatic.com https://maps.googleapis.com https://maps.gstatic.com https://www.google.com/maps https://www.google-analytics.com https://stats.g.doubleclick.net/r; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; child-src https://esqa.moneris.com https://www3.moneris.com; report-uri /api/0.1/cspReport";
 	add_header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"; #enable hsts (one year duration); don't enable cert pinning because we don't have cert renewal working yet
-	add_header Referrer-Policy: strict-origin-when-cross-origin;
+	add_header Referrer-Policy origin;
+	#add_header Referrer-Policy strict-origin-when-cross-origin; #DDR 2017-04-29: Only understood by Firefox. Use 'origin' for now.
 
 	
 	location / {
 		# First attempt to serve request as file, then
 		# as directory, then fall back to displaying a 404.
-		try_files $uri $uri.html $uri/ =404;
+		try_files $uri $uri.html $uri.htm $uri/ =404;
 		autoindex off;
-		expires 1w;
 	}
 	
-	location /api/ {
-		add_header Cache-Control no-cache;
-		
+	location /api {
 		proxy_set_header X-Real-IP $remote_addr;
 		proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
 		proxy_set_header Host $http_host;
