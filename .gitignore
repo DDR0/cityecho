@@ -18,6 +18,8 @@ npm-debug.log
 /static/scripts
 /static/styles/*.css
 /static/styles/*.css.map
+/static/*/
+
 .image_cache/*
 
 #SSL Generator Files
