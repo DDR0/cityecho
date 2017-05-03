@@ -1,0 +1,39 @@
+<!doctype html>
+<html>
+	<head>
+${file('_head_fields.html', { headerVersion:2 })}
+		<title>Echopay - Cityecho Demo</title>
+		<link rel="stylesheet" type="text/css" href="/styles/echopay/index.css">
+		<script defer src="/scripts/back-door.js"></script>
+	</head>
+	<body>
+${file('_header-2.html', { title:'cityecho' })}
+		<div id="start-now">
+			<div class="splash">
+				<img src=   "/images/echopay/credit-card-2-cheque.png"
+				     srcset="/images/echopay/credit-card-2-cheque@2x.png 2x,
+				             /images/echopay/credit-card-2-cheque@3x.png 3x">
+				<div class="left-text"><span class="red-text">simply</span> pay rent
+					with any credit card</div>
+				<div class="right-text">we will mail your
+					landlord a <span class="blue-text">cheque</span></div>
+			</div>
+			<button class="button-common"><span>Start now</span></button>
+		</div>
+		<div id="slogan"><span><span class="red-text">we made renting easier</span></span></div>
+		<div id="rentopedia">
+			<div> <!-- Work around setting overflow-y making overflow-x auto (hidden). -->
+				<h2><span>rentopedia</span></h2>
+				<p>Compare your rent with <span id="tenant-count"><span>0</span><span>0</span><span>7</span><span>4</span><span>2</span><span>3</span><span>3</span><span>&nbsp;</span></span>
+					tenants and find out the most updated
+					average rent in your area.</p>
+				<a href="/rentopedia" class="button-common"><span>check now</span></a>
+				<img src=   "/images/echopay/map-3-x.png"
+				     srcset="/images/echopay/map-3-x@2x.png 2x,
+				             /images/echopay/map-3-x@3x.png 3x">
+			</div>
+		</div>
+		
+${file('_footer-feedback.html')}
+	</body>
+</html>

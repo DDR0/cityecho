@@ -1,0 +1,157 @@
+@import "../_base";
+@import "../_header-2"; .header-bar(white, @flat-green);
+@import "../_footer-feedback"; .footer-feedback(@flat-green);
+
+
+@max-page-width: 20cm;
+#start-now {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	font-weight: @font-weight-heavy;
+	.lock(font-size, 0px, 0px, (@max-page-width / 100), @max-page-width);
+	white-space: pre-line;
+	color: white;
+	background-color: @echopay;
+	
+	> .splash {
+		display: flex;
+		justify-content: center;
+		align-items: flex-end;
+		margin: -4em 0 5em 0;
+		letter-spacing: (3.2em / 24);
+		
+		> img {
+			order: 2;
+			width: 66em;
+			margin: 0 -24em -7.7em -24em; //This is what positions the text spans. It's relative to the center.
+		}
+		
+		> .left-text {
+			font-size: 3.2em;
+			order: 1;
+			text-align: left;
+		}
+		> .right-text {
+			font-size: 3.2em;
+			order: 3;
+			text-align: right;
+		}
+		
+		.blue-text {
+			color: darken(@flat-blue, 10%);
+		}
+	}
+	
+	button {
+		background-color: @flat-blue;
+		margin-bottom: 10em;
+		padding: 2em 16em;
+		border-radius: 2.5em;
+		font-size: inherit;
+		span {
+			font-size: 3em;
+		}
+	}
+}
+
+
+
+#slogan {
+	@line-width: 2%;
+	background-color: white;
+	background: linear-gradient(0deg, white (50%-@line-width/2), @flat-green (50%-@line-width/2), @flat-green (50%+@line-width/2), white (50%+@line-width/2));
+	text-align: center;
+	font-weight: @font-weight-heavy;
+	.lock(font-size, 0px, 0px, (@max-page-width / 100), @max-page-width);
+	padding: 3.7em 0;
+	
+	> span {
+		background-color: white;
+		padding: 0 2em;
+		display: inline-block;
+		> span {
+			font-size: 5em;
+			font-weight: @font-weight-heavy;
+		}
+	}
+}
+
+
+#rentopedia {
+	overflow: hidden;
+	background-color: @property-listing;
+}
+#rentopedia > div {
+	color: white;
+	font-weight: @font-weight-heavy;
+	.lock(font-size, 0px, 0px, (@max-page-width / 100), @max-page-width);
+	white-space: pre-line;
+	width: 100%;
+	max-width: @max-page-width;
+	height: (2em / 3 * 100);
+	position: relative;
+	> * { position: absolute; }
+	margin: auto;
+	
+	h2 {
+		top: 4.3em;
+		left: 3.1em;
+		span {
+			font-size: 5em;
+			font-weight: @font-weight-heavy;
+		}
+	}
+	
+	p {
+		top: 4.8em;
+		left: 10em;
+		font-size: 3em;
+		line-height: 1.65;
+	}
+	
+	#tenant-count {
+		display: inline-block;
+		background: linear-gradient(180deg, #383838 0%, #666666 50%, #3E3E3E 50%, #424242 100%);
+		border-top: 0.1em solid #5C5C5C;
+		border-bottom: 0.1em solid #595959;
+		margin: 0;
+		box-shadow: 0 0.2em 0.4em rgba(0, 0, 0, 0.4);
+		cursor: text;
+		//overflow-x: hidden; //Can't do this because it bumps up the whole element.
+		span {
+			display: inline-block;
+			padding: 0 0.17em;
+			border-left: 0.1em solid #5C5C5C;
+			&:last-child { //We can't specify a gradient as a border colour, only a border image, and border-right-image isn't a thing. We can't have an empty cell, it can't - seemingly under any circumstances - grow to the line height. We can't have a zero-width space, because that's the same as no content, so we need a normal, full space with the width of the element set to 0.
+				width: 0;
+				padding: 0;
+				border-image: linear-gradient(180deg, #5C5C5C 0%, #818181 50%, #5B5B5B 50%, #595959 100%) 2;
+			}
+		}
+	}
+	
+	.button-common {
+		top: 42.2em;
+		left: 46.6em;
+		background-color: @flat-red;
+		padding: 2em 15em;
+		border-radius: 2.5em;
+		font-size: inherit;
+		span {
+			font-size: 3em;
+		}
+	}
+	
+	img {
+		top: 28em;
+		left: -28em;
+		width: 70em;
+	}
+}
+
+
+
+
+
+
