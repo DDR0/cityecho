@@ -61,7 +61,7 @@ endif
 	@-curl --max-time 0.01 --data "{\"file\":\"$(@)\"}" -X POST 192.168.056.101:8003/api/0.1/shouldReload >>/dev/null 2>&1 || true
 
 #Compile jsx for React.
-ALL_JSX = $(wildcard static_source/*.html) $(wildcard static_source/**/*.html)
+ALL_JSX = $(wildcard static_source/*.jsx) $(wildcard static_source/**/*.jsx)
 JSX_DEST = $(patsubst static_source/%.jsx,static/%.js,$(ALL_JSX))
 static/scripts/%.js: static_source/scripts/%.jsx
 	@mkdir -p $(@D)
