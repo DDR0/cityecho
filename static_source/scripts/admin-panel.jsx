@@ -1,5 +1,5 @@
 /* eslint-env browser */
-/* global ce, Promise, google, moment, DOMContentLoadedPromise, GoogleMapLoadedPromise, loggedIn, loggedInAs, Pikaday, React, ReactDOM, Map */
+/* global ce, Promise, google, moment, DOMContentLoadedPromise, GoogleMapLoadedPromise, loggedIn, loggedInAs, Pikaday, React, ReactDOM, PropTypes, Map */
 "use strict";
 ce.flags.pageHandlesLogout = true;
 const qbo_customer_link_part = "https://sandbox.qbo.intuit.com/app/customerdetail?nameId=";
@@ -143,10 +143,10 @@ const Comma = () => <span className="comma">,</span>;
 
 class RentopediaSearches extends React.Component {
 	static propTypes = {
-		apiEndpoint: React.PropTypes.string.isRequired,
-		wsEvent: React.PropTypes.string,
-		notificationTitle: React.PropTypes.string.isRequired,
-		notificationText: React.PropTypes.string.isRequired,
+		apiEndpoint: PropTypes.string.isRequired,
+		wsEvent: PropTypes.string,
+		notificationTitle: PropTypes.string.isRequired,
+		notificationText: PropTypes.string.isRequired,
 	}
 	
 	constructor(props) {

@@ -1,5 +1,5 @@
 /* eslint-env browser */
-/* global ce, Promise, google, moment, DOMContentLoadedPromise, loggedIn, loggedInAs, Pikaday, React, ReactDOM */
+/* global ce, Promise, google, DOMContentLoadedPromise, loggedIn, loggedInAs, React, ReactDOM, PropTypes */
 "use strict";
 
 var unicodeRegex = ''; //DDR 1017-01-01: Set to the regex unicode support flag, if available. Support is bad.
@@ -123,9 +123,9 @@ class ChatOverlay extends React.Component {
 
 class AllChats extends React.Component {
 	static propTypes = {
-		chats: React.PropTypes.array.isRequired,
-		activateChat: React.PropTypes.func.isRequired,
-		chatHistories: React.PropTypes.object.isRequired,
+		chats: PropTypes.array.isRequired,
+		activateChat: PropTypes.func.isRequired,
+		chatHistories: PropTypes.object.isRequired,
 	}
 	
 	constructor(props) {
@@ -207,8 +207,8 @@ class AllChats extends React.Component {
 	
 	static Chat = class Chat extends React.Component {
 		static propTypes = {
-			ranking: React.PropTypes.object.isRequired,
-			activateChat: React.PropTypes.func.isRequired,
+			ranking: PropTypes.object.isRequired,
+			activateChat: PropTypes.func.isRequired,
 		}
 		
 		highlightMatches = (str, matchRegions) => {
@@ -245,17 +245,17 @@ class AllChats extends React.Component {
 
 class ChatWindow extends React.Component {
 	static propTypes = {
-		history: React.PropTypes.array,
-		chat: React.PropTypes.object.isRequired,
-		knownSpeakers: React.PropTypes.objectOf(
-			React.PropTypes.shape({
-				name: React.PropTypes.string.isRequired,
+		history: PropTypes.array,
+		chat: PropTypes.object.isRequired,
+		knownSpeakers: PropTypes.objectOf(
+			PropTypes.shape({
+				name: PropTypes.string.isRequired,
 			}).isRequired
 		).isRequired,
-		deactivateChat: React.PropTypes.func.isRequired,
-		draft: React.PropTypes.string.isRequired,
-		setDraft:  React.PropTypes.func.isRequired,
-		publishDraft:  React.PropTypes.func.isRequired,
+		deactivateChat: PropTypes.func.isRequired,
+		draft: PropTypes.string.isRequired,
+		setDraft:  PropTypes.func.isRequired,
+		publishDraft:  PropTypes.func.isRequired,
 	}
 	
 	constructor(props) {
@@ -318,10 +318,10 @@ class ChatWindow extends React.Component {
 		
 	static Message = class Message extends React.Component {
 		static propTypes = {
-			message: React.PropTypes.shape({
-				type: React.PropTypes.string.isRequired,
-				text: React.PropTypes.string.isRequired,
-				user_id: React.PropTypes.string, //null if system message
+			message: PropTypes.shape({
+				type: PropTypes.string.isRequired,
+				text: PropTypes.string.isRequired,
+				user_id: PropTypes.string, //null if system message
 			}).isRequired,
 			knownSpeakers: ChatWindow.propTypes.knownSpeakers,
 		}

@@ -3,18 +3,18 @@
   "version": "0.0.1",
   "description": "The CityEcho API",
   "dependencies": {
-    "aws-sdk": "~2.3.3",
-    "bluebird": "~3.3.4",
-    "bunyan": "~1.7.1",
+    "aws-sdk": "~2.48.0",
+    "bluebird": "~3.5.0",
+    "bunyan": "~1.8.10",
     "eslint": "^3.11.1",
-    "jsonwebtoken": "~5.5.4",
+    "jsonwebtoken": "~7.4.0",
     "mailgen": "^1.0.20",
     "moment": "^2.14.1",
     "moneris": "git+https://github.com/DDR0/moneris-js.git",
     "mysql2": "~1.2.0",
     "node-quickbooks": "git+https://github.com/DDR0/node-quickbooks.git",
     "request": "^2.72.0",
-    "scrypt": "~5.4.1",
+    "scrypt": "~6.0.3",
     "socket.io": "^1.7.1"
   },
   "scripts": {
@@ -85,14 +85,14 @@
   },
   "devDependencies": {
     "babel-eslint": "^7.1.1",
-    "babel-plugin-minify-mangle-names": "0.0.4",
+    "babel-plugin-minify-mangle-names": "^0.0.8",
     "babel-plugin-tcomb": "^0.3.23",
     "babel-plugin-transform-class-properties": "^6.19.0",
     "babel-plugin-transform-es2015-arrow-functions": "^6.8.0",
     "babel-plugin-transform-es2015-classes": "^6.18.0",
     "babel-plugin-transform-es2015-parameters": "^6.22.0",
     "babel-plugin-transform-es2015-spread": "^6.22.0",
-    "babel-plugin-transform-merge-sibling-variables": "0.0.2",
+    "babel-plugin-transform-merge-sibling-variables": "6.8.2",
     "babel-plugin-transform-object-rest-spread": "^6.22.0",
     "babel-plugin-transform-react-constant-elements": "^6.9.1",
     "babel-preset-react": "^6.16.0",
@@ -100,6 +100,7 @@
     "eslint-plugin-flowtype": "^2.29.1",
     "eslint-plugin-react": "^6.7.1",
     "less-plugin-clean-css": "^1.5.1",
+    "prop-types": "^15.5.8",
     "tcomb": "^3.2.15",
     "node-inspector-proxy": "git+https://github.com/muzuiget/node-inspector-proxy.git"
   }

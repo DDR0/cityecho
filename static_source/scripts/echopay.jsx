@@ -1,5 +1,5 @@
 /* eslint-env browser */
-/* global ce, Promise, google, moment, DOMContentLoadedPromise, GoogleMapLoadedPromise, loggedIn, loggedInAs, Pikaday, React, ReactDOM */
+/* global ce, Promise, google, moment, DOMContentLoadedPromise, GoogleMapLoadedPromise, loggedIn, loggedInAs, Pikaday, React, PropTypes, ReactDOM */
 "use strict";
 ce.flags.pageHandlesLogout = true;
 
@@ -40,10 +40,10 @@ var StepBarBottom = props =>
 //This input tends to be sketchy, try deleting the decimal point or typing some characters and backspacing.
 class MonetaryInput extends React.Component {
 	static propTypes = {
-		rent: React.PropTypes.number.isRequired,
-		update: React.PropTypes.func.isRequired,
-		placeholder: React.PropTypes.string,
-		ok: React.PropTypes.func,
+		rent: PropTypes.number.isRequired,
+		update: PropTypes.func.isRequired,
+		placeholder: PropTypes.string,
+		ok: PropTypes.func,
 	}
 	
 	static defaultProps = { ok:ce.bound(/^\d*?\.?\d*?$/,'test') }
@@ -64,21 +64,21 @@ class MonetaryInput extends React.Component {
 //This input tends to be sketchy, try deleting the decimal point or typing some characters and backspacing.
 class PaymentCard extends React.Component {
 	static propTypes = {
-		payment: React.PropTypes.shape({
-			dueOn: React.PropTypes.object,
-			confirmedOn: React.PropTypes.object,
-			withdrawnOn: React.PropTypes.object,
-			collectedOn: React.PropTypes.object,
-			rent: React.PropTypes.string,
-			card: React.PropTypes.shape({
-				brand: React.PropTypes.string.isRequired, //such as 'visa' or 'mastercard'
-				sum: React.PropTypes.string.isRequired, //0500, the last four numbers of the card
+		payment: PropTypes.shape({
+			dueOn: PropTypes.object,
+			confirmedOn: PropTypes.object,
+			withdrawnOn: PropTypes.object,
+			collectedOn: PropTypes.object,
+			rent: PropTypes.string,
+			card: PropTypes.shape({
+				brand: PropTypes.string.isRequired, //such as 'visa' or 'mastercard'
+				sum: PropTypes.string.isRequired, //0500, the last four numbers of the card
 			}),
-			status: React.PropTypes.string.isRequired,
-			error: React.PropTypes.string,
+			status: PropTypes.string.isRequired,
+			error: PropTypes.string,
 		}).isRequired,
-		openPayment: React.PropTypes.func.isRequired,
-		cancelPayment: React.PropTypes.func,
+		openPayment: PropTypes.func.isRequired,
+		cancelPayment: PropTypes.func,
 	}
 	
 	openCancelPaymentDialog = cancelPayment => () =>
@@ -334,11 +334,11 @@ class Overview extends React.Component {
 	}
 	
 	static propTypes = {
-		active: React.PropTypes.bool,
-		paymentHistory: React.PropTypes.arrayOf(React.PropTypes.object).isRequired,
-		createNewPayment: React.PropTypes.func.isRequired,
-		duplicateLastPayment: React.PropTypes.func.isRequired,
-		openPayment: React.PropTypes.func.isRequired,
+		active: PropTypes.bool,
+		paymentHistory: PropTypes.arrayOf(PropTypes.object).isRequired,
+		createNewPayment: PropTypes.func.isRequired,
+		duplicateLastPayment: PropTypes.func.isRequired,
+		openPayment: PropTypes.func.isRequired,
 	}
 	
 	render() {
@@ -369,9 +369,9 @@ class Pitch extends React.Component {
 	}
 	
 	static propTypes = {
-		active: React.PropTypes.bool,
-		paymentDetails: React.PropTypes.object.isRequired,
-		nextPage: React.PropTypes.func.isRequired,
+		active: PropTypes.bool,
+		paymentDetails: PropTypes.object.isRequired,
+		nextPage: PropTypes.func.isRequired,
 	}
 	
 	dueOnPikaday = null;
@@ -470,8 +470,8 @@ class RentDestination extends React.Component {
 	}
 	
 	static propTypes = {
-		active: React.PropTypes.bool,
-		paymentDetails: React.PropTypes.object.isRequired,
+		active: PropTypes.bool,
+		paymentDetails: PropTypes.object.isRequired,
 	}
 	
 	render() {
@@ -533,8 +533,8 @@ class RentSource extends React.Component {
 	}
 	
 	static propTypes = {
-		active: React.PropTypes.bool,
-		paymentDetails: React.PropTypes.object.isRequired,
+		active: PropTypes.bool,
+		paymentDetails: PropTypes.object.isRequired,
 	}
 	
 	render() {
@@ -585,14 +585,14 @@ class RentSource extends React.Component {
 
 class CreditCard extends React.Component {
 	static propTypes = {
-		active: React.PropTypes.bool,
-		paymentState: React.PropTypes.shape({
-			newPayment: React.PropTypes.object.isRequired,
-			ccInFlight: React.PropTypes.string.isRequired,
-			ccTokenizationErrors: React.PropTypes.arrayOf(React.PropTypes.string),
-			ccTokenSaveErrorMessages: React.PropTypes.object,
+		active: PropTypes.bool,
+		paymentState: PropTypes.shape({
+			newPayment: PropTypes.object.isRequired,
+			ccInFlight: PropTypes.string.isRequired,
+			ccTokenizationErrors: PropTypes.arrayOf(PropTypes.string),
+			ccTokenSaveErrorMessages: PropTypes.object,
 		}).isRequired,
-		nextPage: React.PropTypes.func.isRequired,
+		nextPage: PropTypes.func.isRequired,
 	}
 	
 	//From https://developer.moneris.com/Documentation/NA/E-Commerce%20Solutions/Hosted%20Solutions/Hosted%20Tokenization
@@ -732,8 +732,8 @@ class Confirmation extends React.Component {
 	}
 	
 	static propTypes = {
-		active: React.PropTypes.bool,
-		paymentState: React.PropTypes.object.isRequired,
+		active: PropTypes.bool,
+		paymentState: PropTypes.object.isRequired,
 	}
 	
 	submitPayment = () => {
@@ -773,7 +773,7 @@ class Confirmation extends React.Component {
 
 class ThankYou extends React.Component {
 	static propTypes = {
-		active: React.PropTypes.bool,
+		active: PropTypes.bool,
 	}
 	
 	render() {
@@ -789,9 +789,9 @@ class ThankYou extends React.Component {
 
 class ErrorPane extends React.Component {
 	static propTypes = {
-		active: React.PropTypes.bool,
-		goToEdit: React.PropTypes.func.isRequired,
-		goToStart: React.PropTypes.func.isRequired,
+		active: PropTypes.bool,
+		goToEdit: PropTypes.func.isRequired,
+		goToStart: PropTypes.func.isRequired,
 	}
 	
 	render() {

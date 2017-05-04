@@ -28,14 +28,19 @@
 		<script src="/socket.io/socket.io.js"></script>
 		${params.react
 			? isRelease
-				? '<script src="https://unpkg.com/react@15.3.2/dist/react.min.js" integrity="sha256-cLWs9L+cjZg8CjGHMpJqUgKKouPlmoMP/0wIdPtaPGs=" crossorigin="anonymous"></script>'
-				: '<script src="/scripts/libraries/react.15.3.2.js"></script>'
+				? '<script src="https://unpkg.com/react@15.5.4/dist/react.min.js" integrity="sha256-cLWs9L+cjZg8CjGHMpJqUgKKouPlmoMP/0wIdPtaPGs=" crossorigin="anonymous"></script>'
+				: '<script src="/scripts/libraries/react.15.5.4.js"></script>'
 			: '<!-- no react -->' }
 		${params.react
 			? isRelease
-				? '<script src="https://unpkg.com/react-dom@15.3.2/dist/react-dom.min.js" integrity="sha256-JIW8lNqN2EtqC6ggNZYnAdKMJXRQfkPMvdRt+b0/Jxc=" crossorigin="anonymous"></script>'
-				: '<script src="/scripts/libraries/react-dom.15.3.2.js"></script>'
+				? '<script src="https://unpkg.com/react-dom@15.5.4/dist/react-dom.min.js" integrity="sha256-JIW8lNqN2EtqC6ggNZYnAdKMJXRQfkPMvdRt+b0/Jxc=" crossorigin="anonymous"></script>'
+				: '<script src="/scripts/libraries/react-dom.15.5.4.js"></script>'
 			: '<!-- no react-dom -->' }
+		${params.react
+			? isRelease
+				? '<script src="https://unpkg.com/prop-types@15.5.8/prop-types.js" integrity="sha256-c370ad86270b38bbdf5fd50ad15c8072fcda5051ed5f17e800eb0d11329ecd50" crossorigin="anonymous"></script>'
+				: '<script src="/scripts/libraries/prop-types.15.5.8.js"></script>'
+			: '<!-- no prop-types -->' }
 		
 		${params.moment || params.pikaday //We always work with moment when using pikaday.
 			? '<script src="/scripts/libraries/moment.2.11.2.js"></script>'
