@@ -1,5 +1,5 @@
 /* eslint-env browser */
-/* global ce, Promise, google, ga, moment, debounce, DOMContentLoadedPromise, GoogleMapLoadedPromise, loggedIn, loggedInAs, store, renderFromTemplate, parseQueryUrl, getJsonPromise, toggleNaturalHeight, Pikaday, parseJsonOrElse, getImageUrl, userPosition:true */
+/* global ce, Promise, google, ga, debounce, DOMContentLoadedPromise, GoogleMapLoadedPromise, loggedIn, loggedInAs, store, renderFromTemplate, parseQueryUrl, getJsonPromise, toggleNaturalHeight, Pikaday, parseJsonOrElse, getImageUrl, userPosition:true */
 "use strict";
 
 var nearbyProperties = []; //Eventually populated with the properties known to us, in a ~1km radius.

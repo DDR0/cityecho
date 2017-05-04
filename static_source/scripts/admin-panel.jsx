@@ -41,6 +41,7 @@ document.querySelector('#disable-notifications').addEventListener('click', ()=>{
 //Master class to mount all the panels in.
 Promise.resolve().then(() => //DDR 2017-04-01: Let the rest of everything load, keep the tabs code together. This is an alternative to putting this line at the end of the file and splitting up the tab code. Putting the whole shebang at the end of the file would work too, but it's really nice to have the 'part under construction' of the file be the end. Easy to find as you jump around.
 	ReactDOM.render(<Tabs/>, document.querySelector('#tabs')) );
+
 class Tabs extends React.Component {
 	constructor(props) {
 		super(props);

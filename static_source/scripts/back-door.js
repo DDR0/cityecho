@@ -1,3 +1,3 @@
 /* eslint-env browser */
-/* global ce, Promise, google, moment, DOMContentLoadedPromise, GoogleMapLoadedPromise, loggedIn, loggedInAs, Pikaday, React, ReactDOM */
+/* global ce, Promise, google, DOMContentLoadedPromise, loggedIn, loggedInAs */
 "use strict";

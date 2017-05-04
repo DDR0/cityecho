@@ -10,7 +10,7 @@ const fs = require('fs');
 const isRelease = process.argv[2] !== 'no';
 
 //helper functions for the html files
-const file = (name, params) => (params||{}).raw
+const file = (name, params={}) => params.raw
 	? fs.readFileSync(`./static_source/${name}`)
 	: eval('`'+fs.readFileSync(`./static_source/${name}`)+'`');
 	
