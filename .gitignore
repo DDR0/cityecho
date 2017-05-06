@@ -20,6 +20,10 @@ npm-debug.log
 /static/styles/*.css
 /static/styles/*.css.map
 /static/*/
+!/static/fonts/
+!/static/images/
+!/static/Terms-and-conditions.fld/
+
 
 .image_cache/*
 
