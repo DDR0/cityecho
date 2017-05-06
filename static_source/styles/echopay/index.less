@@ -13,6 +13,8 @@
 	white-space: pre-line;
 	color: white;
 	background-color: @echopay;
+	position: relative;
+	overflow: hidden;
 	
 	> .splash {
 		display: flex;
@@ -33,6 +35,7 @@
 			font-size: 3.2em;
 			order: 1;
 			text-align: left;
+			z-index: 1; //Bump the text above the image, jpeg doesn't have transparency.
 		}
 		> .right-text {
 			font-size: 3.2em;
@@ -53,6 +56,84 @@
 		font-size: inherit;
 		span {
 			font-size: 3em;
+		}
+	}
+	
+	@mouseover-raise: 0.5em;
+	&.display-choices > .choose {
+		opacity: 1;
+		pointer-events: auto;
+		transform: translateY(@mouseover-raise);
+	}
+	.choose {
+		.no-select;
+		display: flex;
+		position: absolute;
+		opacity: 0;
+		pointer-events: none;
+		top: -@mouseover-raise;
+		width: 50%;
+		height: calc(100% + @mouseover-raise);
+		justify-content: center;
+		align-items: center;
+		z-index: 2; //Bump the choice pane above .splash.text-left.
+		flex-direction: column;
+		color: white;
+		transform: translateY(10em);
+		transition: 0.2s cubic-bezier(0.18, 0.72, 0.46, 1.33) transform, 
+		            0.2s linear background-color;
+		cursor: default;
+		&:hover {
+			transform: translateY(0);
+		}
+		&.renter {
+			left: 0;
+			background-color: fade(@flat-blue, 90%);
+			&:hover {
+				background-color: fade(lighten(@flat-blue, 2.5%), 90%);
+			}
+		}
+		&.owner {
+			right: 0;
+			background-color: fade(@flat-navy, 90%);
+			&:hover {
+				background-color: fade(lighten(@flat-navy, 2.5%), 90%);
+			}
+		}
+		
+		img {
+			height: 20em;
+			margin-bottom: 3em;
+		}
+		.small-text {
+			font-weight: @font-weight-bold;
+			font-size: 3em;
+		}
+		.big-text {
+			font-size: 6em;
+		}
+		.button-text {
+			display: inline-block;
+			font-weight: @font-weight-bold;
+			font-size: 3.5em;
+			border: 2px solid white;
+			border-radius: 0.75em;
+			margin: 2em 0 2em 0;
+			padding: 0.35em 1.75em;
+			background-color: transparent;
+			transition: 32ms linear all;
+			cursor: pointer;
+			&:hover {
+				background-color: fade(white, 20%);
+			}
+		}
+		
+		&:active { 
+			cursor: pointer;
+			.button-text {
+				background-color: fade(white, 10%);
+				transform: translateY(2px);
+			}
 		}
 	}
 }

@@ -4,10 +4,11 @@
 ${file('_head_fields.html', { headerVersion:2 })}
 		<title>Echopay - Cityecho Demo</title>
 		<link rel="stylesheet" type="text/css" href="/styles/echopay/index.css">
-		<script defer src="/scripts/echopay/index.js"></script>
+		<script async defer src="/scripts/echopay/index.js"></script>
 	</head>
 	<body>
 ${file('_header-2.html', { title:'cityecho' })}
+
 		<div id="start-now">
 			<div class="splash">
 				<img src=   "/images/echopay/credit-card-2-cheque.png"
@@ -19,12 +20,26 @@ ${file('_header-2.html', { title:'cityecho' })}
 					landlord a <span class="blue-text">cheque</span></div>
 			</div>
 			<button class="button-common"><span>Start now</span></button>
+			<a class="choose renter" href="/echopay/invite-landlord" draggable="false">
+				<img src="/images/icons/property-details/money 2.png">
+				<span class="small-text">I'm a</span>
+				<span class="big-text">Renter</span>
+				<span class="button-text">Start</span>
+			</a>
+			<a class="choose owner" href="/echopay/invite-renter" draggable="false">
+				<img src="/images/icons/house-white.png">
+				<span class="small-text">I'm an</span>
+				<span class="big-text">Owner</span>
+				<span class="button-text">Start</span>
+			</a>
 		</div>
+		
 		<div id="slogan"><span><span class="red-text">we made renting easier</span></span></div>
+		
 		<div id="rentopedia">
 			<div> <!-- Work around setting overflow-y making overflow-x auto (hidden). -->
 				<h2><span>rentopedia</span></h2>
-				<p>Compare your rent with <span id="tenant-count"><span>0</span><span>0</span><span>7</span><span>4</span><span>2</span><span>3</span><span>3</span><span>&nbsp;</span></span>
+				<p>Compare your rent with <span id="tenant-count"><span>0</span><span>1</span><span>8</span><span>5</span><span>2</span><span>3</span><span>3</span><span>&nbsp;</span></span>
 					tenants and find out the most updated
 					average rent in your area.</p>
 				<a href="/rentopedia" class="button-common"><span>check now</span></a>
