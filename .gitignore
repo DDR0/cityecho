@@ -8,6 +8,7 @@ Thumbs.db
 .Spotlight-V100
 .Trashes
 *.bak
+*.thumbnail
 
 #Ignore node_modules, we can reinstall them with npm init.
 node_modules
