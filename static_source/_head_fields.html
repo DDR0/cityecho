@@ -26,19 +26,20 @@
 		<!-- libraries -->
 		<script src="https://www.google-analytics.com/analytics.js"></script>
 		<script src="/socket.io/socket.io.js"></script>
-		${params.react
+		
+		${params.react || params.chat //Chat needs react.
 			? isRelease
-				? '<script src="https://unpkg.com/react@15.5.4/dist/react.min.js" integrity="sha256-cLWs9L+cjZg8CjGHMpJqUgKKouPlmoMP/0wIdPtaPGs=" crossorigin="anonymous"></script>'
+				? '<script src="https://unpkg.com/react@15.5.4/dist/react.min.js" integrity="sha256-lLTXVU5NHLl101VgD3LswV6ZgI2PjSjZ5dVzhBcq52k=" crossorigin="anonymous"></script>'
 				: '<script src="/scripts/libraries/react.15.5.4.js"></script>'
 			: '<!-- no react -->' }
-		${params.react
+		${params.react || params.chat
 			? isRelease
-				? '<script src="https://unpkg.com/react-dom@15.5.4/dist/react-dom.min.js" integrity="sha256-JIW8lNqN2EtqC6ggNZYnAdKMJXRQfkPMvdRt+b0/Jxc=" crossorigin="anonymous"></script>'
+				? '<script src="https://unpkg.com/react-dom@15.5.4/dist/react-dom.min.js" integrity="sha256-4DRNdBX+quo7fRIFuR9yhr157hq/9FcAsHRDNQEXZSM=" crossorigin="anonymous"></script>'
 				: '<script src="/scripts/libraries/react-dom.15.5.4.js"></script>'
 			: '<!-- no react-dom -->' }
-		${params.react
+		${params.react || params.chat
 			? isRelease
-				? '<script src="https://unpkg.com/prop-types@15.5.8/prop-types.js" integrity="sha256-c370ad86270b38bbdf5fd50ad15c8072fcda5051ed5f17e800eb0d11329ecd50" crossorigin="anonymous"></script>'
+				? '<script src="https://unpkg.com/prop-types@15.5.8/prop-types.js" integrity="sha256-2GXINAG5E+CBy99oZQScu9CBQwQK30nb2qwnZFC+Y/M=" crossorigin="anonymous"></script>'
 				: '<script src="/scripts/libraries/prop-types.15.5.8.js"></script>'
 			: '<!-- no prop-types -->' }
 		
