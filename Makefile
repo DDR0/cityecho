@@ -18,8 +18,8 @@ ifneq ($(RELEASE), no)
 LESSC_OPTS += --plugin=less-plugin-clean-css
 endif
 
-ALL_LESS = $(wildcard static_source/styles/*.less) $(wildcard static_source/styles/**/*.less)
-INTERNAL_LESS = $(wildcard static_source/styles/_*.less)
+ALL_LESS = $(shell find static_source/styles/ -name "*.less")
+INTERNAL_LESS = $(shell find static_source/styles/ -name "_*.less")
 LESS_SRC = $(filter-out $(INTERNAL_LESS),$(ALL_LESS))
 CSS_DEST = $(patsubst static_source/%.less,static/%.css,$(LESS_SRC))
 #Can't get --clean-css="--advanced--rounding-precision -1" working, less can't find the plugin.
@@ -32,8 +32,8 @@ static/styles/%.css: static_source/styles/%.less static_source/styles/_*.less
 	@-curl --max-time 0.01 --data "{\"file\":\"$(@)\"}" -X POST 192.168.056.101:8003/api/0.1/shouldReload >>/dev/null 2>&1 || true #trigger vm watcher, if it's on :101.
 css: $(CSS_DEST)
 
-ALL_HTML = $(wildcard static_source/*.html) $(wildcard static_source/**/*.html)
-INTERNAL_HTML = $(wildcard static_source/_*.html)
+ALL_HTML = $(shell find static_source/ -name "*.html")
+INTERNAL_HTML = $(shell find static_source/ -name "_*.html")
 HTML_SRC = $(filter-out $(INTERNAL_HTML),$(ALL_HTML))
 HTML_DEST = $(patsubst static_source/%,static/%,$(HTML_SRC))
 static/%.html: static_source/%.html static_source/_*.html
@@ -44,7 +44,7 @@ static/%.html: static_source/%.html static_source/_*.html
 	@-curl --max-time 0.01 --data "{\"file\":\"$(@)\"}" -X POST 192.168.056.101:8003/api/0.1/shouldReload >>/dev/null 2>&1 || true
 html: $(HTML_DEST)
 
-ALL_JS = $(shell find static_source/scripts/*.js) $(shell find static_source/scripts/**/*.js)
+ALL_JS = $(shell find static_source/scripts/ -name "*.js")
 JS_DEST = $(patsubst static_source/%,static/%,$(ALL_JS))
 static/scripts/%.js: static_source/scripts/%.js
 	@mkdir -p $(@D)
@@ -61,7 +61,7 @@ endif
 	@-curl --max-time 0.01 --data "{\"file\":\"$(@)\"}" -X POST 192.168.056.101:8003/api/0.1/shouldReload >>/dev/null 2>&1 || true
 
 #Compile jsx for React.
-ALL_JSX = $(wildcard static_source/*.jsx) $(wildcard static_source/**/*.jsx)
+ALL_JSX = $(shell find static_source/scripts/ -name "*.jsx")
 JSX_DEST = $(patsubst static_source/%.jsx,static/%.js,$(ALL_JSX))
 static/scripts/%.js: static_source/scripts/%.jsx
 	@mkdir -p $(@D)
