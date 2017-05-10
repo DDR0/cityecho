@@ -282,7 +282,7 @@ class Steps extends React.Component {
 	}
 	
 	render = () => { 
-		const pages = this.getCurrentPagesToDisplay();
+		var pages = this.getCurrentPagesToDisplay();
 		return <div>
 			<Overview //payment history
 				active={pages.overview}
@@ -625,7 +625,7 @@ class CreditCard extends React.Component {
 		this.props.paymentState.ccTokenizationErrors = 
 			responseData.responseCode.filter(c=>c!=='001').sort();
 		
-		const _this = this;
+		var _this = this;
 		if(this.props.paymentState.ccTokenizationErrors && this.props.paymentState.ccTokenizationErrors.length === 0) {
 			_this.props.paymentState.ccInFlight = 'cityecho';
 			ce.base.getJsonPromise('POST', '/api/0.1/savePaymentToken?temporaryToken='+responseData.dataKey+'&email='+encodeURIComponent(this.props.paymentState.newPayment.email||''))
